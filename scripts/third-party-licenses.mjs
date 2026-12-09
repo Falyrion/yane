@@ -96,6 +96,14 @@ const MANUAL = [
     ].join('\n'),
   },
   {
+    name: 'Vue Bits ClickSpark',
+    kind: 'copied into the source',
+    note: 'The sparks when the whiteboard\'s Select tool clicks on empty space\n(src/shared/ui/click-spark).',
+    source: 'https://github.com/DavidHDev/vue-bits',
+    license: 'MIT + Commons Clause',
+    text: fs.readFileSync(path.join(ROOT, 'src/shared/ui/click-spark/LICENSE.md'), 'utf8').replace(/\r\n?/g, '\n').trim(),
+  },
+  {
     name: 'Rust standard library',
     kind: 'compiled into the app',
     note: 'Parts of it come under other licenses, listed in COPYRIGHT-library.html of the\nRust toolchain: https://github.com/rust-lang/rust/blob/master/COPYRIGHT',

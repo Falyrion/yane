@@ -91,6 +91,8 @@ export interface SessionHost {
   uiChanged(): void
   // Only where the selection handles go changed, as during a drag.
   handlesChanged(): void
+  // The Select tool was clicked on empty space, without dragging. Screen coordinates.
+  emptyClicked?(screenX: number, screenY: number): void
 }
 
 // What the selection handles should show.
@@ -246,6 +248,11 @@ export class BoardSession {
     if (!this.pressed) return
     this.pressed = false
     this.tool.up(input)
+  }
+
+  // For the tools: tells the host about a click on empty space.
+  clickedEmptySpace(screenX: number, screenY: number): void {
+    this.host.emptyClicked?.(screenX, screenY)
   }
 
   cancelPress(): void {
@@ -1460,9 +1467,14 @@ class SelectTool implements Tool {
     }
   }
 
-  up() {
+  up({ screenX, screenY }: PointerInput) {
     const { session, state } = this
     this.state = 'none'
+
+    // A press on empty space that never became a drag is a click there.
+    if (state === 'marquee' && Math.hypot(screenX - this.startScreenX, screenY - this.startScreenY) < DRAG_START_PX) {
+      session.clickedEmptySpace(this.startScreenX, this.startScreenY)
+    }
 
     if (state === 'dragging') {
       session.finishSelectionMove(this.dx, this.dy)

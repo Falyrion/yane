@@ -12,6 +12,7 @@ CONTENTS
 Added by hand: copied into the source, the Rust standard library, the installer
   Material Symbols       Apache-2.0
   Font Awesome Free      CC-BY-4.0
+  Vue Bits ClickSpark    MIT + Commons Clause
   Rust standard library  MIT OR Apache-2.0
   nsis_tauri_utils       MIT OR Apache-2.0
 
@@ -583,6 +584,40 @@ Copyright (c) Fonticons, Inc.
 The icon is used under the Creative Commons Attribution 4.0 International
 license (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 Font Awesome Free license: https://fontawesome.com/license/free
+
+--------------------------------------------------------------------------------
+Vue Bits ClickSpark (copied into the source)
+  License: MIT + Commons Clause
+  Source: https://github.com/DavidHDev/vue-bits
+  The sparks when the whiteboard's Select tool clicks on empty space
+  (src/shared/ui/click-spark).
+--------------------------------------------------------------------------------
+
+MIT + Commons Clause License Condition v1.0
+
+Copyright (c) 2025 David Haz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, and distribute the Software **as part of an application, website, or product**, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+## Commons Clause Restriction
+
+You may use this Software, including for any commercial purpose, **so long as you do not sell, sublicense, or redistribute the components themselves-whether alone, in a bundle, template, or as a ported version.**
+
+## No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 --------------------------------------------------------------------------------
 Rust standard library (compiled into the app)

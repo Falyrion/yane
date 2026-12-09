@@ -13,6 +13,8 @@ import { refreshBoardFont, TEXT_LINE_HEIGHT } from '@/features/editor-whiteboard
 import { centredCamera, fitBox, panBy, screenToWorld, zoomAt, zoomStep } from '@/features/editor-whiteboard/model/camera'
 import { BoardImages } from '@/features/editor-whiteboard/renderer/boardImages'
 import { onDefaultFontChange } from '@/shared/defaultFont'
+import { ClickSpark } from '@/shared/ui/click-spark'
+import type { ClickSparkHandle } from '@/shared/ui/click-spark'
 import { onThemeChange } from '@/shared/themeTokens'
 import { GifPlayer } from '@/features/editor-whiteboard/renderer/gifPlayer'
 import { imageFileSize, isGifSrc, pageGifLoader, pageImageLoader } from '@/features/editor-whiteboard/renderer/loadImage'
@@ -101,7 +103,13 @@ const session = new BoardSession(props.board, {
     syncBusy()
     syncHandles()
   },
+  emptyClicked(screenX, screenY) {
+    sparks.value?.spark(screenX, screenY)
+  },
 })
+
+// Sparks where the Select tool clicks on empty space, in the component's own white.
+const sparks = ref<ClickSparkHandle | null>(null)
 
 function syncBusy() {
   busy.value = session.busy
@@ -863,6 +871,8 @@ onBeforeUnmount(() => {
       @dblclick="onDoubleClick"
     ></div>
 
+    <ClickSpark ref="sparks" manual class="board-view__sparks" />
+
     <div v-if="textEdit?.stickyNote" class="board-view__sticky-note-paper" :style="stickyNotePaperStyle"></div>
 
     <textarea
@@ -976,6 +986,13 @@ onBeforeUnmount(() => {
 
   .board-canvas--draw {
     cursor: crosshair;
+  }
+
+  /* Nested, to win over the component's own position: relative. */
+  .board-view .board-view__sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
   .board-canvas--text {

@@ -260,6 +260,21 @@ describe('select', () => {
     expect(session.selection.size).toBe(0)
   })
 
+  it('tells the host about a click on empty space, but not on an item or a drag', () => {
+    const emptyClicked = vi.fn()
+    host.emptyClicked = emptyClicked
+    zoom = 2
+    const { session } = open(rect('a'))
+    press(session, [50, 50])
+    press(session, [500, 500], [600, 600])
+    expect(emptyClicked).not.toHaveBeenCalled()
+    press(session, [500, 500], [501, 500])
+    expect(emptyClicked).toHaveBeenCalledExactlyOnceWith(1000, 1000)
+    session.setTool('pen')
+    press(session, [500, 500])
+    expect(emptyClicked).toHaveBeenCalledOnce()
+  })
+
   it('adds and removes with shift', () => {
     const { session } = open(rect('a'), rect('b', 200, 0))
     session.pointerDown(at(50, 50))
