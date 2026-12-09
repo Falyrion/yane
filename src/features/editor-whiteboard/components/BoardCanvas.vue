@@ -108,8 +108,9 @@ const session = new BoardSession(props.board, {
   },
 })
 
-// Sparks where the Select tool clicks on empty space, in the component's own white.
+// Sparks where the Select tool clicks on empty space, in the theme's spark colour.
 const sparks = ref<ClickSparkHandle | null>(null)
+const sparkColor = ref(theme.clickSpark)
 
 function syncBusy() {
   busy.value = session.busy
@@ -265,6 +266,7 @@ function currentBackdrop(): Backdrop {
 // Reads the theme's colours again and draws everything with them.
 function applyTheme() {
   theme = readBoardTheme()
+  sparkColor.value = theme.clickSpark
   handles?.setColors(theme)
   renderer?.setBackdrop(currentBackdrop())
   renderer?.restyle()
@@ -871,7 +873,7 @@ onBeforeUnmount(() => {
       @dblclick="onDoubleClick"
     ></div>
 
-    <ClickSpark ref="sparks" manual class="board-view__sparks" />
+    <ClickSpark ref="sparks" manual class="board-view__sparks" :spark-color="sparkColor" />
 
     <div v-if="textEdit?.stickyNote" class="board-view__sticky-note-paper" :style="stickyNotePaperStyle"></div>
 

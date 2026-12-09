@@ -14,6 +14,7 @@ export interface BoardTheme {
   stickyNoteShadow: string
   imagePlaceholder: string // an image that is still loading
   imageMissingMark: string // the cross on an image whose file is gone
+  clickSpark: string // the sparks where the Select tool clicks on empty space
   pageReference: {
     background: string
     backgroundHover: string
@@ -42,6 +43,7 @@ export const DEFAULT_BOARD_THEME: BoardTheme = {
   stickyNoteShadow: 'rgba(0, 0, 0, 0.35)',
   imagePlaceholder: '#4a4f55',
   imageMissingMark: '#8a8f95',
+  clickSpark: '#ffffff',
   pageReference: {
     background: '#242425',
     backgroundHover: '#2c2c2e',
@@ -72,6 +74,7 @@ export function readBoardTheme(): BoardTheme {
     stickyNoteShadow: readColorToken('--whiteboard-sticky-note-shadow-color', d.stickyNoteShadow),
     imagePlaceholder: readColorToken('--whiteboard-image-placeholder-fill-color', d.imagePlaceholder),
     imageMissingMark: readColorToken('--whiteboard-image-missing-icon-color', d.imageMissingMark),
+    clickSpark: readColorToken('--whiteboard-click-spark-color', d.clickSpark),
     pageReference: {
       background: card('background', p.background),
       backgroundHover: card('background-hover', p.backgroundHover),

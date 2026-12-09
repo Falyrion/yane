@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 456 of them, with the value the Dark theme gives them
+Every token a theme can set: 457 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -679,6 +679,7 @@ A selected tool is shown with the hover fill, not the accent.
 | `--whiteboard-sticky-note-shadow-color` | `rgb(0 0 0 / 35%)` |  |
 | `--whiteboard-image-placeholder-fill-color` | `#4a4f55` |  |
 | `--whiteboard-image-missing-icon-color` | `#8a8f95` |  |
+| `--whiteboard-click-spark-color` | `var(--color-text-bright)` | Sparks where the Select tool clicks on empty space |
 | `--whiteboard-toolbar-flyout-scrollbar-thumb-background` | `var(--color-background-hover)` |  |
 | `--whiteboard-toolbar-button-offset-hover` | `2px` | How far a toolbar button lifts on hover |
 | `--whiteboard-page-reference-card-background` | `var(--menu-background)` |  |
