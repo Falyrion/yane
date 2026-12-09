@@ -1,12 +1,4 @@
 <div align="center">
-    <a href="https://vuejs.org/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Vue.js-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white" alt="vue.js"/></a>
-    <a href="https://github.com/vitejs/vite" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="vite.js"/></a>
-    <a href="https://tauri.app/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Tauri-24C8D8?style=for-the-badge&logo=tauri&logoColor=white" alt="tauri"/></a>
-    <a href="https://www.typescriptlang.org/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="typescript"/></a>
-    <a href="https://rust-lang.org/" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Rust-%23000000?style=for-the-badge&logo=rust&logoColor=white" alt="rust"/></a>
-</div>
-
-<div align="center" style="padding-top: 30px">
    <h1><b>yane.</b></h1>
 </div>
 
