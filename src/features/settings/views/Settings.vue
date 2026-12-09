@@ -1,0 +1,614 @@
+<script setup lang="ts">
+  import { computed, ref, watch } from 'vue'
+  import { storeToRefs } from 'pinia'
+  import { useI18n } from 'vue-i18n'
+  import { SUPPORTED_LOCALES } from '@/shared/i18n'
+  import { useThemeStore } from '@/features/settings/stores/themeStore'
+  import { useLanguageStore } from '@/features/settings/stores/languageStore'
+  import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
+  import { useRootPathStore } from '@/features/workspace'
+  import { BUILT_IN_THEMES } from '@/features/settings/themes/builtInThemes'
+  import { openThemesFolder } from '@/features/settings/themes/workspaceThemes'
+  import { useThemePreviews } from '@/features/settings/themes/themePreviews'
+  import ThemeCard from '@/features/settings/components/ThemeCard.vue'
+  import { isTauri } from '@/shared/platform'
+  import { REPOSITORY_URL } from '@/shared/repository'
+  // The app's version. package.json is the one place it's set: tauri.conf.json reads
+  // it from there too. Only this field ends up in the build.
+  import { version as appVersion } from '../../../../package.json'
+
+  const { t } = useI18n()
+
+  // -----------------------------------------------------------------------
+  // Theme
+  // -----------------------------------------------------------------------
+  // The built-in themes, then the ones in the workspace's themes folder, which the
+  // store keeps current while the folder changes.
+  const themeStore = useThemeStore()
+  const { theme, chosen, workspaceThemes, missingFile } = storeToRefs(themeStore)
+  const themesFolderError = ref<string | null>(null)
+
+  // Every theme in one grid, the built-in ones first. Each card's drawing gets its
+  // theme's colors from the preview styles, kept while Settings is open.
+  const allThemes = computed(() => [...BUILT_IN_THEMES, ...workspaceThemes.value])
+  const previewKey = useThemePreviews(allThemes)
+
+  // What the chosen theme's file says about itself (author, description, version, url),
+  // or null when it sets none of them.
+  const chosenDetails = computed(() => {
+    const details = chosen.value?.details
+    return details && Object.keys(details).length ? details : null
+  })
+
+  // The address without "https://" and a trailing "/", which is all a reader needs.
+  function shortUrl(url: string): string {
+    return url.replace(/^https?:\/\//i, '').replace(/\/$/, '')
+  }
+
+  // Opens an http(s) link in the system's browser: a theme's @url (themeFile only
+  // accepts http(s) ones) or the repository link in Info.
+  async function openExternalUrl(url: string) {
+    if (!isTauri()) {
+      window.open(url, '_blank', 'noopener')
+      return
+    }
+    try {
+      const { openUrl } = await import('@tauri-apps/plugin-opener')
+      await openUrl(url)
+    } catch (err) {
+      console.error('[settings] failed to open the link:', err)
+    }
+  }
+
+  async function openFolder() {
+    themesFolderError.value = null
+    try {
+      await openThemesFolder()
+    } catch (err) {
+      console.error('[themes] failed to open the themes folder:', err)
+      themesFolderError.value = t('settings.theme.openFolderFailed', { error: String(err) })
+    }
+  }
+
+  const languageStore = useLanguageStore()
+  const { active: activeLanguage } = storeToRefs(languageStore)
+
+  const imagePrefsStore = useImagePrefsStore()
+  const { optimizeImages } = storeToRefs(imagePrefsStore)
+
+
+  const rootPathStore = useRootPathStore()
+  const { path, activeName } = storeToRefs(rootPathStore)
+
+  // -----------------------------------------------------------------------
+  // Workspace name
+  // -----------------------------------------------------------------------
+  // The field holds a draft. It's saved when the field is left or Enter is
+  // pressed; Esc puts the saved name back.
+  const nameDraft = ref(activeName.value ?? '')
+  const nameError = ref<string | null>(null)
+
+  watch(activeName, (name) => {
+    nameDraft.value = name ?? ''
+    nameError.value = null
+  })
+
+  async function saveName() {
+    if (activeName.value === null) return
+    if (nameDraft.value.trim() === activeName.value) {
+      nameDraft.value = activeName.value
+      nameError.value = null
+      return
+    }
+    try {
+      nameError.value = await rootPathStore.rename(nameDraft.value)
+    } catch (err) {
+      console.error('[workspace] failed to rename workspace:', err)
+      nameError.value = t('settings.workspace.saveFailed', { error: String(err) })
+    }
+  }
+
+  function revertName(event: KeyboardEvent) {
+    nameDraft.value = activeName.value ?? ''
+    nameError.value = null
+    ;(event.target as HTMLInputElement).blur()
+  }
+</script>
+
+<template>
+  <!-- Laid out like the home page (Home.vue): a centred column of sections, each
+       with a divider line, a title and its content. -->
+  <main class="settings">
+    <div class="settings__inner">
+
+      <!-- ------------------------------------------------------------------
+      Title
+      ------------------------------------------------------------------- -->
+
+      <header class="settings__header">
+        <h1 class="settings__title">{{ t('settings.title') }}</h1>
+      </header>
+
+      <!-- ------------------------------------------------------------------
+      Theme (right under the title, so no divider)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section settings__section--plain">
+        <h2 class="settings__section-title">{{ t('settings.theme.title') }}</h2>
+
+        <!-- The built-in themes, then the workspace's own (from .yane/themes/), each
+             drawn in its own colors and title font. Theme names are names (from each
+             file's @name), so they aren't translated. -->
+        <div class="theme-grid">
+          <ThemeCard
+            v-for="entry in allThemes"
+            :key="entry.id"
+            :name="entry.name"
+            :preview-key="previewKey(entry.id)"
+            :active="theme === entry.id"
+            :title="'fileName' in entry ? entry.fileName : undefined"
+            @select="themeStore.setTheme(entry.id)"
+          />
+        </div>
+
+        <!-- The chosen theme's details, only the ones its file sets. Names, descriptions
+             and authors come from the file, so they aren't translated. -->
+        <div v-if="chosenDetails" class="theme-details">
+          <p v-if="chosenDetails.version || chosenDetails.author" class="theme-details__meta">
+            <span v-if="chosenDetails.version">{{ t('settings.theme.version', { version: chosenDetails.version }) }}</span>
+            <span v-if="chosenDetails.version && chosenDetails.author" aria-hidden="true"> · </span>
+            <span v-if="chosenDetails.author">{{ t('settings.theme.author', { author: chosenDetails.author }) }}</span>
+          </p>
+          <p v-if="chosenDetails.description" class="theme-details__description">{{ chosenDetails.description }}</p>
+          <a
+            v-if="chosenDetails.url"
+            class="theme-details__url"
+            :href="chosenDetails.url"
+            :title="chosenDetails.url"
+            @click.prevent="openExternalUrl(chosenDetails.url)"
+          >{{ shortUrl(chosenDetails.url) }}</a>
+        </div>
+
+        <p v-if="missingFile" class="field__error" role="alert">
+          {{ t('settings.theme.missingFile', { file: missingFile }) }}
+        </p>
+
+        <p class="settings__info-text">{{ t('settings.theme.info') }}</p>
+
+        <div class="theme-buttons">
+          <!-- Outside the desktop app there's no folder to open. -->
+          <button type="button" class="theme-button" :disabled="!isTauri()" @click="openFolder">
+            {{ t('settings.theme.openFolder') }}
+          </button>
+        </div>
+
+        <p v-if="themesFolderError" class="field__error" role="alert">{{ themesFolderError }}</p>
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Language (saved in config.json for the whole app, see languageStore)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.language.title') }}</h2>
+
+        <!-- Each language by its own name ("Deutsch"), so it can be found whatever
+             language the app is in now. -->
+        <div class="theme-buttons">
+          <button
+            v-for="locale in SUPPORTED_LOCALES"
+            :key="locale.code"
+            type="button"
+            class="theme-button"
+            :class="{ 'is-active': activeLanguage === locale.code }"
+            :aria-pressed="activeLanguage === locale.code"
+            :lang="locale.code"
+            @click="languageStore.setLanguage(locale.code)"
+          >
+            {{ locale.name }}
+          </button>
+        </div>
+
+        <p class="settings__info-text">{{ t('settings.language.info') }}</p>
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Images
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.images.title') }}</h2>
+
+        <label class="toggle">
+          <input
+            type="checkbox"
+            :checked="optimizeImages"
+            @change="imagePrefsStore.setOptimizeImages(($event.target as HTMLInputElement).checked)"
+          />
+          <span>{{ t('settings.images.optimize') }}</span>
+        </label>
+
+        <p class="settings__info-text">{{ t('settings.images.info') }}</p>
+
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Workspace: name and location (styled like the welcome page's fields)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.workspace.title') }}</h2>
+
+        <div class="field">
+          <!-- <label for="workspace-name" class="field__label">Name</label> -->
+          <!-- <span>Name</span> -->
+
+          <input
+            id="workspace-name"
+            v-model="nameDraft"
+            class="field__input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="activeName === null"
+            @change="saveName"
+            @keydown.enter="($event.target as HTMLInputElement).blur()"
+            @keydown.esc="revertName"
+          />
+          <p v-if="nameError" class="field__error" role="alert">{{ nameError }}</p>
+          <!-- <p v-else class="field__hint">This will not rename the folder on disk.</p> -->
+
+          <!-- <p class="settings__info-text">
+            This will not rename the folder on disk.
+          </p> -->
+
+          <p class="settings__info-text">
+            {{ t('settings.workspace.info', { path: path ?? t('settings.workspace.pathUnavailable') }) }}
+          </p>
+        </div>
+
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Info
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
+
+        <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
+        
+        <div class="settings__info-links">
+        
+          <!-- Link to github repository -->
+          <p class="settings__info-text">
+            <a
+              class="settings__info-inline-link"
+              :href="REPOSITORY_URL"
+              :title="REPOSITORY_URL"
+              @click.prevent="openExternalUrl(REPOSITORY_URL)"
+            >
+              {{ t('settings.info.github') }}
+              <svg class="settings__info-link-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3h7V5H5V19H19V12h2v7q0,0.82-0.59,1.41T19,21H5Zm4.7-5.3L8.3,14.3L17.6,5H14V3h7v7H19V6.4L9.7,15.7Z"/>
+              </svg>
+            </a>
+          </p>
+
+          <!-- yane's own license, and the third-party licenses, which have to come with the
+             app (see Licenses.vue). -->
+          <RouterLink to="/preferences/license" class="settings__info-link">{{ t('settings.info.license') }}</RouterLink>
+          <RouterLink to="/preferences/licenses" class="settings__info-link">{{ t('settings.info.licenses') }}</RouterLink>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</template>
+
+<style scoped>
+* {
+  box-sizing: border-box;
+}
+
+/* ------------------------------------------------------------------------------------
+Layout (the same as the home page, see Home.vue)
+------------------------------------------------------------------------------------ */
+
+.settings {
+  width: 100%;
+  min-width: 0;    /* VERY important for overflow */
+
+  /* Scroll like the note editor (EditFile.vue): fill the pane when short, grow past
+     it when long, and let .main-content (PageWithSidebar.vue) do the scrolling so
+     its scrollbar is used. flex-shrink: 0 stops .main-content's flex column from
+     squeezing this back to the pane's height. */
+  min-height: 100%;
+  flex-shrink: 0;
+
+  padding: 50px 3rem 80px;
+
+  /* The editors' page color. The rounded top-left corner comes from .main-content
+     (PageWithSidebar.vue), which clips this background to it. */
+  background: var(--app-page-background);
+  color: var(--app-text-color);
+}
+
+.settings__inner {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* Sits where the home page's first title does: its section has no divider, but
+   the same top padding. */
+.settings__header {
+  padding-top: 24px;
+}
+
+.settings__title {
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  color: var(--app-text-color);
+}
+
+.settings__info-text {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--app-hint-text-color);
+}
+
+/* "License" and "Open source licenses" in Info, one under the other. */
+.settings__info-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.settings__info-link {
+  align-self: flex-start;
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  color: var(--settings-info-link-text-color);
+  text-decoration: none;
+}
+
+.settings__info-link:hover {
+  text-decoration: underline;
+}
+
+/* "GitHub" in Info, a link to the repository, with an "opens outside the app" icon
+   after the text. */
+.settings__info-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--settings-info-link-text-color);
+  text-decoration: none;
+}
+
+.settings__info-link-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.settings__info-inline-link:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------------------------
+Sections: a divider line, a title and the section's content
+------------------------------------------------------------------------------------ */
+
+.settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: var(--page-section-divider-border);
+}
+
+/* A section right under the page title: no divider, and no space kept for one. */
+.settings__section--plain {
+  padding-top: 0;
+  border-top: none;
+}
+
+.settings__section-title {
+  margin: 0 0 4px;
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--app-text-color);
+}
+
+/* ------------------------------------------------------------------------------------
+Controls
+------------------------------------------------------------------------------------ */
+
+/* The theme buttons, in a row. */
+.theme-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Same background, padding and corner rounding as the editor's bubble menu
+   (see EditorBubbleMenu.vue), using the same theme variables and fallbacks. */
+.theme-button {
+  position: relative; /* anchors the hover bridge below */
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--settings-theme-button-background);
+  color: var(--settings-theme-button-text-color);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+
+  /* Ease the hover in/out instead of snapping, as in the bubble menu. */
+  transition-property: color, box-shadow, transform;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+/* The bubble menu's hover (brighter text, its shadow), but lifted up instead of
+   nudged sideways, and with the background left as it is. */
+.theme-button:hover {
+  color: var(--settings-theme-button-text-color-hover);
+  box-shadow: var(--settings-theme-button-shadow-hover);
+  transform: translateY(calc(-1 * var(--settings-theme-button-offset-hover)));
+}
+
+/* The theme in use, highlighted like an active item in the bubble menu. */
+.theme-button.is-active {
+  background: var(--settings-theme-button-background-selected);
+  color: var(--settings-theme-button-text-color-selected);
+}
+
+/* Fills the 2px gap the lift opens under the button, so a cursor on its bottom
+   edge doesn't fall off it and make the hover flicker. */
+.theme-button:hover::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 -2px;
+}
+
+/* "Open themes folder" outside the desktop app. */
+.theme-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.theme-button:disabled:hover {
+  color: var(--settings-theme-button-text-color);
+  box-shadow: none;
+  transform: none;
+}
+
+/* The theme cards: as many columns as fit, each at least 150px wide. */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+/* The chosen theme's details: version and author, its description, its link. */
+.theme-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.theme-details__meta,
+.theme-details__description {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere; /* a long name or address wraps instead of widening the page */
+}
+
+.theme-details__meta {
+  color: var(--app-hint-text-color);
+}
+
+.theme-details__description {
+  color: var(--app-text-color);
+}
+
+.theme-details__url {
+  max-width: 100%;
+  font-size: var(--font-size-md);
+  color: var(--settings-theme-details-link-text-color);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.theme-details__url:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------------------------
+Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
+------------------------------------------------------------------------------------ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--input-label-text-color);
+}
+
+.field__input {
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  /* border: 1px solid rgb(255 255 255 / 10%); */
+  border: none;
+  border-radius: var(--input-radius);
+  background: var(--input-background);
+  color: var(--input-text-color);
+  font: inherit;
+  font-size: var(--font-size-md);
+}
+
+.field__input:focus {
+  outline: none;
+}
+
+.field__input:disabled {
+  opacity: 0.5;
+}
+
+/* The location: looks like a field, but can't be clicked, focused or selected.
+   One line, cut off with "…" when the path is long. */
+.field__input--readonly {
+  line-height: 36px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--input-background-disabled);
+  /* background: #2a2a2e; */
+  color: var(--input-text-color-disabled);
+  cursor: default;
+  user-select: none;
+}
+
+.field__hint,
+.field__error {
+  /* margin: 4px 0 0; */
+  margin-top: 2px;
+  margin-bottom: 10px;
+  font-size: var(--font-size-sm);
+  color: var(--input-hint-text-color);
+  font-style: italic;
+}
+
+.field__error {
+  color: var(--input-error-text-color);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-text-color);
+  cursor: pointer;
+}
+
+.toggle input {
+  cursor: pointer;
+}
+</style>

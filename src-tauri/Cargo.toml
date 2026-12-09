@@ -1,0 +1,39 @@
+[package]
+name = "yane"
+# No version here on purpose: package.json is the one place it's set. tauri.conf.json
+# reads it from there, and Tauri uses that one (getVersion(), the installers, the
+# Windows file properties) over this crate's version.
+description = "Yet another note-taking editor"
+authors = ["Falyrion"]
+# Two licenses to choose from, one of which (Internal Use) has no SPDX identifier, so
+# the file is named instead of an SPDX expression.
+license-file = "../LICENSE"
+repository = ""
+edition = "2021"
+rust-version = "1.77.2"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.3", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.11.3", features = ["protocol-asset"] }
+tauri-plugin-log = "2"
+tauri-plugin-fs = { version = "2.5.1", features = ["watch"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+
+# AppKit calls for revealing files in Finder (see reveal_in_finder in lib.rs). Already
+# in the build through tauri, so these add no new crates.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }

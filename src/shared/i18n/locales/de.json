@@ -1,0 +1,728 @@
+{
+    "app": {
+        "sidebar": {
+            "newPage": "Neue Seite",
+            "newCanvas": "Neue Leinwand",
+            "search": "Suchen",
+            "graph": "Graph",
+            "home": "Startseite",
+            "settings": "Einstellungen",
+            "collapse": "Seitenleiste einklappen",
+            "expand": "Seitenleiste ausklappen"
+        },
+        "titleBar": {
+            "minimize": "Minimieren",
+            "restore": "Wiederherstellen",
+            "maximize": "Maximieren",
+            "close": "Schließen"
+        }
+    },
+    "settings": {
+        "title": "Einstellungen",
+        "theme": {
+            "title": "Theme",
+            "openFolder": "Theme-Ordner öffnen",
+            "info": "Lege die CSS-Datei eines Themes in den Ordner .yane/themes dieses Arbeitsbereichs, dann erscheint es hier. Änderungen an der Datei sind sofort zu sehen.",
+            "missingFile": "Die Theme-Datei „{file}“ fehlt, deshalb wird das Theme „Dark“ verwendet. Sobald sie wieder im Ordner liegt, wird das Theme wieder genutzt.",
+            "openFolderFailed": "Der Themeordner konnte nicht geöffnet werden: {error}",
+            "version": "Version {version}",
+            "author": "Von {author}"
+        },
+        "language": {
+            "title": "Sprache",
+            "info": "Die Sprache der Menüs, Schaltflächen und Meldungen der App. Deine Notizen bleiben unverändert."
+        },
+        "images": {
+            "title": "Bilder",
+            "optimize": "Importierte Bilder optimieren",
+            "info": "Bilder werden auf eine 2K-Auflösung verkleinert und in WebP umgewandelt. Das spart Speicherplatz und verkürzt die Ladezeit. Deaktiviere diese Option, um Bilder in ihrer Originalgröße und ihrem Originaldateityp zu speichern. SVG- und GIF-Dateien bleiben immer im Original erhalten."
+        },
+        "workspace": {
+            "title": "Name des Arbeitsbereichs",
+            "info": "Der Ordner auf der Festplatte wird dabei nicht umbenannt. Dieser Arbeitsbereich ist unter „{path}“ gespeichert.",
+            "pathUnavailable": "Nicht verfügbar",
+            "saveFailed": "Der Name konnte nicht gespeichert werden: {error}"
+        },
+        "info": {
+            "title": "Info",
+            "version": "Version {version}",
+            "github": "Github",
+            "license": "Lizenz",
+            "licenses": "Open-Source-Lizenzen"
+        },
+        "license": {
+            "title": "Lizenz",
+            "info": "Du darfst yane unter einer der beiden unten stehenden Lizenzen nutzen, je nachdem, welche zu deinem Vorhaben passt: für private und andere nicht kommerzielle Zwecke oder bei der Arbeit für interne Abläufe deines Unternehmens. Die Lizenztexte sind auf Englisch.",
+            "loadFailed": "Die Lizenz konnte nicht geladen werden."
+        },
+        "licenses": {
+            "back": "Zurück",
+            "title": "Open-Source-Lizenzen",
+            "info": "yane ist mit der unten aufgeführten Open-Source-Software gebaut. Hier sind ihre Lizenzen, die mit der App weitergegeben werden sollen. Die Lizenztexte sind auf Englisch.",
+            "loadFailed": "Die Lizenzen konnten nicht geladen werden."
+        }
+    },
+    "workspace": {
+        "create": {
+            "defaultName": "Meine Notizen",
+            "pickerTitle": "Wähle, wo der Arbeitsbereich erstellt werden soll",
+            "failed": "Der Arbeitsbereich konnte nicht erstellt werden: {error}",
+            "title": "Neuen Arbeitsbereich erstellen",
+            "text": "Erstelle einen neuen Arbeitsbereich-Ordner für deine Notizen.",
+            "name": "Name",
+            "location": "Speicherort",
+            "noLocation": "Speicherort wählen",
+            "changeLocation": "Speicherort ändern…",
+            "targetHint": "Der Arbeitsbereich wird unter „{path}“ erstellt.",
+            "creating": "Wird erstellt…",
+            "submit": "Arbeitsbereich erstellen",
+            "locationMissing": "Wähle einen Speicherort für den Arbeitsbereich.",
+            "alreadyWorkspace": "Unter „{path}“ gibt es bereits einen Arbeitsbereich. Öffne ihn mit der Option „{option}“.",
+            "folderNotEmpty": "Dort gibt es bereits einen Ordner „{name}“, der nicht leer ist. Wähle einen anderen Namen oder Speicherort."
+        },
+        "openFailed": "Der Arbeitsbereich konnte nicht geöffnet werden: {error}",
+        "open": {
+            "title": "Bestehenden Arbeitsbereich öffnen",
+            "text": "Wähle einen Ordner, der bereits einen Arbeitsbereich enthält, zum Beispiel einen, den du von einem anderen Computer synchronisiert hast.",
+            "notWorkspace": "Der Ordner {folder} ist kein bestehender Arbeitsbereich.",
+            "submit": "Bestehenden Arbeitsbereich-Ordner öffnen",
+            "pickerTitle": "Bestehenden Arbeitsbereich-Ordner öffnen"
+        },
+        "switcher": {
+            "label": "Arbeitsbereich wechseln",
+            "fallbackName": "Arbeitsbereich",
+            "removeTitle": "Aus der Liste entfernen (der Ordner bleibt erhalten)",
+            "removeLabel": "{name} aus der Liste entfernen",
+            "empty": "Keine Arbeitsbereiche",
+            "addTitle": "Neuen Arbeitsbereich erstellen oder bestehenden öffnen",
+            "add": "Arbeitsbereich hinzufügen"
+        },
+        "welcome": {
+            "back": "Zurück",
+            "allWorkspaces": "Alle Arbeitsbereiche",
+            "title": "Los geht’s",
+            "text": "Deine Notizdateien werden lokal auf deinem Gerät gespeichert.",
+            "desktopOnly": "Arbeitsbereiche können nur in der Desktop-App erstellt und geöffnet werden.",
+            "missingTitle": "Der Arbeitsbereich „{name}“ wurde nicht gefunden",
+            "missingText": "Er lag zuletzt unter {path}. Er wurde vielleicht verschoben, umbenannt oder gelöscht.",
+            "find": "Suchen…",
+            "remove": "Aus der Liste entfernen",
+            "otherWorkspaces": "Andere Arbeitsbereiche",
+            "currentlyOpen": "Gerade geöffnet",
+            "addNew": "Neuen Arbeitsbereich hinzufügen"
+        },
+        "nameErrors": {
+            "empty": "Gib einen Namen für den Arbeitsbereich ein.",
+            "tooLong": "Verwende einen Namen mit höchstens 100 Zeichen.",
+            "invalidChars": "Ein Name darf keines dieser Zeichen enthalten: {chars}",
+            "endsWithDot": "Ein Name darf nicht mit einem Punkt enden.",
+            "reserved": "„{name}“ ist von Windows reserviert. Wähle einen anderen Namen."
+        },
+        "readme": {
+            "intro": "Dieser Ordner ist ein Arbeitsbereich von yane, einer App für Notizen. Er enthält deine Notizen im eigenen Format der App. Öffne ihn in yane, um sie zu lesen und zu bearbeiten.",
+            "contentsTitle": "Was in diesem Ordner liegt:",
+            "contentsAppFolder": "Einstellungen, Seitenbaum, Verweise zwischen Seiten und eigene Themes des Arbeitsbereichs",
+            "contentsNotesFolder": "ein Ordner pro Seite, benannt nach einer ID statt nach dem Titel der Seite",
+            "safeTitle": "Unbedenklich:",
+            "safeSync": "Diesen ganzen Ordner kopieren, sichern oder synchronisieren, zum Beispiel mit OneDrive, Google Drive oder Dropbox.",
+            "safeMove": "Diesen ganzen Ordner verschieben oder umbenennen. Öffne ihn danach in yane erneut mit „{option}“.",
+            "safeThemes": "Eigene Themes als CSS-Dateien in .yane/themes/ ablegen.",
+            "riskTitle": "Kann deinen Arbeitsbereich beschädigen:",
+            "riskNoteFolders": "Ordner in notes/ umbenennen, verschieben oder löschen. Die App findet jede Seite über den Namen ihres Ordners.",
+            "riskEditing": "Dateien in .yane/ oder notes/ von Hand bearbeiten. Schon ein kleiner Fehler kann eine Seite oder den ganzen Arbeitsbereich unlesbar machen.",
+            "export": "Lesbare Kopien deiner Notizen bekommst du über den Export als Markdown oder PDF in yane.",
+            "more": "Mehr über yane: {url}"
+        },
+        "noneOpen": "Kein Arbeitsbereich ist geöffnet."
+    },
+    "common": {
+        "untitled": "Unbenannt",
+        "cancel": "Abbrechen",
+        "delete": "Löschen",
+        "loading": "Wird geladen...",
+        "save": "Speichern",
+        "colors": {
+            "red": "Rot",
+            "orange": "Orange",
+            "yellow": "Gelb",
+            "green": "Grün",
+            "teal": "Petrol",
+            "blue": "Blau",
+            "indigo": "Indigo",
+            "purple": "Lila",
+            "pink": "Pink",
+            "gray": "Grau"
+        }
+    },
+    "pages": {
+        "deleteDialog": {
+            "titlePage": "Seite löschen?",
+            "titleCanvas": "Leinwand löschen?",
+            "willBeDeleted": "{title} wird gelöscht.",
+            "alsoSubPages": "Dabei werden auch {count} gelöscht.",
+            "subPages": "{n} Unterseite | {n} Unterseiten",
+            "cantUndo": "Das kann nicht rückgängig gemacht werden."
+        },
+        "fileTree": {
+            "title": "Seiten",
+            "expand": "{title} aufklappen",
+            "collapse": "{title} zuklappen",
+            "open": "{title} öffnen"
+        },
+        "contextMenu": {
+            "addPage": "Seite hinzufügen",
+            "addCanvas": "Leinwand hinzufügen",
+            "pin": "Anheften",
+            "revealExplorer": "Im Datei-Explorer anzeigen",
+            "revealFinder": "Im Finder anzeigen"
+        },
+        "error": {
+            "title": "Diese Seite konnte nicht geöffnet werden",
+            "unreadable": "Ihre Dateien konnten nicht gelesen werden und wurden daher nicht verändert. Vielleicht verwendet ein anderes Programm sie gerade.",
+            "missing": "Ihre Dateien fehlen im Seitenordner.",
+            "corrupt": "Ihre Dateien sind beschädigt oder in einem unbekannten Format und wurden daher nicht verändert.",
+            "wrongType": "Ihre Dateien gehören zu einer anderen Art von Seite, als der Seitenbaum angibt, und wurden daher nicht verändert.",
+            "notFound": "Sie ist nicht im Seitenbaum dieses Arbeitsbereichs.",
+            "unknownType": "Diese Art von Seite kann diese Version der App nicht öffnen. Ihre Dateien wurden nicht verändert.",
+            "retry": "Erneut versuchen"
+        },
+        "picker": {
+            "placeholder": "Mit Seite verknüpfen…",
+            "noResults": "Keine Seiten gefunden"
+        },
+        "recents": {
+            "title": "Zuletzt geöffnet"
+        },
+        "search": {
+            "label": "Seiten durchsuchen",
+            "placeholder": "Suchen…"
+        },
+        "topBar": {
+            "path": "Seitenpfad",
+            "changeIcon": "Icon ändern",
+            "addIcon": "Icon hinzufügen",
+            "title": "Seitentitel",
+            "more": "Weitere Optionen",
+            "removeEmoji": "Emoji entfernen"
+        }
+    },
+    "home": {
+        "title": "Mit einer leeren Seite beginnen",
+        "newPage": "Neue Seite",
+        "newPageText": "Schreibe Dokumente mit Überschriften, Tabellen, Code, Formeln und mehr.",
+        "newCanvas": "Neue Leinwand",
+        "newCanvasText": "Skizziere, füge Bilder ein und ordne Ideen auf einer endlosen Fläche an.",
+        "recentTitle": "Weitermachen",
+        "tips": {
+            "title": "Gut zu wissen",
+            "slash": "Tippe einen Schrägstrich in eine Seite, um einen beliebigen Block einzufügen.",
+            "search": "Finde jede Seite über ihren Titel.",
+            "graph": "Verweise von einer Seite auf eine andere, und sie erscheint im {graph}.",
+            "graphLink": "Graphen"
+        }
+    },
+    "graph": {
+        "title": "Graphansicht",
+        "canvasLabel": "Graph aller Seiten und der Verweise zwischen ihnen",
+        "empty": "Noch keine Seiten. Seiten, die du erstellst, erscheinen hier.",
+        "controls": {
+            "label": "Ansicht",
+            "zoomOut": "Verkleinern",
+            "zoomReset": "Auf 100 % zoomen",
+            "zoomResetLabel": "Zoom auf 100 % zurücksetzen",
+            "zoomIn": "Vergrößern",
+            "fit": "Einpassen",
+            "fitLabel": "Graph an Fenster anpassen"
+        },
+        "menu": {
+            "showArrows": "Pfeile anzeigen"
+        }
+    },
+    "shared": {
+        "spinner": {
+            "label": "Wird geladen"
+        },
+        "emojiPicker": {
+            "search": "Emoji suchen",
+            "noResults": "Keine Emojis gefunden",
+            "tabs": {
+                "emotions": "Gefühle",
+                "people": "Menschen & Körper",
+                "nature": "Natur",
+                "food": "Essen",
+                "travel": "Reisen",
+                "activities": "Aktivitäten",
+                "objects": "Objekte",
+                "symbols": "Symbole",
+                "flags": "Flaggen"
+            }
+        },
+        "specialPicker": {
+            "search": "Zeichen suchen",
+            "noResults": "Keine Zeichen gefunden",
+            "tabs": {
+                "latin": "Lateinische Ergänzung",
+                "punctuation": "Satzzeichen",
+                "currency": "Währung",
+                "math": "Mathematik",
+                "roman": "Römische Zahlen",
+                "symbols": "Symbole",
+                "arrows": "Pfeile",
+                "boxDrawing": "Rahmenlinien"
+            },
+            "groups": {
+                "latin": "Lateinische Ergänzung",
+                "punctuation": "Satzzeichen",
+                "currency": "Währungen",
+                "math": "Mathematik",
+                "roman": "Römische Zahlen",
+                "symbols": "Symbole",
+                "arrows": "Pfeile",
+                "boxDrawing": "Rahmenlinien"
+            }
+        }
+    },
+    "editorWhiteboard": {
+        "canvas": {
+            "addText": "Text hinzufügen"
+        },
+        "view": {
+            "label": "Ansicht",
+            "zoomOut": "Verkleinern",
+            "zoomReset": "Auf 100 % zoomen (Strg+0)",
+            "zoomResetLabel": "Zoom auf 100 % zurücksetzen",
+            "zoomIn": "Vergrößern",
+            "fit": "Einpassen (Umschalt+1)",
+            "fitLabel": "Leinwand an Fenster anpassen"
+        },
+        "menu": {
+            "addIcon": "Icon hinzufügen",
+            "changeIcon": "Icon ändern",
+            "changeTitle": "Titel ändern",
+            "showGrid": "Raster anzeigen",
+            "snapToGrid": "Am Raster ausrichten",
+            "exportJpeg": "Als JPEG exportieren",
+            "revealExplorer": "Im Datei-Explorer anzeigen",
+            "revealFinder": "Im Finder anzeigen",
+            "clear": "Leinwand leeren",
+            "delete": "Leinwand löschen",
+            "elementCount": "{n} Element | {n} Elemente",
+            "imageCount": "{n} Bild | {n} Bilder"
+        },
+        "flyout": {
+            "shape": "Form",
+            "lineType": "Linienart"
+        },
+        "toolbar": {
+            "pencil": "Stift (P)",
+            "highlighter": "Textmarker (H)",
+            "eraser": "Radierer (E)",
+            "headings": {
+                "pen": "Stift",
+                "highlighter": "Textmarker",
+                "text": "Text",
+                "stickyNote": "Haftnotiz"
+            },
+            "label": "Werkzeuge",
+            "selectTitle": "Auswählen (V)",
+            "select": "Auswählen",
+            "shapes": "Formen",
+            "textTitle": "Text (T)",
+            "text": "Text",
+            "stickyNoteTitle": "Haftnotiz (N)",
+            "stickyNote": "Haftnotiz",
+            "addImageTitle": "Bild hinzufügen (I)",
+            "addImage": "Bild hinzufügen",
+            "media": "Medien",
+            "linkPage": "Seite verknüpfen",
+            "linkPageLabel": "Bestehende Seite verknüpfen",
+            "undoTitle": "Rückgängig (Strg+Z)",
+            "undo": "Rückgängig",
+            "redoTitle": "Wiederholen (Strg+Y)",
+            "redo": "Wiederholen"
+        },
+        "selection": {
+            "label": "Auswahl",
+            "fill": "Füllung",
+            "lineThickness": "Linienstärke",
+            "lineStyle": "Linienstil",
+            "arrange": "Anordnen",
+            "bringToFront": "In den Vordergrund",
+            "bringToFrontTitle": "In den Vordergrund (Strg+Umschalt+])",
+            "bringForward": "Eine Ebene nach vorne",
+            "bringForwardTitle": "Eine Ebene nach vorne (Strg+])",
+            "sendBackward": "Eine Ebene nach hinten",
+            "sendBackwardTitle": "Eine Ebene nach hinten (Strg+[)",
+            "sendToBack": "In den Hintergrund",
+            "sendToBackTitle": "In den Hintergrund (Strg+Umschalt+[)",
+            "duplicate": "Duplizieren",
+            "duplicateTitle": "Duplizieren (Strg+D)",
+            "deleteTitle": "Löschen (Entf)",
+            "corners": {
+                "rounded": "Abgerundet",
+                "square": "Eckig"
+            }
+        },
+        "tools": {
+            "roundedRect": "Abgerundetes Rechteck (R)",
+            "rect": "Rechteck",
+            "ellipse": "Ellipse (O)",
+            "triangle": "Dreieck",
+            "diamond": "Raute",
+            "hexagon": "Sechseck",
+            "star": "Stern",
+            "arrow": "Pfeil (A)",
+            "doubleArrow": "Doppelpfeil",
+            "line": "Linie (L)"
+        },
+        "styles": {
+            "color": "Farbe",
+            "fill": "Füll-Farbe",
+            "border": "Rahmen",
+            "corners": "Ecken",
+            "lineThickness": "Linienstärke",
+            "lineStyle": "Linienstil",
+            "fontSize": "Schriftgröße",
+            "noFill": "Keine Füllung",
+            "noBorder": "Kein Rahmen",
+            "lineStyles": {
+                "solid": "Durchgezogen",
+                "dashed": "Gestrichelt",
+                "dotted": "Gepunktet"
+            }
+        },
+        "pageReference": {
+            "noteDeleted": "Notiz wurde gelöscht",
+            "whiteboardDeleted": "Leinwand wurde gelöscht"
+        }
+    },
+    "editorNote": {
+        "banner": {
+            "dragHint": "Bild ziehen, um es neu zu positionieren",
+            "savePosition": "Position speichern",
+            "change": "Ändern",
+            "reposition": "Neu positionieren",
+            "remove": "Entfernen"
+        },
+        "menu": {
+            "addIcon": "Icon hinzufügen",
+            "changeIcon": "Icon ändern",
+            "changeBanner": "Banner ändern",
+            "addBanner": "Banner hinzufügen",
+            "exportMarkdown": "Als Markdown exportieren",
+            "exportPdf": "Als PDF exportieren",
+            "revealExplorer": "Im Datei-Explorer anzeigen",
+            "revealFinder": "Im Finder anzeigen",
+            "delete": "Seite löschen",
+            "blockCount": "{n} Block | {n} Blöcke"
+        },
+        "errors": {
+            "bannerTitle": "Banner",
+            "bannerType": "Wähle ein PNG-, JPG-, WebP-, AVIF- oder GIF-Bild.",
+            "bannerSave": "Das Banner konnte nicht gespeichert werden.",
+            "exportTitle": "Export",
+            "exportMarkdown": "Die Notiz konnte nicht als Markdown exportiert werden.",
+            "print": "Der Druckdialog konnte nicht geöffnet werden."
+        },
+        "addBanner": "Banner hinzufügen",
+        "changeIcon": "Icon ändern",
+        "addIcon": "Icon hinzufügen",
+        "removeEmoji": "Emoji entfernen",
+        "titleLabel": "Titel der Notiz",
+        "placeholder": {
+            "listItem": "Listenpunkt",
+            "todo": "Aufgabe",
+            "quote": "Leeres Zitat",
+            "callout": "Leerer Hinweis",
+            "paragraph": "Text eingeben oder „/“ für Befehle tippen…",
+            "heading": "Überschrift {level}"
+        },
+        "bubbleMenu": {
+            "bold": "Fett",
+            "italic": "Kursiv",
+            "underline": "Unterstrichen",
+            "strikethrough": "Durchgestrichen",
+            "code": "Code",
+            "superscript": "Hochgestellt",
+            "subscript": "Tiefgestellt",
+            "alignLeft": "Links",
+            "alignCenter": "Zentriert",
+            "alignRight": "Rechts",
+            "alignJustify": "Blocksatz",
+            "format": "Format",
+            "alignment": "Ausrichtung",
+            "link": "Link",
+            "urlPlaceholder": "URL einfügen oder eingeben",
+            "updateLink": "Link aktualisieren",
+            "applyLink": "Link übernehmen",
+            "removeLink": "Link entfernen",
+            "color": "Farbe",
+            "removeColor": "Farbe entfernen",
+            "background": "Hintergrund"
+        },
+        "callout": {
+            "changeEmoji": "Emoji des Hinweises ändern ({emoji})"
+        },
+        "codeBlock": {
+            "plainText": "Nur Text",
+            "exportTitle": "Code exportieren",
+            "exportFailed": "Der Code konnte nicht als Datei exportiert werden.",
+            "searchLanguage": "Sprache suchen",
+            "languages": "Sprachen",
+            "noLanguages": "Keine Sprachen",
+            "copied": "Kopiert!",
+            "copy": "Code kopieren",
+            "more": "Weitere Optionen",
+            "lineNumbers": "Zeilennummern",
+            "lineWrap": "Zeilenumbruch",
+            "exportFile": "Als Datei exportieren"
+        },
+        "contextMenu": {
+            "emoji": "Emoji",
+            "specialCharacter": "Sonderzeichen",
+            "paste": "Einfügen",
+            "pastePlain": "Ohne Formatierung einfügen",
+            "selectAll": "Alles auswählen",
+            "copy": "Kopieren",
+            "cut": "Ausschneiden"
+        },
+        "dragHandle": {
+            "insertBelow": "Block darunter einfügen",
+            "options": "Blockoptionen",
+            "duplicate": "Duplizieren"
+        },
+        "emojiSuggestion": {
+            "empty": "Keine Emojis"
+        },
+        "image": {
+            "alignLeft": "Links ausrichten",
+            "alignCenter": "Zentrieren",
+            "alignRight": "Rechts ausrichten",
+            "notFound": "Bild nicht gefunden",
+            "label": "Bild",
+            "caption": "Bildunterschrift",
+            "delete": "Bild löschen",
+            "captionPlaceholder": "Bildunterschrift hinzufügen…"
+        },
+        "math": {
+            "empty": "Leere Formel",
+            "sourceLabel": "LaTeX-Quelltext",
+            "placeholder": "Formel eingeben…",
+            "hint": "Unterstützt LaTeX / KaTeX.",
+            "learnMore": "Mehr erfahren"
+        },
+        "pageDeleted": "Seite gelöscht",
+        "pdf": {
+            "openFailed": "Das PDF konnte nicht geöffnet werden. Die Datei wurde vielleicht verschoben oder gelöscht.",
+            "openTitle": "PDF öffnen",
+            "untitled": "Unbenanntes PDF",
+            "nameLabel": "Name des PDFs",
+            "rename": "Umbenennen",
+            "renameLabel": "PDF umbenennen"
+        },
+        "slashCommand": {
+            "noResults": "Keine Ergebnisse",
+            "items": {
+                "newPage": "Neue Seite",
+                "newCanvas": "Neue Leinwand",
+                "linkPage": "Link zu Seite oder Leinwand",
+                "heading1": "Überschrift 1",
+                "heading2": "Überschrift 2",
+                "heading3": "Überschrift 3",
+                "divider": "Trennlinie",
+                "emoji": "Emoji",
+                "specialCharacter": "Sonderzeichen",
+                "bulletList": "Aufzählung",
+                "numberedList": "Nummerierte Liste",
+                "alphabeticalList": "Alphabetische Liste",
+                "romanList": "Römische Liste",
+                "checklist": "Checkliste",
+                "table": "Tabelle",
+                "table4": "Tabelle (4x4)",
+                "table5": "Tabelle (5x5)",
+                "toc": "Inhaltsverzeichnis",
+                "quote": "Zitat",
+                "callout": "Hinweis",
+                "codeBlock": "Codeblock",
+                "equation": "Formel",
+                "sketch": "Skizze",
+                "timeline": "Zeitleiste",
+                "image": "Bild",
+                "video": "Video",
+                "audio": "Audio",
+                "pdf": "PDF"
+            },
+            "sections": {
+                "pages": "Seiten",
+                "text": "Text & Struktur",
+                "lists": "Listen & Daten",
+                "references": "Hinweise & Verweise",
+                "advanced": "Erweitert & Technisch",
+                "visualizations": "Visualisierungen",
+                "media": "Medien & Dateien"
+            }
+        },
+        "toc": {
+            "untitledHeading": "Unbenannte Überschrift",
+            "empty": "Füge Überschriften hinzu, um das Inhaltsverzeichnis aufzubauen."
+        },
+        "table": {
+            "columnHandle": "Ziehen zum Verschieben · Klicken, um die Spalte auszuwählen",
+            "rowHandle": "Ziehen zum Verschieben · Klicken, um die Zeile auszuwählen",
+            "addColumn": "Spalte hinzufügen",
+            "addRow": "Zeile hinzufügen",
+            "headerColumn": "Kopfspalte",
+            "headerRow": "Kopfzeile",
+            "clearColumn": "Spalte leeren",
+            "clearRow": "Zeile leeren",
+            "deleteColumn": "Spalte löschen",
+            "deleteRow": "Zeile löschen"
+        },
+        "timeline": {
+            "form": {
+                "ad": "n. Chr.",
+                "bc": "v. Chr.",
+                "ago": "Jahre vor heute",
+                "start": "Beginn",
+                "end": "Ende",
+                "fieldError": "{part}: {error}",
+                "endBeforeStart": "Das Ende liegt vor dem Beginn.",
+                "eraLabel": "{part}: Zeitrechnung",
+                "year": "Jahr",
+                "yearLabel": "{part}: Jahr",
+                "monthLabel": "{part}: Monat",
+                "month": "Monat",
+                "dayLabel": "{part}: Tag",
+                "day": "Tag",
+                "amount": "Anzahl",
+                "amountLabel": "{part}: wie viele",
+                "unitLabel": "{part}: Einheit",
+                "units": {
+                    "years": "Jahre",
+                    "thousand": "Tausend Jahre",
+                    "million": "Millionen Jahre",
+                    "billion": "Milliarden Jahre"
+                }
+            },
+            "item": {
+                "options": "Eintragsoptionen",
+                "name": "Name des Eintrags",
+                "colour": "Farbe",
+                "editDates": "Daten bearbeiten",
+                "openPage": "Seite öffnen",
+                "removeLink": "Verknüpfung entfernen",
+                "linkPage": "Mit Seite verknüpfen",
+                "duplicate": "Duplizieren"
+            },
+            "scale": {
+                "title": "Zeitskala",
+                "label": "Zeitskala: {scale}"
+            },
+            "barTip": "{title}, {dates}",
+            "barTipPage": "{tip}. Doppelklicken, um {page} zu öffnen",
+            "barTipDeleted": "{tip}. Die verknüpfte Seite wurde gelöscht",
+            "untitled": "Unbenannte Zeitleiste",
+            "titleLabel": "Titel der Zeitleiste",
+            "todayTitle": "Zu heute scrollen",
+            "today": "Heute",
+            "fitLabel": "Alle Einträge einpassen",
+            "fitTitle": "Alle Einträge einpassen: die feinste Skala, die jeden Eintrag zeigt",
+            "addItem": "Eintrag hinzufügen",
+            "empty": "Noch keine Einträge",
+            "dates": {
+                "bc": "{year} v. Chr.",
+                "present": "Heute",
+                "ago": {
+                    "billion": "vor {n} Milliarde Jahren | vor {n} Milliarden Jahren",
+                    "million": "vor {n} Million Jahren | vor {n} Millionen Jahren",
+                    "years": "vor {years} Jahr | vor {years} Jahren"
+                },
+                "in": {
+                    "billion": "in {n} Milliarde Jahren | in {n} Milliarden Jahren",
+                    "million": "in {n} Million Jahren | in {n} Millionen Jahren",
+                    "years": "in {years} Jahr | in {years} Jahren"
+                },
+                "short": {
+                    "billion": "{n} Ga",
+                    "million": "{n} Ma",
+                    "thousand": "{n} ka",
+                    "years": "{years} Jahr | {years} Jahre"
+                },
+                "monthYear": "{month} {year}",
+                "dayMonthYear": "{day}. {month} {year}",
+                "monthDay": "{day}. {month}",
+                "sameYearRange": "{from} – {to} {year}",
+                "decade": "{year}er",
+                "bcRange": "{from}–{to} v. Chr."
+            },
+            "errors": {
+                "agoAmount": "Gib ein, wie viele Jahre es her ist.",
+                "beforeBigBang": "Das ist vor dem Urknall.",
+                "yearFrom1": "Gib ein Jahr ab 1 ein.",
+                "yearOutOfRange": "Dieses Jahr liegt außerhalb des möglichen Bereichs.",
+                "pickMonth": "Wähle einen Monat.",
+                "pickDay": "Wähle einen Tag.",
+                "daysInMonth": "{month} {year} hat {days} Tage."
+            },
+            "scales": {
+                "days": "Tage",
+                "months": "Monate",
+                "years": "Jahre",
+                "y5": "5 Jahre",
+                "y10": "10 Jahre",
+                "y50": "50 Jahre",
+                "y100": "100 Jahre",
+                "y1000": "1.000 Jahre",
+                "ky10": "10.000 Jahre",
+                "ky100": "100.000 Jahre",
+                "my1": "1 Million Jahre",
+                "my10": "10 Millionen Jahre",
+                "my100": "100 Millionen Jahre"
+            }
+        },
+        "sketch": {
+            "resetView": "Ansicht zurücksetzen",
+            "tools": {
+                "select": "Auswählen",
+                "pen": "Stift",
+                "eraser": "Radierer",
+                "text": "Text"
+            },
+            "shapes": {
+                "roundedRect": "Abgerundetes Rechteck",
+                "rect": "Rechteck",
+                "ellipse": "Ellipse",
+                "triangle": "Dreieck",
+                "diamond": "Raute",
+                "hexagon": "Sechseck",
+                "star": "Stern"
+            },
+            "lines": {
+                "arrow": "Pfeil",
+                "doubleArrow": "Doppelpfeil",
+                "line": "Linie"
+            },
+            "shape": "Form",
+            "toolSettings": "{tool}-Einstellungen",
+            "color": "Farbe",
+            "lineThickness": "Linienstärke",
+            "strokeLabel": "{width} px Strichstärke",
+            "lineStyle": "Linienstil",
+            "lineStyles": {
+                "solid": "durchgezogen",
+                "dashed": "gestrichelt",
+                "dotted": "gepunktet"
+            },
+            "lineStyleLabels": {
+                "solid": "durchgezogene Linie",
+                "dashed": "gestrichelte Linie",
+                "dotted": "gepunktete Linie"
+            },
+            "more": "Mehr",
+            "showGrid": "Raster anzeigen",
+            "exportJpg": "Als JPG exportieren",
+            "clear": "Leinwand leeren",
+            "emptyHint": "Zeichne hier oder wähle unten ein Werkzeug"
+        }
+    }
+}

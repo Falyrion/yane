@@ -1,0 +1,177 @@
+<script setup lang="ts">
+  import { ref, onMounted, onBeforeUnmount } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { getCurrentWindow } from '@tauri-apps/api/window'
+  import { DeletePageDialog, SearchPagesDialog, useFilesStore, useLinksStore, useRecentsStore } from '@/features/pages'
+  import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, DEFAULT_SETTINGS } from '@/features/settings'
+  import { useRootPathStore } from '@/features/workspace'
+  import { isTauri, isMacOS } from '@/shared/platform'
+  import TitleBar from '@/app/layout/TitleBar.vue'
+
+  // macOS uses the native decorated window (rounded corners + shadow drawn by the
+  // OS, see tauri.macos.conf.json), so the CSS rounding/transparency that shapes
+  // the borderless Windows window must be turned off there.
+  const mac = isMacOS()
+
+  const filesStore = useFilesStore()
+  // Instantiate in setup (not onMounted) so the store's immediate watcher applies
+  // the default theme to <html> before the first render.
+  const themeStore = useThemeStore()
+  const imagePrefsStore = useImagePrefsStore()
+  const graphPrefsStore = useGraphPrefsStore()
+  const sidebarPrefsStore = useSidebarPrefsStore()
+  const languageStore = useLanguageStore()
+  const rootPathStore = useRootPathStore()
+  const recentsStore = useRecentsStore()
+  const linksStore = useLinksStore()
+  const router = useRouter()
+
+  // Each workspace has its own settings.json. Every store reloads the shared settings
+  // snapshot, so after a switch nothing of the previous workspace's settings is left
+  // to be written into the new one's file.
+  async function loadSettingsStores() {
+    try {
+      await themeStore.load()
+      await imagePrefsStore.load()
+      await graphPrefsStore.load()
+      await sidebarPrefsStore.load()
+    } catch (err) {
+      console.error('[settings.json] failed to load:', err)
+    }
+  }
+
+  rootPathStore.configure({
+    seedFiles: { 'settings.json': JSON.stringify(DEFAULT_SETTINGS, null, 2) },
+    // The in-memory tree, "Recents" list, page links and settings came from the
+    // previous workspace; reload them from the new one. load() re-collapses every
+    // folder, so the new workspace opens fully collapsed.
+    onRootChanged: async () => {
+      await Promise.all([filesStore.load(), recentsStore.load(), linksStore.load()])
+      await loadSettingsStores()
+    },
+  })
+
+  // Routes stay hidden until startup has loaded the workspace. The URL survives a
+  // window reload, so a route can be the editor: opened before the notes root is
+  // known, it would read the note as missing, show it blank, and save that blank
+  // copy over the real file on the next edit.
+  const workspaceReady = ref(false)
+
+  // The window is transparent with a CSS-rounded shell (see .app-shell below). When
+  // maximized the shell must go flush and square, otherwise the rounded corners
+  // would clip transparent notches out of the screen corners. Track the state and
+  // drive a class on the shell.
+  const appWindow = isTauri() ? getCurrentWindow() : null
+  const isMaximized = ref(false)
+  let unlistenResized: (() => void) | undefined
+
+  // Load persisted state once when the app starts.
+  onMounted(async () => {
+    // Resolve + activate the notes root FIRST. It widens the filesystem scope and
+    // is the base every read/write below joins under, so it must finish before any
+    // other IO. On failure the rest is skipped (loads would only throw too).
+    // No active workspace (first start, or the saved one is gone): show the welcome
+    // page, which loads the workspace through onRootChanged once one is created or
+    // opened. replace() runs before the routes show, so a remembered editor URL
+    // never opens without a workspace.
+    // The language comes from config.json too (read by rootPathStore.load()) and is
+    // applied before any route shows, the welcome page included, so no page first
+    // renders in the wrong language.
+    let ready = false
+    try {
+      ready = await rootPathStore.load()
+    } catch (err) {
+      console.error('[notes root] failed to initialise:', err)
+    }
+
+    try {
+      await languageStore.load()
+    } catch (err) {
+      console.error('[i18n] failed to load the language:', err)
+    }
+
+    if (!ready) {
+      await router.replace('/welcome')
+      workspaceReady.value = true
+      return
+    }
+
+    try {
+      await filesStore.load()
+    } catch (err) {
+      console.error('[index.json] failed to load:', err)
+    }
+
+    await recentsStore.load()
+    // Before any route opens, as opening a page updates its links.
+    await linksStore.load()
+    workspaceReady.value = true
+
+    await loadSettingsStores()
+  })
+
+  onMounted(async () => {
+    if (!appWindow) return
+    isMaximized.value = await appWindow.isMaximized()
+    // Keep the square-corner state in sync however the window gets maximized or
+    // restored (button, double-click, OS snap/shortcuts).
+    unlistenResized = await appWindow.onResized(async () => {
+      isMaximized.value = await appWindow.isMaximized()
+    })
+  })
+
+  onBeforeUnmount(() => {
+    unlistenResized?.()
+  })
+</script>
+
+<template>
+  <div class="app-shell" :class="{ 'app-shell--maximized': isMaximized, 'app-shell--macos': mac }">
+    <TitleBar />
+    <div class="app-body">
+      <RouterView v-if="workspaceReady" />
+    </div>
+    <DeletePageDialog />
+    <!-- Also holds the Mod+K shortcut that opens it. -->
+    <SearchPagesDialog />
+  </div>
+</template>
+
+<style scoped>
+  /* Column: fixed-height title bar on top, routed content fills the rest. Pinned
+     to the viewport so only the inner columns scroll.
+
+     The Tauri window is borderless AND transparent (decorations:false +
+     transparent:true). Rounding the shell and clipping it here is what actually
+     shapes the window: the corner triangles fall outside this radius, so they stay
+     transparent and the desktop shows through (a true rounded window). (Previously
+     the corners were Windows 11's own DWM rounding, which the opaque WebView2
+     surface painted over on focus/hover, making the corners flicker to square.)
+     The drop shadow is the OS window shadow (shadow:true in tauri.conf.json). */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--app-background);
+  }
+
+  /* Maximized: fill the screen flush. Rounded corners here would clip transparent
+     notches out of the display corners, so square it off. */
+  .app-shell--maximized {
+    border-radius: 0;
+  }
+
+  /* macOS: the window is natively decorated (real rounded corners + shadow from the
+     OS), so drop the CSS rounding entirely, otherwise it would carve a smaller
+     rounded rect inside the native one and reveal notches at the corners. */
+  .app-shell--macos {
+    border-radius: 0;
+  }
+
+  .app-body {
+    flex: 1;
+    min-height: 0;  /* let the content column own its scrolling */
+  }
+</style>

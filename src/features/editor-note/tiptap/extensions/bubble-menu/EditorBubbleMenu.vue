@@ -1,0 +1,729 @@
+<script setup>
+// -----------------------------------------------------------------------
+// EditorBubbleMenu
+//
+// The formatting toolbar that floats above a non-empty text selection.
+// Wraps TipTap's <BubbleMenu>, which handles all show/hide + positioning.
+//
+// Styled like a vertical list of
+// icon + label rows sharing the global --toolbar-* theme tokens.
+//
+// The toolbar is a set of rows that each open a second vertical list to the
+// right on hover:
+// Text decorations (the inline marks like bold, italic, etc), Text color, and
+// Background color.
+//
+// The `editor` prop may be null on first render (useEditor's ref starts
+// null), so BubbleMenu is guarded with v-if.
+// -----------------------------------------------------------------------
+
+import { ref, watch } from 'vue'
+import { BubbleMenu } from '@tiptap/vue-3/menus'
+import { CellSelection } from '@tiptap/pm/tables'
+import { editorColors } from './colors'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+const props = defineProps({
+  editor: {
+    type: Object,
+    default: null,
+  },
+})
+
+// Decide when the menu appears
+function shouldShow({ editor, state, from, to }) {
+  if (!editor.isEditable) return false
+
+  // List of blocks that have no bubble menu
+  if (editor.isActive('image')) return false
+  if (editor.isActive('codeBlock')) return false
+  if (editor.isActive('blockMath')) return false
+  if (editor.isActive('tocBlock')) return false
+  // The whiteboard block is an atom; selecting it (on insert, or by arrow-keying
+  // onto it) is a non-empty NodeSelection, which would otherwise trip the text
+  // toolbar below. It has its own in-canvas toolbar, so suppress this one.
+  if (editor.isActive('whiteboardBlock')) return false
+  // The same goes for the timeline block, whose items have their own menu.
+  if (editor.isActive('timelineBlock')) return false
+  // Likewise a page reference, which has no text of its own to format.
+  if (editor.isActive('pageReference')) return false
+  // And a PDF block, whose name is a text field of its own.
+  if (editor.isActive('pdfBlock')) return false
+
+  // Selecting whole rows/columns/cells (via the table handles) gets the table's
+  // own menu, not the text-formatting one.
+  if (state.selection instanceof CellSelection) return false
+
+  return !state.selection.empty && from !== to
+}
+
+// -----------------------------------------------------------------------
+// Fly-out panels (Text decorations / Text color / Background color)
+//
+// Each of these three rows opens a second vertical list to the right on
+// hover. They share one state: only one panel is open at a time.
+// -----------------------------------------------------------------------
+
+// Which secondary panel is open: 'decorations', 'text', 'background', 'link',
+// or null.
+const openPanel = ref(null)
+let closeTimer
+
+// Open on hover, cancelling any pending close (so sliding from a trigger onto
+// its panel, or between triggers, doesn't dismiss it).
+function openFlyout(which) {
+  clearTimeout(closeTimer)
+  openPanel.value = which
+}
+
+// Close after a short delay so crossing the small gap onto the panel (whose own
+// mouseenter cancels this timer) doesn't dismiss it.
+function scheduleClose() {
+  clearTimeout(closeTimer)
+  closeTimer = setTimeout(() => {
+    // Keep the link panel open while its input has focus. The pointer often
+    // leaves the menu while the user is still typing the URL.
+    if (openPanel.value === 'link' && document.activeElement === linkInput.value) return
+    openPanel.value = null
+  }, 120)
+}
+
+function closeFlyout() {
+  clearTimeout(closeTimer)
+  openPanel.value = null
+}
+
+// Fly-outs open to the right, unless that would run out of the window: then they
+// open to the left and the chevrons turn to point that way (as in the whiteboard's
+// SelectionMenu). Checked each time TipTap shows or moves the menu.
+//
+// Room a fly-out needs beside the menu: the widest one (the link panel, 220px plus
+// its padding) and the gap to the menu. Fly-outs are hidden while closed, so they
+// can't be measured in advance.
+const FLYOUT_PX = 244
+const EDGE_PX = 12
+
+const menuRef = ref(null)
+const flyoutsLeft = ref(false)
+
+function updateFlyoutSide() {
+  const el = menuRef.value?.$el
+  if (!el) return
+  const { right } = el.getBoundingClientRect()
+  flyoutsLeft.value = right + FLYOUT_PX > document.documentElement.clientWidth - EDGE_PX
+}
+
+const menuOptions = { onShow: updateFlyoutSide, onUpdate: updateFlyoutSide }
+
+// -----------------------------------------------------------------------
+// Text decorations
+// -----------------------------------------------------------------------
+
+// The inline marks moved out of the top level into their own fly-out. `mark` is
+// both the mark name (for isActive) and the argument to the generic toggleMark
+// command, so one handler drives them all. `icon` is Material Symbols path data.
+const textDecorations = [
+  { name: 'editorNote.bubbleMenu.bold', mark: 'bold', icon: 'M272-200v-560h221q65 0 120 40t55 111q0 51-23 78.5T643-489q25 11 55.5 41t30.5 88q0 82-63 121t-124 39H272Zm121-112h104q48 0 58.5-24.5T566-372q0-11-10.5-35.5T495-432H393v120Zm0-228h93q33 0 48-17t15-38q0-24-17-39t-44-15h-95v109Z' },
+  { name: 'editorNote.bubbleMenu.italic', mark: 'italic', icon: 'M200-200v-100h160l120-360H320v-100h400v100H580L460-300h140v100H200Z' },
+  { name: 'editorNote.bubbleMenu.underline', mark: 'underline', icon: 'M200-120v-80h560v80H200Zm280-160q-101 0-157-63t-56-167v-330h84v336q0 66 34.5 102t94.5 36q60 0 94.5-36t34.5-102v-336h84v330q0 104-56 167t-157 63Z' },
+  { name: 'editorNote.bubbleMenu.strikethrough', mark: 'strike', icon: 'M80-400v-80h800v80H80Zm340-160v-120H200v-120h560v120H540v120H420Zm0 400v-160h120v160H420Z' },
+  { name: 'editorNote.bubbleMenu.code', mark: 'code', icon: 'M320-240 80-480l240-240 57 57-184 183 183 183-56 57Zm320 0-57-57 184-183-183-183 56-57 240 240-240 240Z' },
+
+  { name: 'editorNote.bubbleMenu.superscript', mark: 'superscript', icon: 'M760-600v-80q0-17 11.5-28.5T800-720h80v-40H760v-40h120q17 0 28.5 11.5T920-760v40q0 17-11.5 28.5T880-680h-80v40h120v40H760ZM235-160l185-291-172-269h106l124 200h4l123-200h107L539-451l186 291H618L482-377h-4L342-160H235Z' },
+  // { name: 'Superscript', mark: 'superscript', icon: 'M576 96C576 84.9 570.3 74.6 560.8 68.8C551.3 63 539.6 62.4 529.7 67.4L497.7 83.4C481.9 91.3 475.5 110.5 483.4 126.3C489 137.5 500.3 144 512 144L512 224C494.3 224 480 238.3 480 256C480 273.7 494.3 288 512 288L576 288C593.7 288 608 273.7 608 256C608 238.3 593.7 224 576 224L576 96zM128 128C110.3 128 96 142.3 96 160C96 177.7 110.3 192 128 192L143.3 192L232.9 320L143.3 448L128 448C110.3 448 96 462.3 96 480C96 497.7 110.3 512 128 512L160 512C170.4 512 180.2 506.9 186.2 498.4L272 375.8L357.8 498.4C363.8 507 373.6 512 384 512L416 512C433.7 512 448 497.7 448 480C448 462.3 433.7 448 416 448L400.7 448L311.1 320L400.7 192L416 192C433.7 192 448 177.7 448 160C448 142.3 433.7 128 416 128L384 128C373.6 128 363.8 133.1 357.8 141.6L272 264.2L186.2 141.6C180.2 133.1 170.4 128 160 128L128 128' },
+  { name: 'editorNote.bubbleMenu.subscript', mark: 'subscript', icon: 'M760-160v-80q0-17 11.5-28.5T800-280h80v-40H760v-40h120q17 0 28.5 11.5T920-320v40q0 17-11.5 28.5T880-240h-80v40h120v40H760Zm-525-80 185-291-172-269h106l124 200h4l123-200h107L539-531l186 291H618L482-457h-4L342-240H235Z' },
+  // { name: 'Subscript', mark: 'subscript', icon: 'M128 128C110.3 128 96 142.3 96 160C96 177.7 110.3 192 128 192L143.3 192L232.9 320L143.3 448L128 448C110.3 448 96 462.3 96 480C96 497.7 110.3 512 128 512L160 512C170.4 512 180.2 506.9 186.2 498.4L272 375.8L357.8 498.4C363.8 507 373.6 512 384 512L416 512C433.7 512 448 497.7 448 480C448 462.3 433.7 448 416 448L400.7 448L311.1 320L400.7 192L416 192C433.7 192 448 177.7 448 160C448 142.3 433.7 128 416 128L384 128C373.6 128 363.8 133.1 357.8 141.6L272 264.2L186.2 141.6C180.2 133.1 170.4 128 160 128L128 128zM576 384C576 372.9 570.3 362.6 560.8 356.8C551.3 351 539.6 350.4 529.7 355.4L497.7 371.4C481.9 379.3 475.5 398.5 483.4 414.3C489 425.5 500.3 432 512 432L512 512C494.3 512 480 526.3 480 544C480 561.7 494.3 576 512 576L576 576C593.7 576 608 561.7 608 544C608 526.3 593.7 512 576 512L576 384z' },
+]
+
+// Toggle a mark. Unlike the color pickers, this leaves the panel open so
+// several decorations can be applied in one visit.
+function toggleDecoration(mark) {
+  props.editor.chain().focus().toggleMark(mark).run()
+}
+
+// -----------------------------------------------------------------------
+// Text alignment
+// -----------------------------------------------------------------------
+
+// Block alignment via the TextAlign extension (configured for headings and
+// paragraphs in TipTapEditor). `value` is both the alignment and the isActive
+// query. `icon` is Material Symbols path data.
+const textAlignments = [
+  { name: 'editorNote.bubbleMenu.alignLeft', value: 'left', icon: 'M120-120v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Z' },
+  { name: 'editorNote.bubbleMenu.alignCenter', value: 'center', icon: 'M120-120v-80h720v80H120Zm160-160v-80h400v80H280ZM120-440v-80h720v80H120Zm160-160v-80h400v80H280ZM120-760v-80h720v80H120Z' },
+  { name: 'editorNote.bubbleMenu.alignRight', value: 'right', icon: 'M120-760v-80h720v80H120Zm240 160v-80h480v80H360ZM120-440v-80h720v80H120Zm240 160v-80h480v80H360ZM120-120v-80h720v80H120Z' },
+  { name: 'editorNote.bubbleMenu.alignJustify', value: 'justify', icon: 'M120-120v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Z' },
+]
+
+// Whether the selected block currently uses this alignment (drives the active
+// highlight). A block with no explicit alignment reports as 'left' (the default).
+function activeAlignment(value) {
+  return props.editor?.isActive({ textAlign: value }) ?? false
+}
+
+// Apply an alignment. Like the decorations panel, this stays open so switching
+// between alignments is quick and the active row updates live.
+function setAlignment(value) {
+  props.editor.chain().focus().setTextAlign(value).run()
+}
+
+// -----------------------------------------------------------------------
+// Colors
+// -----------------------------------------------------------------------
+
+// The color/background currently applied at the selection (null if none/mixed).
+// textStyle carries both marks' attributes; getAttributes reads the active one.
+function activeTextColor() {
+  return props.editor?.getAttributes('textStyle').color || null
+}
+function activeBackgroundColor() {
+  return props.editor?.getAttributes('textStyle').backgroundColor || null
+}
+
+function setTextColor(value) {
+  props.editor.chain().focus().setColor(value).run()
+  closeFlyout()
+}
+function clearTextColor() {
+  props.editor.chain().focus().unsetColor().run()
+  closeFlyout()
+}
+function setBackgroundColor(value) {
+  props.editor.chain().focus().setBackgroundColor(value).run()
+  closeFlyout()
+}
+function clearBackgroundColor() {
+  props.editor.chain().focus().unsetBackgroundColor().run()
+  closeFlyout()
+}
+
+// -----------------------------------------------------------------------
+// Link
+//
+// Uses the Link mark already bundled by StarterKit (extension-link). The
+// fly-out holds a URL field; unlike the color pickers it stays open while the
+// input is focused (see scheduleClose). Focusing the input blurs the editor,
+// but TipTap's BubbleMenu keeps showing because the blur's relatedTarget is
+// inside the menu.
+// -----------------------------------------------------------------------
+
+const linkUrl = ref('')
+const linkInput = ref(null)
+
+// The href of the link at the selection (null if the selection isn't a link).
+function activeLink() {
+  return props.editor?.getAttributes('link').href || null
+}
+
+// When the link panel opens, seed the field with any existing href so editing
+// starts from the current URL. We deliberately do NOT focus the input here:
+// focusing it blurs the editor, which makes the browser drop the selection
+// highlight (you'd lose sight of what the link applies to just by hovering the
+// row). The user clicks into the field when they're ready to type.
+watch(openPanel, (panel) => {
+  if (panel !== 'link') return
+  linkUrl.value = activeLink() || ''
+})
+
+function applyLink() {
+  const href = linkUrl.value.trim()
+  // An empty field means "remove the link" rather than setting an empty href.
+  if (!href) {
+    removeLink()
+    return
+  }
+  // extendMarkRange selects the whole link first, so editing works even when
+  // only part of it (or just the caret) is inside the existing link.
+  props.editor.chain().focus().extendMarkRange('link').setLink({ href }).run()
+  closeFlyout()
+}
+
+function removeLink() {
+  props.editor.chain().focus().extendMarkRange('link').unsetLink().run()
+  closeFlyout()
+}
+
+// The input blurs both when the user leaves the field (should close the panel)
+// and when the panel is hidden because another fly-out opened. In that second
+// case openPanel has already moved off 'link', and scheduling a close here would
+// wrongly dismiss the fly-out that just opened. So only close if we're still on
+// the link panel.
+function onLinkInputBlur() {
+  if (openPanel.value === 'link') scheduleClose()
+}
+</script>
+
+<template>
+  <BubbleMenu
+    v-if="editor"
+    ref="menuRef"
+    :editor="editor"
+    :should-show="shouldShow"
+    :options="menuOptions"
+    class="bubble-menu"
+    :class="{ 'bubble-menu--flyouts-left': flyoutsLeft }"
+  >
+    
+    <!-- ------------------------------------------------------------------
+    Sub-menu for text decorations
+    ------------------------------------------------------------------- -->
+
+    <!-- Button to open text decoration menu -->
+    <div
+      class="bubble-menu__color"
+      @mouseenter="openFlyout('decorations')"
+      @mouseleave="scheduleClose"
+    >
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+        <span class="bubble-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M272-200v-560h221q65 0 120 40t55 111q0 51-23 78.5T643-489q25 11 55.5 41t30.5 88q0 82-63 121t-124 39H272Zm121-112h104q48 0 58.5-24.5T566-372q0-11-10.5-35.5T495-432H393v120Zm0-228h93q33 0 48-17t15-38q0-24-17-39t-44-15h-95v109Z"/></svg>
+        </span>
+        <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.format') }}</span>
+        <span class="bubble-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <!-- Text decoration menu -->
+      <div
+        v-show="openPanel === 'decorations'"
+        class="bubble-menu__colors"
+        @mouseenter="openFlyout('decorations')"
+        @mouseleave="scheduleClose"
+      >
+        <button
+          v-for="d in textDecorations"
+          :key="d.mark"
+          type="button"
+          class="bubble-menu__item"
+          :class="{ 'is-active': editor.isActive(d.mark) }"
+          @click="toggleDecoration(d.mark)"
+        >
+          <span class="bubble-menu__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path :d="d.icon"/></svg>
+          </span>
+          <span class="bubble-menu__label">{{ t(d.name) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------------
+    Sub-menu for text alignment
+    ------------------------------------------------------------------- -->
+
+    <!-- Button to open text alignment menu -->
+    <div
+      class="bubble-menu__color"
+      @mouseenter="openFlyout('align')"
+      @mouseleave="scheduleClose"
+    >
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+        <span class="bubble-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M120-120v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Z"/></svg>
+        </span>
+        <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.alignment') }}</span>
+        <span class="bubble-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <!-- Text alignment menu -->
+      <div
+        v-show="openPanel === 'align'"
+        class="bubble-menu__colors"
+        @mouseenter="openFlyout('align')"
+        @mouseleave="scheduleClose"
+      >
+        <button
+          v-for="a in textAlignments"
+          :key="a.value"
+          type="button"
+          class="bubble-menu__item"
+          :class="{ 'is-active': activeAlignment(a.value) }"
+          @click="setAlignment(a.value)"
+        >
+          <span class="bubble-menu__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path :d="a.icon"/></svg>
+          </span>
+          <span class="bubble-menu__label">{{ t(a.name) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------------
+    Sub-menu for links
+    ------------------------------------------------------------------- -->
+
+    <!-- Button to open link menu -->
+    <div
+      class="bubble-menu__color"
+      @mouseenter="openFlyout('link')"
+      @mouseleave="scheduleClose"
+    >
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :class="{ 'is-active': !!activeLink() }">
+        <span class="bubble-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
+        </span>
+        <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.link') }}</span>
+        <span class="bubble-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <!-- Link menu -->
+      <div
+        v-show="openPanel === 'link'"
+        class="bubble-menu__colors bubble-menu__link-panel"
+        @mouseenter="openFlyout('link')"
+        @mouseleave="scheduleClose"
+      >
+        <input
+          ref="linkInput"
+          v-model="linkUrl"
+          type="url"
+          class="bubble-menu__link-input"
+          :placeholder="t('editorNote.bubbleMenu.urlPlaceholder')"
+          @keydown.enter.prevent="applyLink"
+          @keydown.esc.prevent="closeFlyout"
+          @blur="onLinkInputBlur"
+        />
+
+        <!-- <button type="button" class="bubble-menu__color-item" @click="applyLink">
+          <span class="bubble-menu__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>
+          </span>
+          <span class="bubble-menu__label">{{ activeLink() ? t('editorNote.bubbleMenu.updateLink') : t('editorNote.bubbleMenu.applyLink') }}</span>
+        </button> -->
+
+        <button v-if="activeLink()" type="button" class="bubble-menu__color-item" @click="removeLink">
+          <span class="bubble-menu__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m770-302-60-62q40-11 65-42.5t25-73.5q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 57-29.5 105T770-302ZM634-440l-80-80h86v80h-6ZM792-56 56-792l56-56 736 736-56 56ZM440-280H280q-83 0-141.5-58.5T80-480q0-69 42-123t108-71l74 74h-24q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h65l79 80H320Z"/></svg>
+          </span>
+          <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.removeLink') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------------
+    Divider
+    ------------------------------------------------------------------- -->
+
+    <!-- <span class="bubble-menu__divider"></span> -->
+
+    <!-- ------------------------------------------------------------------
+    Sub-menu for text color and background color
+    ------------------------------------------------------------------- -->
+
+    <!-- Button to open text color menu -->
+    <div
+      class="bubble-menu__color"
+      @mouseenter="openFlyout('text')"
+      @mouseleave="scheduleClose"
+    >
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+        <span class="bubble-menu__icon" :style="{ color: activeTextColor() || '' }">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M80 0v-160h800V0H80Zm140-280 210-560h100l210 560h-96l-50-144H368l-52 144h-96Zm176-224h168l-82-232h-4l-82 232Z"/></svg>
+        </span>
+
+        <!-- Label -->
+        <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.color') }}</span>
+
+        <!-- Chevron svg -->
+        <span class="bubble-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <div
+        v-show="openPanel === 'text'"
+        class="bubble-menu__colors"
+        @mouseenter="openFlyout('text')"
+        @mouseleave="scheduleClose"
+      >
+        <button
+          v-for="c in editorColors"
+          :key="c.value"
+          type="button"
+          class="bubble-menu__color-item"
+          :class="{ 'is-active': activeTextColor() === c.value }"
+          :title="t(c.name)"
+          @click="setTextColor(c.value)"
+        >
+          <span class="bubble-menu__swatch" :style="{ background: c.value }"></span>
+          <span class="bubble-menu__label">{{ t(c.name) }}</span>
+        </button>
+
+        <button type="button" class="bubble-menu__color-item" :title="t('editorNote.bubbleMenu.removeColor')" @click="clearTextColor">
+          <span class="bubble-menu__swatch bubble-menu__swatch--clear">✕</span>
+          <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.removeColor') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Button to open background color menu -->
+    <div
+      class="bubble-menu__color"
+      @mouseenter="openFlyout('background')"
+      @mouseleave="scheduleClose"
+    >
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+        <span class="bubble-menu__icon" :style="{ color: activeBackgroundColor() || '' }">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M80 0v-160h800V0H80Zm504-480L480-584 320-424l103 104 161-160Zm-47-160 103 103 160-159-104-104-159 160Zm-84-29 216 216-189 190q-24 24-56.5 24T367-263l-27 23H140l126-125q-24-24-25-57.5t23-57.5l189-189Zm0 0 187-187q24-24 56.5-24t56.5 24l104 103q24 24 24 56.5T857-640L669-453 453-669Z"/></svg>
+        </span>
+        <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.background') }}</span>
+        <span class="bubble-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <div
+        v-show="openPanel === 'background'"
+        class="bubble-menu__colors"
+        @mouseenter="openFlyout('background')"
+        @mouseleave="scheduleClose"
+      >
+        <button
+          v-for="c in editorColors"
+          :key="c.value"
+          type="button"
+          class="bubble-menu__color-item"
+          :class="{ 'is-active': activeBackgroundColor() === c.value }"
+          :title="t(c.name)"
+          @click="setBackgroundColor(c.value)"
+        >
+          <span class="bubble-menu__swatch" :style="{ background: c.value }"></span>
+          <span class="bubble-menu__label">{{ t(c.name) }}</span>
+        </button>
+
+        <button type="button" class="bubble-menu__color-item" :title="t('editorNote.bubbleMenu.removeColor')" @click="clearBackgroundColor">
+          <span class="bubble-menu__swatch bubble-menu__swatch--clear">✕</span>
+          <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.removeColor') }}</span>
+        </button>
+      </div>
+    </div>
+  </BubbleMenu>
+</template>
+
+<style scoped>
+.bubble-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 8px;
+  border-radius: var(--toolbar-radius);
+  background: var(--toolbar-background);
+  box-shadow: var(--toolbar-shadow);
+  font-size: var(--font-size-md);
+  z-index: 30;
+}
+
+/* One row: icon + label. */
+.bubble-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px; /* more compact than the other menus' 8px rows */
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--toolbar-button-text-color);
+  font-size: var(--font-size-md);
+  text-align: left;
+  cursor: pointer;
+
+  /* Ease the hover highlight in/out instead of snapping instantly. */
+  transition-property: background-color, color, transform;
+  transition-duration: var(--toolbar-button-transition-duration);
+  transition-timing-function: var(--toolbar-button-transition-timing-function);
+}
+
+.bubble-menu__item:hover {
+  background: var(--toolbar-button-background-hover);
+  color: var(--toolbar-button-text-color-hover);
+  box-shadow: var(--toolbar-button-shadow-hover);
+  transform: translateX(var(--toolbar-button-offset-hover));
+}
+
+.bubble-menu__item.is-active {
+  background: var(--toolbar-button-background-selected);
+  color: var(--toolbar-button-text-color-selected);
+  transition-property: background-color, transform;
+  transition-duration: var(--toolbar-button-transition-duration);
+  transition-timing-function: var(--toolbar-button-transition-timing-function);
+}
+
+/* Icon shown before each label. */
+.bubble-menu__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--toolbar-button-icon-color); /* muted; brightens with the row on hover */
+  transition-property: color; /* fade in step with the row's label */
+  transition-duration: var(--toolbar-button-transition-duration);
+  transition-timing-function: var(--toolbar-button-transition-timing-function);
+}
+
+.bubble-menu__item:hover .bubble-menu__icon {
+  color: inherit;
+}
+
+.bubble-menu__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bubble-menu__item.is-active .bubble-menu__icon {
+  color: inherit;  /* match the highlighted row's text color */
+}
+
+/* --------------------------------------------------------------------------
+Color section
+-------------------------------------------------------------------------- */
+
+/* Thin separator between the mark buttons and the color rows. */
+.bubble-menu__divider {
+  display: block;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--toolbar-separator-color);
+  opacity: 0.35;
+}
+
+/* Groups a trigger row with its fly-out list for hover handling, and is the
+   positioning context for that fly-out: `position: relative` makes the
+   absolutely-positioned panel inside anchor to this row, so the panel's top
+   lines up with its trigger button rather than with the menu's top. */
+.bubble-menu__color {
+  position: relative;
+  width: 100%;
+}
+
+/* A chevron pushed to the right edge, hinting the row opens a submenu. */
+.bubble-menu__chevron {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  color: var(--toolbar-button-icon-color);
+  transition-property: color; /* fade in step with the row's label */
+  transition-duration: var(--toolbar-button-transition-duration);
+  transition-timing-function: var(--toolbar-button-transition-timing-function);
+}
+
+.bubble-menu__chevron svg {
+  width: 16px;
+  height: 16px;
+}
+
+.bubble-menu__color-trigger:hover .bubble-menu__chevron {
+  color: inherit;
+}
+
+/* The second list (swatch + color name), opening to the right of the toolbar. */
+.bubble-menu__colors {
+  position: absolute;
+  top: -8px;  /* Its own padding, so its first row lines up with the trigger row (see .bubble-menu__color). */
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 8px;
+  /* margin-left: 8px; */
+  transform: translateX(8px);
+  border-radius: var(--toolbar-radius);
+  background: var(--toolbar-flyout-background);
+  box-shadow: var(--toolbar-shadow);
+  z-index: 30;
+}
+
+/* Near the window's right edge they open to the left instead, with the chevrons
+   turned (see updateFlyoutSide). */
+.bubble-menu--flyouts-left .bubble-menu__colors {
+  left: auto;
+  right: 100%;
+  transform: translateX(-8px);
+}
+
+.bubble-menu--flyouts-left .bubble-menu__chevron {
+  transform: scaleX(-1);
+}
+
+/* The link fly-out is a little wider to fit a URL, with the input sitting above
+   the Apply / Remove rows. */
+.bubble-menu__link-panel {
+  min-width: 220px;
+  gap: 6px;
+}
+
+.bubble-menu__link-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--note-bubble-menu-link-input-border-color);
+  border-radius: var(--radius-lg);
+  background: var(--note-bubble-menu-link-input-background);
+  color: var(--note-bubble-menu-link-input-text-color);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+}
+
+.bubble-menu__link-input::placeholder {
+  color: var(--note-bubble-menu-link-input-placeholder-text-color);
+}
+
+.bubble-menu__link-input:focus {
+  outline: none;
+  border-color: var(--note-bubble-menu-link-input-border-color-focus);
+}
+
+/* One color row: colored square + name (mirrors .bubble-menu__item). */
+.bubble-menu__color-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--toolbar-button-text-color);
+  font-size: var(--font-size-md);
+  text-align: left;
+  cursor: pointer;
+  transition-property: background-color, color, transform;
+  transition-duration: var(--toolbar-button-transition-duration);
+  transition-timing-function: var(--toolbar-button-transition-timing-function);
+}
+
+.bubble-menu__color-item:hover {
+  background: var(--toolbar-button-background-hover);
+  color: var(--toolbar-button-text-color-hover);
+  box-shadow: var(--toolbar-button-shadow-hover);
+  transform: translateX(var(--toolbar-button-offset-hover));
+}
+
+.bubble-menu__color-item.is-active {
+  background: var(--toolbar-button-background-selected);
+  color: var(--toolbar-button-text-color-selected);
+}
+
+/* The colored dot. */
+.bubble-menu__swatch {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1px solid var(--note-bubble-menu-swatch-border-color);
+  border-radius: 50%;
+}
+
+/* The "remove color" dot shows an ✕ instead of a color. */
+.bubble-menu__swatch--clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--note-bubble-menu-swatch-none-mark-color);
+  font-size: var(--font-size-xs);
+}
+</style>

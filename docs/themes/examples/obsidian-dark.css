@@ -1,0 +1,42 @@
+/*
+ * @name Obsidian Dark
+ * @description An example theme based on the appearance of Obsidian
+ * @version 1.0
+ */
+
+/* --------------------------------------------------------------------------
+Obsidian Dark
+
+An example theme based on the appearance of Obsidian
+-------------------------------------------------------------------------- */
+
+:root {
+    --color-background-page: #212121;          /* Note page, graph, whiteboards */
+    --color-background-inset: #2b2b2b;         /* Code blocks, the banner placeholder */
+    --color-background-inset-subtle: #262626;  /* Callouts */
+    --color-text-strong: #dadada;
+
+    --sidebar-background: #2f2f2f;
+    --titlebar-background: #2f2f2f;
+
+    /* Note text */
+    --note-paragraph-line-height: 1.6;
+    --note-paragraph-letter-spacing: .2px;
+    --note-paragraph-margin: 0 0 1rem;
+    --note-heading-1-letter-spacing: -.02px;
+    --note-heading-2-letter-spacing: -.02px;
+    --note-heading-3-letter-spacing: -.01px;
+
+    /* Lists */
+    --note-list-padding-top: 0.2rem;
+    --note-list-padding-bottom: 0.3rem;
+    --note-list-item-margin-bottom: 0.5rem;
+
+    /* Blocks */
+    --note-block-margin-bottom: 1rem;
+    --note-timeline-scrollbar-track-background: #232323;
+    --note-timeline-input-background: #232323;
+
+    /* Graph */
+    --graph-link-line-color: #47474a;
+}

@@ -1,0 +1,190 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { open } from '@tauri-apps/plugin-dialog'
+import {
+  initNotesRoot,
+  createWorkspace,
+  openWorkspace,
+  switchWorkspace,
+  renameWorkspace,
+  forgetWorkspace,
+  defaultWorkspaceParent,
+  currentNotesRoot,
+  currentWorkspaces,
+  setSeedFiles,
+} from '@/features/workspace/notesRoot'
+import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
+import { isTauri } from '@/shared/platform'
+import { i18n } from '@/shared/i18n'
+
+// What the app provides so this store needn't know about other features.
+export interface WorkspaceConfig {
+  // Files a new workspace starts with, as { fileName: contents }.
+  seedFiles: Record<string, string>
+  // Runs after the active workspace changes, before create()/openExisting()/
+  // switchTo() return, so data loaded from the previous workspace (or none, on the
+  // welcome page) can be loaded first.
+  onRootChanged: () => Promise<void>
+}
+
+// How "Open existing workspace folder" ended.
+export type OpenOutcome =
+  | { kind: 'opened' }
+  | { kind: 'cancelled' }
+  | { kind: 'not-a-workspace'; folder: string }
+
+// Reactive mirror of the workspaces. The source of truth is the notesRoot module;
+// this store exposes it to the UI and runs the folder pickers. load() once at
+// startup, user actions update + persist.
+export const useRootPathStore = defineStore('rootPath', () => {
+  // Absolute path of the active workspace, or null when none is active (welcome
+  // page) or outside Tauri.
+  const path = ref<string | null>(null)
+
+  // Every workspace the user has opened or created, with a copy of its name.
+  const workspaces = ref<WorkspaceEntry[]>([])
+
+  // A remembered workspace that turned out to be gone, at startup or when switching
+  // to it. The welcome page shows a notice for it until it's found, removed or
+  // another workspace is opened.
+  const missing = ref<WorkspaceEntry | null>(null)
+
+  // The active workspace's name, or null when none is active.
+  const activeName = computed(() => {
+    if (path.value === null) return null
+    return workspaces.value.find((w) => w.path === path.value)?.name ?? folderName(path.value)
+  })
+
+  let onRootChanged: WorkspaceConfig['onRootChanged'] = async () => {}
+
+  // Must run before load() (App.vue calls this during setup).
+  function configure(config: WorkspaceConfig) {
+    setSeedFiles(config.seedFiles)
+    onRootChanged = config.onRootChanged
+  }
+
+  function sync() {
+    path.value = currentNotesRoot()
+    workspaces.value = currentWorkspaces()
+  }
+
+  // Resolve and activate the saved workspace. Must run at startup BEFORE any file IO
+  // (App.vue awaits this first). Returns whether a workspace is active; when not,
+  // the app shows the welcome page.
+  async function load(): Promise<boolean> {
+    const result = await initNotesRoot()
+    sync()
+    missing.value = result.kind === 'missing' ? result.workspace : null
+    return result.kind === 'ready'
+  }
+
+  // After the active workspace changed: mirror it and reload the app's data.
+  async function activated() {
+    sync()
+    missing.value = null
+    await onRootChanged()
+  }
+
+  // The folder the welcome page suggests for a new workspace (Documents).
+  function defaultParent(): Promise<string> {
+    return defaultWorkspaceParent()
+  }
+
+  // The native folder picker. Null when cancelled or outside Tauri.
+  async function pickFolder(title: string, defaultPath?: string): Promise<string | null> {
+    if (!isTauri()) return null
+    const selected = await open({ directory: true, multiple: false, title, defaultPath: defaultPath || undefined })
+    // Cancelled (null) or, defensively, a multi-selection array, ignore both.
+    return typeof selected === 'string' ? selected : null
+  }
+
+  // Create a workspace named `name` in `parent` and make it active. Returns what
+  // went wrong, or null on success.
+  async function create(parent: string, name: string): Promise<string | null> {
+    const result = await createWorkspace(parent, name)
+    if (result.kind === 'error') return result.message
+    await activated()
+    return null
+  }
+
+  // Pick a folder and open the workspace in it. A folder that isn't a workspace
+  // changes nothing; the caller shows why.
+  async function openExisting(): Promise<OpenOutcome> {
+    const selected = await pickFolder(i18n.global.t('workspace.open.pickerTitle'))
+    if (selected === null) return { kind: 'cancelled' }
+
+    const result = await openWorkspace(selected)
+    if (result.kind === 'not-a-workspace') return { kind: 'not-a-workspace', folder: folderName(selected) }
+
+    await activated()
+    return { kind: 'opened' }
+  }
+
+  // "Find it…" on the missing-workspace notice: open the workspace from its new
+  // folder, then drop the old, missing entry from the list.
+  async function findMissing(): Promise<OpenOutcome> {
+    const lost = missing.value
+    const outcome = await openExisting()
+    if (outcome.kind === 'opened' && lost && lost.path !== path.value) {
+      await forgetWorkspace(lost.path)
+      sync()
+    }
+    return outcome
+  }
+
+  // Switch to a remembered workspace. Returns false when its folder is gone: the
+  // active workspace stays, and `missing` names the lost one for the welcome page.
+  async function switchTo(root: string): Promise<boolean> {
+    if (root === path.value) return true
+    if (!isTauri()) return false
+
+    if (!(await switchWorkspace(root))) {
+      missing.value = workspaces.value.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
+      return false
+    }
+
+    await activated()
+    return true
+  }
+
+  // Rename the active workspace (Settings). Returns what's wrong with the name, or
+  // null once it's saved.
+  async function rename(name: string): Promise<string | null> {
+    const error = await renameWorkspace(name)
+    if (error === null) sync()
+    return error
+  }
+
+  // Forget the missing-workspace notice, so the welcome page opens on its start view
+  // ("Add workspace").
+  function clearMissing() {
+    missing.value = null
+  }
+
+  // Take a workspace off the saved list (config.json) without touching its folder on
+  // disk. The active workspace can't be removed.
+  async function remove(root: string): Promise<void> {
+    if (root === path.value) return
+    await forgetWorkspace(root)
+    sync()
+    if (missing.value?.path === root) missing.value = null
+  }
+
+  return {
+    path,
+    workspaces,
+    missing,
+    activeName,
+    configure,
+    load,
+    defaultParent,
+    pickFolder,
+    create,
+    openExisting,
+    findMissing,
+    switchTo,
+    rename,
+    clearMissing,
+    remove,
+  }
+})

@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Printing a note ("Export as PDF", which opens the print dialog)
+
+   Only the page itself is printed: banner, icon, title and body, in the theme's
+   colours, on one single page as tall as the note. The app around it (title bar,
+   sidebar, top bar) and every editing control are left out, and the fixed-height
+   shell is unlocked so the whole note is laid out instead of being cut at the
+   window's height.
+
+   The rules apply while <html> has `note-printing`, which EditFile.vue sets from
+   just before the print until just after it (beforeprint / afterprint). They aren't
+   behind `@media print` on purpose: EditFile measures the note under them, on
+   screen, to size the page (an @page rule it adds), so the measured layout and the
+   printed one are the same. The page is a fixed width (--_note-print-width) and the
+   banner keeps the height it has on screen (--_note-print-banner-height), as both
+   would otherwise follow the paper rather than the window.
+
+   Global, not scoped: these rules reach into the app shell and the editor's
+   components.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------------
+Colours: keep the theme's background and text
+------------------------------------------------------------------------ */
+
+/* Browsers leave out background colours and images when printing unless told
+   otherwise, which would print light text on white paper. */
+html.note-printing,
+html.note-printing * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* The window is transparent (see main.css), so the page background has to be set
+   on the root, which is what fills the sheet. */
+html.note-printing,
+html.note-printing body,
+html.note-printing #app {
+  background: var(--note-page-background) !important;
+}
+
+/* ------------------------------------------------------------------------
+Unlock the app shell, so the whole note is laid out
+------------------------------------------------------------------------ */
+
+html.note-printing,
+html.note-printing body,
+html.note-printing #app,
+html.note-printing .app-shell,
+html.note-printing .app-body,
+html.note-printing .layout,
+html.note-printing .main-content {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+}
+
+/* The page's width, and room below the last block. */
+html.note-printing .note-page {
+  display: block;
+  box-sizing: border-box;
+  width: var(--_note-print-width);
+  min-height: 0;
+  padding-bottom: 64px;
+}
+
+html.note-printing .note-banner {
+  height: var(--_note-print-banner-height);
+}
+
+/* ------------------------------------------------------------------------
+Leave out everything that isn't the page
+------------------------------------------------------------------------ */
+
+html.note-printing :is(
+  /* App around the note */
+  .titlebar,
+  .sidebar,
+  .top-bar,
+  .note-loading,
+  #__vue-devtools-container__, /* dev builds only */
+
+  /* Header controls */
+  .note-add-actions,
+  .note-icon__popover,
+  .note-banner__controls,
+  .note-banner__hint,
+  .note-banner__busy,
+
+  /* Editor overlays */
+  .new-line-button,
+  .bubble-menu,
+  .table-controls,
+  .drag-handle,
+  .drag-handle-menu,
+  .special-characters-popover,
+  .page-link-popover,
+  .toc,
+  .slash-command,
+  .emoji-suggestion,
+  .callout-emoji-popover,
+
+  /* Controls inside blocks */
+  .code-block__tools,
+  .tiptap-image__handle,
+  .tiptap-image__toolbar,
+  .math-block__source,
+  .math-block__hint,
+  .wb__toolbar,
+  .wb__zoom,
+  .wb__text-editor,
+  .whiteboard-block-placeholder,
+  .timeline__tools,
+  .timeline__empty button,
+  .timeline__item-menu,
+  .pdf-block__edit
+) {
+  display: none !important;
+}
+
+/* A callout's emoji prints as a plain glyph, without its button highlight. */
+html.note-printing .ProseMirror .callout__emoji {
+  background: transparent !important;
+}
+
+/* The hint shown in the empty line at the caret. */
+html.note-printing .ProseMirror .is-empty::before {
+  content: none !important;
+}
+
+/* Selection and caret leftovers, and the editor's empty space below the last block
+   (min-height), which isn't content. */
+html.note-printing .ProseMirror {
+  min-height: 0;
+  caret-color: transparent;
+}
+
+html.note-printing .ProseMirror-selectednode,
+html.note-printing .ProseMirror-selectednode * {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html.note-printing ::selection {
+  background: transparent;
+}

@@ -1,0 +1,105 @@
+# Documents and Data Structure
+
+# Workspaces
+
+User created notes are saved in a folder called a "workspace". This can be any folder on the device the user selects.
+
+A workspace folder has the following structure:
+
+```yaml
+<workspace>/
+├─ .yane/                    # Folder to hold workspace specific settings and configs
+│  ├─ workspace.json         # General metadata about the workspace
+│  ├─ index.json             # Holds the filetree as a nested JSON-dict
+│  ├─ index.json.bak         # Backup of 'index.json'
+│  ├─ graph.json             # Holds the all connections that have been made between notes
+│  ├─ recents.json           # Holds references to the last 5 opened pages
+│  ├─ settings.json          # General settings
+│  └─ themes/                # Folder for custom themes
+│     └─ <custom_theme>.css
+│  
+├─ notes/                   # Folder to hold notes. One sub-folder per page.
+└─ README.txt               # Explains the folder to someone browsing it
+```
+
+All required files will be created by the app when creating a new workspace. A folder counts as a workspace when it has `.yane/`.
+
+`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy, sync, move the whole folder, add themes) and what breaks it (renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
+
+## workspace.json and the format version
+
+`.yane/workspace.json` holds the workspace's name and the version of its file format:
+
+```json
+{
+  "formatVersion": 1,
+  "name": "My notes"
+}
+```
+
+`formatVersion` is separate from the app's version. It is a whole number that only goes up when the files in a workspace change in a way older app versions can't read, so an app release that leaves the format alone keeps it as it is. The current value is `WORKSPACE_FORMAT_VERSION` in `src/features/workspace/model/workspaceConfig.ts`.
+
+The app writes the field every time it writes `workspace.json`: when a workspace is created, renamed, or opened without a `workspace.json`. A workspace from before the field existed has no `formatVersion` until then, which the app reads as unknown.
+
+# Documents
+
+Each document a user creates in the app is saved as a own folder within the `/notes` folder of the workspace. The name of the folder is a UUID. This UUID is the main identifier of the note. The structure of the files depends on the type of the document.
+
+## Preamble: Markdown vs Markup
+
+Many other note-taking apps use Markdown as their primary file format. Markdown is lightweight, human-readable and particularly well suited for exchanging text-based content between different applications.
+
+However, Markdown is primarily a text-formatting syntax, not a comprehensive document data model. Its support for complex structures, rich content, metadata, relationships, and application-specific extensions is limited or dependent on non-standard extensions.
+
+We deliberately chose not to use Markdown as primary data format. A dedicated JSON-based document format provides an explicit, structured data model. This gives us greater control over document structure, enables richer content types, and allows us to implement more efficient parsing, manipulation, and application-specific functionality.
+
+Markdown remains excellent for what it was designed for: readable, portable text. The design decicion of this app is to explicitily use a JSON-based approach, to provide a more suitable foundation for a feature-rich and extensible note-taking environment.
+
+## Note documents
+
+Note documents are saved as JSON-files, based on the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction) as this is the main library for editing notes.
+
+Additional data, like images or pdfs, are saved in dedicated data folders within the pages folder. These data folders only exist when the page holds the respective file type. For example, if an image is imported to a page, this image will be saved into `<page_directory>/images`. The image file will get a UUID as filename.
+
+This creates the following file structure for a note page:
+
+```yaml
+<uuid>/
+├─ content.json              # Main content of the document
+├─ meta.json                 # Metadata about the document (display name, icon, etc)
+│
+├─ images/                   # Optional folder to hold images (including gifs)
+├─ video/                    # Optional folder to hold videos
+├─ audio/                    # Optional folder to hold audio files
+├─ boards/                   # Optional folder to hold data of sketch blocks
+└─ pdf/                      # Optional folder to hold pdfs
+```
+
+## Whiteboard documents
+
+Note documents are saved as JSON-files. The structure and functionality is the same as for note documents.
+
+## Syncronization of note files
+
+The app does not currently have an integrated synchronization feature, as it functions entirely offline and does not require a user account. A synchronization option will be added at a later date.
+
+However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
+
+# General app files (Configs)
+
+The App creates a main config file that is independent of workspaces. It remembers every workspace the user has opened, with a copy of its name, and which one opens on startup. It also holds the app's language (until one is picked in Settings, the system's is used), since that applies to the whole app and is needed before a workspace is open. `appVersion` is the version of the app (from `tauri.conf.json`) that last wrote the file; it's updated whenever the file is saved, not on every start:
+
+```json
+{
+  "appVersion": "0.1.0",
+  "activePath": "C:\\Users\\<username>\\Documents\\My notes",
+  "workspaces": [{ "path": "C:\\Users\\<username>\\Documents\\My notes", "name": "My notes" }],
+  "language": "de"
+}
+```
+The "$APPCONFIG/config.json" will be saved at:
+- Windows: `C:\Users\<username>\AppData\Roaming\io.github.falyrion.yane\config.json`
+- macOS: `~/Library/Application Support/io.github.falyrion.yane/config.json`
+- Linux: `$XDG_CONFIG_HOME/io.github.falyrion.yane/config.json` (usually `~/.config/io.github.falyrion.yane/config.json`)
+
+If the config or the field `activePath` is not available, or when that `activePath` folder is no longer a workspace, the app starts on the welcome page to create or open one.

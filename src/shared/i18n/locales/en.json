@@ -1,0 +1,728 @@
+{
+  "app": {
+    "sidebar": {
+      "newPage": "New page",
+      "newCanvas": "New canvas",
+      "search": "Search",
+      "graph": "Graph",
+      "home": "Home",
+      "settings": "Settings",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar"
+    },
+    "titleBar": {
+      "minimize": "Minimize",
+      "restore": "Restore",
+      "maximize": "Maximize",
+      "close": "Close"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": {
+      "title": "Theme",
+      "openFolder": "Open themes folder",
+      "info": "Put a theme's CSS file into this workspace's .yane/themes folder and it shows up here. Changes to the file show right away.",
+      "missingFile": "The theme file \"{file}\" is missing, so the Dark theme is used. Once it's back in the folder, the theme is back too.",
+      "openFolderFailed": "The themes folder couldn't be opened: {error}",
+      "version": "Version {version}",
+      "author": "By {author}"
+    },
+    "language": {
+      "title": "Language",
+      "info": "The language of the app's menus, buttons and messages. Your notes aren't changed."
+    },
+    "images": {
+      "title": "Images",
+      "optimize": "Optimize imported images",
+      "info": "Images are scaled to a 2K resolution and converted to WebP. This saves disk space and improves loading time. Uncheck this to save images at their original size and file type. SVG and GIF files are always kept original."
+    },
+    "workspace": {
+      "title": "Workspace name",
+      "info": "This will not rename the folder on disk. This workspace is saved at \"{path}\".",
+      "pathUnavailable": "Not available",
+      "saveFailed": "The name couldn't be saved: {error}"
+    },
+    "info": {
+      "title": "Info",
+      "version": "Version {version}",
+      "github": "Github",
+      "license": "License",
+      "licenses": "Open source licenses"
+    },
+    "license": {
+      "title": "License",
+      "info": "You may use yane under either of the two licenses below, whichever fits what you want to do: for personal and other noncommercial use, or at work for your company's internal operations.",
+      "loadFailed": "The license couldn't be loaded."
+    },
+    "licenses": {
+      "back": "Back",
+      "title": "Open source licenses",
+      "info": "yane is built with the open source software listed below. Here are their licenses, as they ask to be passed on with the app.",
+      "loadFailed": "The licenses couldn't be loaded."
+    }
+  },
+  "workspace": {
+    "create": {
+      "defaultName": "My notes",
+      "pickerTitle": "Choose where to create the workspace",
+      "failed": "The workspace couldn't be created: {error}",
+      "title": "Create a new workspace",
+      "text": "Create a new workspace folder to hold your notes.",
+      "name": "Name",
+      "location": "Location",
+      "noLocation": "Choose a location",
+      "changeLocation": "Change location…",
+      "targetHint": "This will create the workspace at \"{path}\".",
+      "creating": "Creating…",
+      "submit": "Create workspace",
+      "locationMissing": "Choose a location for the workspace.",
+      "alreadyWorkspace": "There's already a workspace at \"{path}\". Use the option \"{option}\" to open it.",
+      "folderNotEmpty": "A folder named \"{name}\" already exists there and isn't empty. Choose another name or location."
+    },
+    "openFailed": "The workspace couldn't be opened: {error}",
+    "open": {
+      "title": "Open an existing workspace",
+      "text": "Pick a folder that already holds a workspace, for example one you synced from another computer.",
+      "notWorkspace": "The folder {folder} is not an existing workspace.",
+      "submit": "Open existing workspace folder",
+      "pickerTitle": "Open existing workspace folder"
+    },
+    "switcher": {
+      "label": "Switch workspace",
+      "fallbackName": "Workspace",
+      "removeTitle": "Remove from list (the folder stays on disk)",
+      "removeLabel": "Remove {name} from the list",
+      "empty": "No workspaces",
+      "addTitle": "Create a new workspace or open an existing one",
+      "add": "Add workspace"
+    },
+    "welcome": {
+      "back": "Back",
+      "allWorkspaces": "All workspaces",
+      "title": "Let's get started",
+      "text": "Your note files will be saved locally on your device.",
+      "desktopOnly": "Workspaces can only be created and opened in the desktop app.",
+      "missingTitle": "Couldn't find the workspace \"{name}\"",
+      "missingText": "It was last at {path}. It may have been moved, renamed or deleted.",
+      "find": "Find it…",
+      "remove": "Remove from list",
+      "otherWorkspaces": "Other workspaces",
+      "currentlyOpen": "Currently open",
+      "addNew": "Add new workspace"
+    },
+    "nameErrors": {
+      "empty": "Enter a name for the workspace.",
+      "tooLong": "Use a name of at most 100 characters.",
+      "invalidChars": "A name can't contain any of these characters: {chars}",
+      "endsWithDot": "A name can't end with a dot.",
+      "reserved": "\"{name}\" is reserved by Windows. Choose another name."
+    },
+    "readme": {
+      "intro": "This folder is a workspace of yane, a note-taking app. It holds your notes in the app's own format. Open it in yane to read and edit them.",
+      "contentsTitle": "What's in this folder:",
+      "contentsAppFolder": "the workspace's settings, page tree, links between pages and custom themes",
+      "contentsNotesFolder": "one folder per page, named by an ID instead of the page's title",
+      "safeTitle": "Safe to do:",
+      "safeSync": "Copy, back up or sync this whole folder, for example with OneDrive, Google Drive or Dropbox.",
+      "safeMove": "Move or rename this whole folder. Then open it in yane again with \"{option}\".",
+      "safeThemes": "Add custom themes as CSS files to .yane/themes/.",
+      "riskTitle": "Can break your workspace:",
+      "riskNoteFolders": "Renaming, moving or deleting folders inside notes/. The app finds each page by its folder's name.",
+      "riskEditing": "Editing files in .yane/ or notes/ by hand. A small mistake can make a page or the whole workspace unreadable.",
+      "export": "For readable copies of your notes, export them from yane as Markdown or PDF.",
+      "more": "More about yane: {url}"
+    },
+    "noneOpen": "No workspace is open."
+  },
+  "common": {
+    "untitled": "Untitled",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "loading": "Loading...",
+    "save": "Save",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "purple": "Purple",
+      "pink": "Pink",
+      "gray": "Gray"
+    }
+  },
+  "pages": {
+    "deleteDialog": {
+      "titlePage": "Delete page?",
+      "titleCanvas": "Delete canvas?",
+      "willBeDeleted": "{title} will be deleted.",
+      "alsoSubPages": "This also deletes its {count}.",
+      "subPages": "{n} sub-page | {n} sub-pages",
+      "cantUndo": "This can't be undone."
+    },
+    "fileTree": {
+      "title": "Pages",
+      "expand": "Expand {title}",
+      "collapse": "Collapse {title}",
+      "open": "Open {title}"
+    },
+    "contextMenu": {
+      "addPage": "Add page",
+      "addCanvas": "Add canvas",
+      "pin": "Pin",
+      "revealExplorer": "Reveal in file explorer",
+      "revealFinder": "Reveal in Finder"
+    },
+    "error": {
+      "title": "This page couldn't be opened",
+      "unreadable": "Its files couldn't be read, so they were left untouched. Another program may be using them.",
+      "missing": "Its files are missing from the page folder.",
+      "corrupt": "Its files are damaged or in an unknown format, so they were left untouched.",
+      "wrongType": "Its files are for a different kind of page than the page tree says, so they were left untouched.",
+      "notFound": "It isn't in the page tree of this workspace.",
+      "unknownType": "It's a kind of page this version of the app can't open. Its files were left untouched.",
+      "retry": "Try again"
+    },
+    "picker": {
+      "placeholder": "Link to page…",
+      "noResults": "No pages found"
+    },
+    "recents": {
+      "title": "Recents"
+    },
+    "search": {
+      "label": "Search pages",
+      "placeholder": "Search…"
+    },
+    "topBar": {
+      "path": "Page path",
+      "changeIcon": "Change icon",
+      "addIcon": "Add icon",
+      "title": "Page title",
+      "more": "More options",
+      "removeEmoji": "Remove emoji"
+    }
+  },
+  "home": {
+    "title": "Start with a blank page",
+    "newPage": "New page",
+    "newPageText": "Write documents with headings, tables, code, equations and more.",
+    "newCanvas": "New canvas",
+    "newCanvasText": "Sketch, drop in images and arrange ideas on an endless board.",
+    "recentTitle": "Jump back in",
+    "tips": {
+      "title": "Good to know",
+      "slash": "Type a slash in a page to add any block.",
+      "search": "Find any page by its title.",
+      "graph": "Reference one page from another and it shows up in the {graph}.",
+      "graphLink": "graph"
+    }
+  },
+  "graph": {
+    "title": "Graph View",
+    "canvasLabel": "Graph of all pages and the references between them",
+    "empty": "No pages yet. Pages you create show up here.",
+    "controls": {
+      "label": "View",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Zoom to 100%",
+      "zoomResetLabel": "Reset zoom to 100%",
+      "zoomIn": "Zoom in",
+      "fit": "Fit",
+      "fitLabel": "Fit graph to window"
+    },
+    "menu": {
+      "showArrows": "Show arrows"
+    }
+  },
+  "shared": {
+    "spinner": {
+      "label": "Loading"
+    },
+    "emojiPicker": {
+      "search": "Search emoji",
+      "noResults": "No emoji found",
+      "tabs": {
+        "emotions": "Emotions",
+        "people": "People & Body",
+        "nature": "Nature",
+        "food": "Food",
+        "travel": "Travel",
+        "activities": "Activities",
+        "objects": "Objects",
+        "symbols": "Symbols",
+        "flags": "Flags"
+      }
+    },
+    "specialPicker": {
+      "search": "Search characters",
+      "noResults": "No characters found",
+      "tabs": {
+        "latin": "Latin supplement",
+        "punctuation": "Punctuation",
+        "currency": "Currency",
+        "math": "Math",
+        "roman": "Roman numerals",
+        "symbols": "Symbols",
+        "arrows": "Arrows",
+        "boxDrawing": "Box drawing"
+      },
+      "groups": {
+        "latin": "Latin Sublement",
+        "punctuation": "Punctuation",
+        "currency": "Currency",
+        "math": "Math",
+        "roman": "Roman numerals",
+        "symbols": "Symbols",
+        "arrows": "Arrows",
+        "boxDrawing": "Box-drawing"
+      }
+    }
+  },
+  "editorWhiteboard": {
+    "canvas": {
+      "addText": "Add text"
+    },
+    "view": {
+      "label": "View",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Zoom to 100% (Ctrl+0)",
+      "zoomResetLabel": "Reset zoom to 100%",
+      "zoomIn": "Zoom in",
+      "fit": "Fit (Shift+1)",
+      "fitLabel": "Fit board to window"
+    },
+    "menu": {
+      "addIcon": "Add icon",
+      "changeIcon": "Change icon",
+      "changeTitle": "Change title",
+      "showGrid": "Show grid",
+      "snapToGrid": "Snap to grid",
+      "exportJpeg": "Export as JPEG",
+      "revealExplorer": "Reveal in file explorer",
+      "revealFinder": "Reveal in Finder",
+      "clear": "Clear canvas",
+      "delete": "Delete canvas",
+      "elementCount": "{n} element | {n} elements",
+      "imageCount": "{n} image | {n} images"
+    },
+    "flyout": {
+      "shape": "Shape",
+      "lineType": "Line type"
+    },
+    "toolbar": {
+      "pencil": "Pencil (P)",
+      "highlighter": "Highlighter (H)",
+      "eraser": "Eraser (E)",
+      "headings": {
+        "pen": "Pencil",
+        "highlighter": "Highlighter",
+        "text": "Text",
+        "stickyNote": "Sticky note"
+      },
+      "label": "Tools",
+      "selectTitle": "Select (V)",
+      "select": "Select",
+      "shapes": "Shapes",
+      "textTitle": "Text (T)",
+      "text": "Text",
+      "stickyNoteTitle": "Sticky note (N)",
+      "stickyNote": "Sticky note",
+      "addImageTitle": "Add image (I)",
+      "addImage": "Add image",
+      "media": "Media",
+      "linkPage": "Link page",
+      "linkPageLabel": "Link existing page",
+      "undoTitle": "Undo (Ctrl+Z)",
+      "undo": "Undo",
+      "redoTitle": "Redo (Ctrl+Y)",
+      "redo": "Redo"
+    },
+    "selection": {
+      "label": "Selection",
+      "fill": "Fill",
+      "lineThickness": "Line thickness",
+      "lineStyle": "Line style",
+      "arrange": "Arrange",
+      "bringToFront": "Bring to front",
+      "bringToFrontTitle": "Bring to front (Ctrl+Shift+])",
+      "bringForward": "Bring forward",
+      "bringForwardTitle": "Bring forward (Ctrl+])",
+      "sendBackward": "Send backward",
+      "sendBackwardTitle": "Send backward (Ctrl+[)",
+      "sendToBack": "Send to back",
+      "sendToBackTitle": "Send to back (Ctrl+Shift+[)",
+      "duplicate": "Duplicate",
+      "duplicateTitle": "Duplicate (Ctrl+D)",
+      "deleteTitle": "Delete (Del)",
+      "corners": {
+        "rounded": "Rounded",
+        "square": "Square"
+      }
+    },
+    "tools": {
+      "roundedRect": "Rounded rectangle (R)",
+      "rect": "Rectangle",
+      "ellipse": "Ellipse (O)",
+      "triangle": "Triangle",
+      "diamond": "Diamond",
+      "hexagon": "Hexagon",
+      "star": "Star",
+      "arrow": "Arrow (A)",
+      "doubleArrow": "Double arrow",
+      "line": "Line (L)"
+    },
+    "styles": {
+      "color": "Color",
+      "fill": "Fill",
+      "border": "Border",
+      "corners": "Corners",
+      "lineThickness": "Line thickness",
+      "lineStyle": "Line style",
+      "fontSize": "Font size",
+      "noFill": "No fill",
+      "noBorder": "No border",
+      "lineStyles": {
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted"
+      }
+    },
+    "pageReference": {
+      "noteDeleted": "Note was deleted",
+      "whiteboardDeleted": "Whiteboard was deleted"
+    }
+  },
+  "editorNote": {
+    "banner": {
+      "dragHint": "Drag image to reposition",
+      "savePosition": "Save position",
+      "change": "Change",
+      "reposition": "Reposition",
+      "remove": "Remove"
+    },
+    "menu": {
+      "addIcon": "Add icon",
+      "changeIcon": "Change icon",
+      "changeBanner": "Change banner",
+      "addBanner": "Add banner",
+      "exportMarkdown": "Export as Markdown",
+      "exportPdf": "Export as PDF",
+      "revealExplorer": "Reveal in file explorer",
+      "revealFinder": "Reveal in Finder",
+      "delete": "Delete page",
+      "blockCount": "{n} block | {n} blocks"
+    },
+    "errors": {
+      "bannerTitle": "Banner",
+      "bannerType": "Pick a PNG, JPG, WebP, AVIF or GIF image.",
+      "bannerSave": "The banner couldn't be saved.",
+      "exportTitle": "Export",
+      "exportMarkdown": "The note couldn't be exported as Markdown.",
+      "print": "The print dialog couldn't be opened."
+    },
+    "addBanner": "Add banner",
+    "changeIcon": "Change icon",
+    "addIcon": "Add icon",
+    "removeEmoji": "Remove emoji",
+    "titleLabel": "Note title",
+    "placeholder": {
+      "listItem": "List item",
+      "todo": "To-do",
+      "quote": "Empty quote",
+      "callout": "Empty callout",
+      "paragraph": "Enter text or type '/' for commands…",
+      "heading": "Heading {level}"
+    },
+    "bubbleMenu": {
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strikethrough": "Strikethrough",
+      "code": "Code",
+      "superscript": "Superscript",
+      "subscript": "Subscript",
+      "alignLeft": "Left",
+      "alignCenter": "Center",
+      "alignRight": "Right",
+      "alignJustify": "Justify",
+      "format": "Format",
+      "alignment": "Alignment",
+      "link": "Link",
+      "urlPlaceholder": "Paste or type a URL",
+      "updateLink": "Update link",
+      "applyLink": "Apply link",
+      "removeLink": "Remove link",
+      "color": "Color",
+      "removeColor": "Remove color",
+      "background": "Background"
+    },
+    "callout": {
+      "changeEmoji": "Change callout emoji ({emoji})"
+    },
+    "codeBlock": {
+      "plainText": "Plain text",
+      "exportTitle": "Export code",
+      "exportFailed": "The code couldn't be exported as a file.",
+      "searchLanguage": "Search language",
+      "languages": "Languages",
+      "noLanguages": "No languages",
+      "copied": "Copied!",
+      "copy": "Copy code",
+      "more": "More options",
+      "lineNumbers": "Line numbers",
+      "lineWrap": "Line Wrap",
+      "exportFile": "Export as file"
+    },
+    "contextMenu": {
+      "emoji": "Emoji",
+      "specialCharacter": "Special character",
+      "paste": "Paste",
+      "pastePlain": "Paste without formatting",
+      "selectAll": "Select all",
+      "copy": "Copy",
+      "cut": "Cut"
+    },
+    "dragHandle": {
+      "insertBelow": "Insert block below",
+      "options": "Block options",
+      "duplicate": "Duplicate"
+    },
+    "emojiSuggestion": {
+      "empty": "No emojis"
+    },
+    "image": {
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right",
+      "notFound": "Image not found",
+      "label": "Image",
+      "caption": "Caption",
+      "delete": "Delete image",
+      "captionPlaceholder": "Add a caption…"
+    },
+    "math": {
+      "empty": "Empty equation",
+      "sourceLabel": "LaTeX source",
+      "placeholder": "Insert equation…",
+      "hint": "Supports LaTeX / KaTeX.",
+      "learnMore": "Learn more"
+    },
+    "pageDeleted": "Page deleted",
+    "pdf": {
+      "openFailed": "The PDF couldn't be opened. Its file may have been moved or deleted.",
+      "openTitle": "Open PDF",
+      "untitled": "Untitled PDF",
+      "nameLabel": "PDF name",
+      "rename": "Rename",
+      "renameLabel": "Rename PDF"
+    },
+    "slashCommand": {
+      "noResults": "No results",
+      "items": {
+        "newPage": "New page",
+        "newCanvas": "New canvas",
+        "linkPage": "Link to page or canvas",
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "divider": "Divider",
+        "emoji": "Emoji",
+        "specialCharacter": "Special character",
+        "bulletList": "Bullet list",
+        "numberedList": "Numbered list",
+        "alphabeticalList": "Alphabetical list",
+        "romanList": "Roman list",
+        "checklist": "Checklist",
+        "table": "Table",
+        "table4": "Table (4x4)",
+        "table5": "Table (5x5)",
+        "toc": "Table of contents",
+        "quote": "Quote",
+        "callout": "Callout",
+        "codeBlock": "Code block",
+        "equation": "Equation",
+        "sketch": "Sketch",
+        "timeline": "Timeline",
+        "image": "Image",
+        "video": "Video",
+        "audio": "Audio",
+        "pdf": "PDF"
+      },
+      "sections": {
+        "pages": "Pages",
+        "text": "Text & Structure",
+        "lists": "Lists & Data",
+        "references": "Callouts & References",
+        "advanced": "Advanced & Technical",
+        "visualizations": "Visualizations",
+        "media": "Media & Files"
+      }
+    },
+    "toc": {
+      "untitledHeading": "Untitled heading",
+      "empty": "Add headings to build the table of contents."
+    },
+    "table": {
+      "columnHandle": "Drag to move · click to select column",
+      "rowHandle": "Drag to move · click to select row",
+      "addColumn": "Add column",
+      "addRow": "Add row",
+      "headerColumn": "Header column",
+      "headerRow": "Header row",
+      "clearColumn": "Clear column",
+      "clearRow": "Clear row",
+      "deleteColumn": "Delete column",
+      "deleteRow": "Delete row"
+    },
+    "timeline": {
+      "form": {
+        "ad": "AD",
+        "bc": "BC",
+        "ago": "Years ago",
+        "start": "Start",
+        "end": "End",
+        "fieldError": "{part}: {error}",
+        "endBeforeStart": "The end is before the start.",
+        "eraLabel": "{part} era",
+        "year": "Year",
+        "yearLabel": "{part} year",
+        "monthLabel": "{part} month",
+        "month": "Month",
+        "dayLabel": "{part} day",
+        "day": "Day",
+        "amount": "Amount",
+        "amountLabel": "{part}: how many",
+        "unitLabel": "{part}: unit",
+        "units": {
+          "years": "years",
+          "thousand": "thousand years",
+          "million": "million years",
+          "billion": "billion years"
+        }
+      },
+      "item": {
+        "options": "Item options",
+        "name": "Item name",
+        "colour": "Colour",
+        "editDates": "Edit dates",
+        "openPage": "Open page",
+        "removeLink": "Remove link",
+        "linkPage": "Link to page",
+        "duplicate": "Duplicate"
+      },
+      "scale": {
+        "title": "Time scale",
+        "label": "Time scale: {scale}"
+      },
+      "barTip": "{title}, {dates}",
+      "barTipPage": "{tip}. Double-click to open {page}",
+      "barTipDeleted": "{tip}. Its linked page was deleted",
+      "untitled": "Untitled timeline",
+      "titleLabel": "Timeline title",
+      "todayTitle": "Scroll to today",
+      "today": "Today",
+      "fitLabel": "Fit all items",
+      "fitTitle": "Fit all items: the finest scale that shows every item",
+      "addItem": "Add item",
+      "empty": "No items yet",
+      "dates": {
+        "bc": "{year} BC",
+        "present": "Present",
+        "ago": {
+          "billion": "{n} billion years ago | {n} billion years ago",
+          "million": "{n} million years ago | {n} million years ago",
+          "years": "{years} year ago | {years} years ago"
+        },
+        "in": {
+          "billion": "in {n} billion years | in {n} billion years",
+          "million": "in {n} million years | in {n} million years",
+          "years": "in {years} year | in {years} years"
+        },
+        "short": {
+          "billion": "{n} Ga",
+          "million": "{n} Ma",
+          "thousand": "{n} ka",
+          "years": "{years} year | {years} years"
+        },
+        "monthYear": "{month} {year}",
+        "dayMonthYear": "{month} {day}, {year}",
+        "monthDay": "{month} {day}",
+        "sameYearRange": "{from} – {to}, {year}",
+        "decade": "{year}s",
+        "bcRange": "{from}–{to} BC"
+      },
+      "errors": {
+        "agoAmount": "Enter how many years ago.",
+        "beforeBigBang": "That is before the Big Bang.",
+        "yearFrom1": "Enter a year from 1 up.",
+        "yearOutOfRange": "That year is out of range.",
+        "pickMonth": "Pick a month.",
+        "pickDay": "Pick a day.",
+        "daysInMonth": "{month} {year} has {days} days."
+      },
+      "scales": {
+        "days": "Days",
+        "months": "Months",
+        "years": "Years",
+        "y5": "5 years",
+        "y10": "10 years",
+        "y50": "50 years",
+        "y100": "100 years",
+        "y1000": "1,000 years",
+        "ky10": "10,000 years",
+        "ky100": "100,000 years",
+        "my1": "1 million years",
+        "my10": "10 million years",
+        "my100": "100 million years"
+      }
+    },
+    "sketch": {
+      "resetView": "Reset view",
+      "tools": {
+        "select": "Select",
+        "pen": "Pen",
+        "eraser": "Eraser",
+        "text": "Text"
+      },
+      "shapes": {
+        "roundedRect": "Rounded rectangle",
+        "rect": "Rectangle",
+        "ellipse": "Ellipse",
+        "triangle": "Triangle",
+        "diamond": "Diamond",
+        "hexagon": "Hexagon",
+        "star": "Star"
+      },
+      "lines": {
+        "arrow": "Arrow",
+        "doubleArrow": "Double arrow",
+        "line": "Line"
+      },
+      "shape": "Shape",
+      "toolSettings": "{tool} settings",
+      "color": "Color",
+      "lineThickness": "Line thickness",
+      "strokeLabel": "{width} px stroke",
+      "lineStyle": "Line style",
+      "lineStyles": {
+        "solid": "solid",
+        "dashed": "dashed",
+        "dotted": "dotted"
+      },
+      "lineStyleLabels": {
+        "solid": "solid line",
+        "dashed": "dashed line",
+        "dotted": "dotted line"
+      },
+      "more": "More",
+      "showGrid": "Show grid",
+      "exportJpg": "Export as JPG",
+      "clear": "Clear canvas",
+      "emptyHint": "Draw here, or pick a tool below"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+/* @name Dark */
+
+/* --------------------------------------------------------------------------
+Dark is the theme every other theme builds on: every value is already in
+base.css, so this file changes nothing. It is here so every built-in theme is a
+file, in the same format as a theme in the workspace's .yane/themes/
+folder.
+-------------------------------------------------------------------------- */
+
+:root {
+}

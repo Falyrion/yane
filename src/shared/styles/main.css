@@ -1,0 +1,35 @@
+html,
+body,
+#app {
+    height: 100%;
+
+    /* The Tauri window is transparent and the rounded shape is clipped onto
+       .app-shell (see App.vue). These layers must stay transparent so the corner
+       triangles outside the shell's radius show the desktop, not an opaque white
+       backdrop. .app-shell paints the actual app background. */
+    background: transparent;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+
+    /* The app is a fixed desktop shell (.app-shell is 100vh) that owns its own
+       scroll regions (sidebar, editor). The page itself must never scroll:
+       without this, a stray absolutely-positioned editor overlay (slash menu,
+       tooltip, block handle) poking past the bottom edge grows the document and
+       gives the whole app a scrollbar, exposing the blank body below the shell. */
+    overflow: hidden;
+
+    /* font-family: "Figtree Variable", sans-serif; */
+    font-family: var(--app-font-family);
+    /* font-weight: 400; */
+}
+
+/* Browsers don't let these inherit the font on their own. */
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}

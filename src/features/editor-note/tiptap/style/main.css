@@ -1,0 +1,976 @@
+/* -----------------------------------------------------------------------
+   TipTap editor theme (dark)
+
+   The editable region is the `.ProseMirror` element that TipTap injects
+   inside <EditorContent>. Because it lives outside the Vue component's
+   scoped styles, it is themed here from a plain (global) stylesheet.
+   ----------------------------------------------------------------------- */
+
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+
+  max-width: 760px;
+  margin: 0 auto;
+
+  padding-top: 15px;
+  padding-bottom: 8px;
+  padding-left: 62px; /* Space for drag handle */
+  padding-right: 42px;
+  /* padding: 8px 40px 8px 62px; */
+  
+  color: var(--note-text-color);
+  caret-color: var(--note-caret-color);
+  font-family: var(--note-font-family);
+}
+
+/* Placeholder text for the empty block at the cursor (from our Placeholder
+   extension). It tags that block with `is-empty` and a `data-placeholder`
+   attribute holding the wording; this renders the label without adding it to
+   the document. The wording (per block type and context) is chosen in the
+   extension, so there are no context-specific overrides here. */
+.ProseMirror .is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--note-placeholder-text-color);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+Paragraph
+-------------------------------------------------------------------------- */
+
+.ProseMirror p {
+  margin: var(--note-paragraph-margin);  /* Paragraph spacing */
+  font-size: var(--note-paragraph-font-size);
+  line-height: var(--note-paragraph-line-height);
+  letter-spacing: var(--note-paragraph-letter-spacing);
+}
+
+.ProseMirror p strong {
+  font-weight: var(--note-paragraph-bold-font-weight);
+}
+
+/* --------------------------------------------------------------------------
+Headings
+-------------------------------------------------------------------------- */
+
+.ProseMirror :is(h1, h2, h3) {
+  font-family: var(--note-heading-font-family);
+  color: var(--note-heading-text-color);
+}
+
+.ProseMirror h1 { 
+  margin: var(--note-heading-1-margin);
+  line-height: var(--note-heading-1-line-height);
+  font-size: var(--note-heading-1-font-size); 
+  letter-spacing: var(--note-heading-1-letter-spacing);
+}
+
+.ProseMirror h2 { 
+  /* margin: 1em 0 0.5em; */
+  margin: var(--note-heading-2-margin);
+  line-height: var(--note-heading-2-line-height);
+  font-size: var(--note-heading-2-font-size);
+  letter-spacing: var(--note-heading-2-letter-spacing);
+}
+
+.ProseMirror h3 { 
+  /* margin: 1em 0 0.5em; */
+  margin: var(--note-heading-3-margin);
+  line-height: var(--note-heading-3-line-height);
+  font-size: var(--note-heading-3-font-size);
+  letter-spacing: var(--note-heading-3-letter-spacing);
+}
+
+/* .ProseMirror h4 { 
+  margin: 1em 0 0.5em;
+  line-height: 1.25;
+  font-size: 1.05em; 
+} */
+
+/* --------------------------------------------------------------------------
+Lists
+-------------------------------------------------------------------------- */
+
+.ProseMirror ul,
+.ProseMirror ol {
+  padding-left: var(--note-list-padding-left);
+  padding-top: var(--note-list-padding-top);
+  padding-bottom: var(--note-list-padding-bottom);
+}
+
+.ProseMirror li {
+  margin-left: var(--note-list-item-margin-left);
+}
+
+/* Spacing between list items lives on the item's paragraph rather than on the
+   <li> itself. That keeps the gap identical at every indent level: a nested
+   list is rendered inside its parent <li>, so an <li> margin-bottom would
+   stack with the nested list's padding and the parent's own margin when
+   crossing an indent boundary, making that gap larger than sibling gaps.
+   Task items wrap their paragraph in a <div> (next to the checkbox <label>),
+   so they need their own selector to get the same gap. */
+.ProseMirror li > p,
+.ProseMirror ul[data-type='taskList'] > li > div > p {
+  margin: 0 0 var(--note-list-item-margin-bottom) 2px;
+}
+
+/* Nested lists contribute no vertical padding, so stepping in or out of an
+   indent spaces items the same as siblings on one level. */
+.ProseMirror li ul,
+.ProseMirror li ol {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.ProseMirror li::marker {
+  color: var(--note-list-marker-color);
+}
+
+.ProseMirror ul li::marker {
+  font-size: 1.1em;
+}
+
+/* --------------------------------------------------------------------------
+Task lists (checkbox to-dos)
+-------------------------------------------------------------------------- */
+/*
+TaskItem renders as:
+  <li data-checked="…">   (no data-type on the item itself)
+    <label><input type="checkbox"><span></span></label>
+    <div><p>…</p></div>
+  </li>
+The checkbox sits in the gutter (no bullet marker), and the content <div>
+carries the text. Spacing between items is handled by the shared paragraph
+rule above, so to-dos line up with bullet/numbered items at every indent.
+*/
+
+.ProseMirror ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.ProseMirror ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-left: 0;
+}
+
+/* The checkbox column: hold its width, sit on the first text line, and don't
+   let a drag-select grab the (empty) label text. */
+.ProseMirror ul[data-type='taskList'] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.25rem;
+  margin-right: 5px;
+  user-select: none;
+}
+
+.ProseMirror ul[data-type='taskList'] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The checkbox is drawn from scratch (appearance: none) so its unchecked
+   background can be themed. A native checkbox ignores background-color and
+   only exposes its checked fill via accent-color. Removing the native look
+   means the checkmark has to be redrawn too (see :checked::after). */
+.ProseMirror ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+
+  background-color: transparent;      /* unchecked box background */
+  border: 1px solid var(--note-task-list-checkbox-border-color);         /* unchecked box border */
+  border-radius: var(--radius-xs);
+}
+
+/* Checked: fill + border + a drawn checkmark. */
+.ProseMirror ul[data-type='taskList'] input[type='checkbox']:checked {
+  background-color: var(--note-task-list-checkbox-background-checked);      /* fill when checked */
+  border-color: var(--note-task-list-checkbox-border-color-checked);
+}
+
+.ProseMirror ul[data-type='taskList'] input[type='checkbox']:checked::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 1px auto;
+  border: solid var(--note-task-list-checkbox-check-color);             /* checkmark color */
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Completed to-dos read as done: dim + strike the item's own line only.
+   Targeting the paragraph (not the whole content <div>) keeps a checked
+   parent from striking through its still-unchecked nested to-dos. */
+.ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div > p {
+  color: var(--note-task-list-checked-item-text-color);
+  text-decoration: line-through;
+}
+
+/* --------------------------------------------------------------------------
+Links
+-------------------------------------------------------------------------- */
+
+.ProseMirror a {
+  color: var(--note-link-text-color);
+  text-decoration: var(--note-link-text-decoration);
+  cursor: pointer;
+}
+
+.ProseMirror a:hover {
+  text-decoration: var(--note-link-text-decoration-hover);
+}
+
+/* --------------------------------------------------------------------------
+Images
+-------------------------------------------------------------------------- */
+/* Block image node view (see extensions/image/EditorImage.vue). The <img> src is
+   resolved from our stored `notes/<pageUuid>/images/<uuid>.<ext>` ref to an asset URL at render
+   time; the states below cover the brief resolving window and a missing file.
+   Phase 2 adds drag-to-resize handles and a selection toolbar. */
+
+/* The wrapper spans the content width; `data-align` decides where the sized
+   image sits within it (flex is what makes center/right work with a fixed
+   width set on the frame). */
+.ProseMirror .tiptap-image {
+  display: flex;
+}
+
+.ProseMirror .tiptap-image[data-align='left'] {
+  justify-content: flex-start;
+}
+
+.ProseMirror .tiptap-image[data-align='center'] {
+  justify-content: center;
+}
+
+.ProseMirror .tiptap-image[data-align='right'] {
+  justify-content: flex-end;
+}
+
+/* The frame holds the image plus the absolutely-positioned handles/toolbar.
+   Without an explicit width it shrinks to the image's natural size (capped at
+   the content width); a drag sets an explicit px width here. */
+.ProseMirror .tiptap-image__frame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.ProseMirror .tiptap-image__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--note-block-radius);
+}
+
+/* While the ref resolves, hold a little space so the layout doesn't jump. */
+.ProseMirror .tiptap-image.is-loading .tiptap-image__frame {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* Missing file / dead link: a muted placeholder in place of the broken-image
+   glyph the browser would otherwise show. */
+.ProseMirror .tiptap-image__broken {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--note-image-broken-border-color);
+  border-radius: var(--note-block-radius);
+  color: var(--note-image-broken-text-color);
+  line-height: 1.2;
+  font-size: 0.9rem;
+  user-select: none;
+}
+
+/* Resize handles: A slim pill on each vertical edge, hidden until the image is
+   hovered. */
+.ProseMirror .tiptap-image__handle {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 42px;
+  max-height: 60%;
+  border-radius: var(--radius-lg);
+  background: var(--note-image-resize-handle-background);
+  border: 1px solid var(--note-image-resize-handle-border-color);
+  cursor: ew-resize;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.ProseMirror .tiptap-image__handle--left {
+  left: 6px;
+}
+
+.ProseMirror .tiptap-image__handle--right {
+  right: 6px;
+}
+
+.ProseMirror .tiptap-image__frame:hover .tiptap-image__handle {
+  opacity: 1;
+}
+
+/* Toolbar, overlaid inside the image 10px from its top-right corner. Shown on
+   hover, while the image is selected and while it holds keyboard focus (see the
+   node view). On the menu surface, like every floating tool. */
+.ProseMirror .tiptap-image__toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--toolbar-background);
+  border: var(--note-image-toolbar-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--toolbar-shadow);
+  z-index: 5;
+  line-height: 0;
+  white-space: nowrap;
+}
+
+.ProseMirror .tiptap-image__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--note-image-toolbar-button-text-color);
+  cursor: pointer;
+  transition-property: background-color, color;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.ProseMirror .tiptap-image__btn:hover {
+  background: var(--toolbar-button-background-hover);
+  color: var(--toolbar-button-text-color-hover);
+}
+
+/* The alignment that's currently applied reads as pressed. */
+.ProseMirror .tiptap-image__btn.is-active {
+  background: var(--toolbar-button-background-selected);
+  color: var(--toolbar-button-text-color-selected);
+}
+
+.ProseMirror .tiptap-image__btn--danger:hover {
+  background: var(--button-danger-background);
+  color: var(--button-danger-text-color);
+}
+
+.ProseMirror .tiptap-image__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--note-image-toolbar-separator-color);
+}
+
+/* Caption line = the image's `title` attribute, editable in place. It's a
+   <textarea> that lives inside the sized frame, so it matches the image width;
+   it wraps long captions and auto-grows (height set in JS) to show them in full.
+   `text-align` is set inline from the image's block alignment. */
+.ProseMirror .tiptap-image__caption {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--note-image-caption-text-color);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  /* Wrap long text; the field grows in height instead of scrolling. */
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  resize: none;
+}
+
+.ProseMirror .tiptap-image__caption::placeholder {
+  color: var(--note-placeholder-text-color);
+}
+
+/* --------------------------------------------------------------------------
+Math (equations)
+-------------------------------------------------------------------------- */
+/* KaTeX-rendered inline/block equations from @tiptap/extension-mathematics.
+   The extension wraps each in `.tiptap-mathematics-render` with a
+   data-type of "inline-math" or "block-math"; KaTeX's own stylesheet (imported
+   in TipTapEditor.vue) styles the glyphs. */
+
+/* Inline equations sit in the text line. */
+.ProseMirror .tiptap-mathematics-render[data-type='inline-math'] {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Block equations use a Vue node view (extensions/math/EditorBlockMath.vue) that
+   shows the KaTeX preview and, while the node is selected, reveals a LaTeX source
+   field below it. */
+.ProseMirror .math-block {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* Selected (editing): the shared block ring (see "Selected block" below); the
+   source field shows below the preview. */
+.ProseMirror .math-block.is-selected {
+  cursor: default;
+}
+
+/* KaTeX render, centered like a display equation. */
+.ProseMirror .math-block__preview {
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+/* Placeholder shown when the equation has no LaTeX yet. */
+.ProseMirror .math-block__preview.is-empty {
+  padding: 20px 0;
+  color: var(--note-math-placeholder-text-color);
+  font-size: var(--font-size-md);
+  font-style: italic;
+}
+
+/* Source editor, hidden until the block is selected (see the node view). */
+.ProseMirror .math-block__source {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  resize: none;
+  overflow: hidden;
+  border: var(--note-framed-block-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--note-math-source-text-color);
+  font-family: var(--note-math-source-font-family);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  outline: none;
+}
+
+.ProseMirror .math-block.is-selected .math-block__source {
+  display: block;
+}
+
+/* Caption under the source ("Supports LaTeX / KaTeX. Learn more"), shown with it. */
+.ProseMirror .math-block__hint {
+  display: none;
+  margin: 6px 2px 0;
+  color: var(--note-math-hint-text-color);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  cursor: default;
+  user-select: none;
+}
+
+.ProseMirror .math-block.is-selected .math-block__hint {
+  display: block;
+}
+
+/* "Learn more" with its external-link icon right after it, in the link's colour. */
+.ProseMirror .math-block__hint a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ProseMirror .math-block__hint a svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.ProseMirror .math-block__source::placeholder {
+  color: var(--note-math-placeholder-text-color);
+}
+
+/* Invalid LaTeX: KaTeX (with throwOnError:false) renders an error string; the
+   extension tags the node so we can colour it instead of leaving raw red text. */
+.ProseMirror .block-math-error,
+.ProseMirror .inline-math-error {
+  color: var(--note-math-error-text-color);
+  font-family: var(--note-math-source-font-family);
+  font-size: 0.9em;
+}
+
+/* --------------------------------------------------------------------------
+Inline code
+-------------------------------------------------------------------------- */
+
+.ProseMirror code {
+  background: var(--note-inline-code-background);
+  padding: 0.25em 0.35em;
+  border-radius: var(--radius-sm);
+  
+  /* Text styling: the colour and fill set it apart, so the weight stays close
+     to the text around it. */
+  font-family: var(--note-inline-code-font-family);
+  font-size: 0.875em;
+  font-weight: 500;
+  color: var(--note-inline-code-text-color);
+}
+
+/* --------------------------------------------------------------------------
+Codeblock
+-------------------------------------------------------------------------- */
+
+/* No margin of its own: the node view's wrapper (.code-block) carries the block
+   spacing, so the space stays outside the block inside a callout too. */
+.ProseMirror pre {
+  margin: 0;
+  background: var(--note-code-block-background);
+
+  /* padding: 2rem 2rem; */
+  padding-top: 25px;
+  padding-bottom: 25px;
+  padding-left: 25px;
+  /* padding-right: 20px; */
+
+  border: var(--note-code-block-border);
+  border-radius: var(--note-block-radius);
+  overflow-x: auto;
+}
+
+.ProseMirror pre code {
+  background: none;
+  font-family: var(--note-code-block-font-family);
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: normal;
+  line-height: 1.6;
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+Codeblock syntax highlighting
+-------------------------------------------------------------------------- */
+/* Syntax highlighting token colours (from CodeBlockLowlight / lowlight, which
+   tags tokens with highlight.js `hljs-*` classes). These are decoration spans,
+   not part of any component's template, so they must be themed globally here.
+   A muted dark palette to sit with the editor. */
+
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote {
+  color: var(--note-code-block-syntax-comment-color);
+  font-style: italic;
+}
+
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag,
+.ProseMirror pre .hljs-literal,
+.ProseMirror pre .hljs-doctag {
+  color: var(--note-code-block-syntax-keyword-color);
+}
+
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-regexp,
+.ProseMirror pre .hljs-addition {
+  color: var(--note-code-block-syntax-string-color);
+}
+
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-symbol,
+.ProseMirror pre .hljs-bullet,
+.ProseMirror pre .hljs-meta {
+  color: var(--note-code-block-syntax-number-color);
+}
+
+.ProseMirror pre .hljs-title,
+.ProseMirror pre .hljs-section,
+.ProseMirror pre .hljs-title.function_,
+.ProseMirror pre .hljs-selector-id,
+.ProseMirror pre .hljs-selector-class {
+  color: var(--note-code-block-syntax-title-color);
+}
+
+.ProseMirror pre .hljs-type,
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-title.class_,
+.ProseMirror pre .hljs-class .hljs-title {
+  color: var(--note-code-block-syntax-type-color);
+}
+
+.ProseMirror pre .hljs-attr,
+.ProseMirror pre .hljs-attribute,
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-template-variable,
+.ProseMirror pre .hljs-property {
+  color: var(--note-code-block-syntax-attribute-color);
+}
+
+.ProseMirror pre .hljs-name,
+.ProseMirror pre .hljs-tag {
+  color: var(--note-code-block-syntax-attribute-color);
+}
+
+.ProseMirror pre .hljs-deletion {
+  color: var(--note-code-block-syntax-deletion-color);
+}
+
+.ProseMirror pre .hljs-emphasis {
+  font-style: italic;
+}
+
+.ProseMirror pre .hljs-strong {
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+Tables
+-------------------------------------------------------------------------- */
+/* Tables (from TableKit). TableKit emits a <colgroup> carrying the per-column
+   widths from column resizing, so `table-layout: fixed` is what makes those
+   widths take effect. */
+
+/* TableKit wraps every table in a .tableWrapper. Scrolling it horizontally lets
+   a wide table (many/wide columns) exceed the editor width instead of squishing
+   the columns ever thinner. The overlay controls
+   re-measure on scroll (EditorTableControls listens with capture), so the
+   handles keep tracking their columns as you scroll. */
+.ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
+
+/* A small gap between the table and its horizontal scrollbar, but only when the
+   scrollbar is actually there. The `is-scrollable` class is toggled from
+   EditorTableControls whenever the wrapper overflows; padding (not margin) puts
+   the gap above the scrollbar, while the block spacing stays below it. */
+.ProseMirror .tableWrapper.is-scrollable {
+  padding-bottom: 6px;
+}
+
+/* Thin scrollbar for the wrapper: no track, a 3px rounded thumb in the same
+   grey as the table's cell borders. */
+.ProseMirror .tableWrapper::-webkit-scrollbar {
+  width: 3px;
+  height: 6px;
+}
+
+.ProseMirror .tableWrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ProseMirror .tableWrapper::-webkit-scrollbar-thumb {
+  background: var(--note-table-scrollbar-thumb-background);
+  border-radius: var(--radius-lg);
+  cursor: grab;
+}
+
+.ProseMirror .tableWrapper::-webkit-scrollbar-thumb:active {
+  cursor: grabbing;
+}
+
+.ProseMirror table {
+  /* Separate borders (each cell draws its right and bottom edge, the first row
+     and column add the top and left), so the corner cells can round off with
+     the other blocks; collapsed borders ignore border-radius. */
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  /* Fill the editor when the table is narrow, but grow past it (triggering the
+     wrapper's scrollbar) once the columns' own widths sum beyond it. `width`
+     alone caps at 100%; `min-width: max-content` is what lets it expand. */
+  width: 100%;
+  min-width: max-content;
+  /* The wrapper carries the block spacing (see "Block spacing"). */
+  margin: 0;
+  overflow: hidden;
+}
+
+.ProseMirror table p {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.ProseMirror td,
+.ProseMirror th {
+  border-right: 1px solid var(--note-table-border-color);
+  border-bottom: 1px solid var(--note-table-border-color);
+  padding: 6px 10px;
+  vertical-align: top;
+  /* Cells are the resize targets, so an absolutely-positioned handle can anchor
+     to them. */
+  position: relative;
+  min-width: 1em;
+  /* Default column width, the per-column floor that drives the table's
+     max-content width above. In fixed layout the column's `width` (not
+     `min-width`) is what counts, and an explicit colwidth from resizing
+     overrides it. Columns still stretch wider than this to fill a narrow table. */
+  width: 120px;
+}
+
+/* The table's outer edge: top on the first row, left on the first column, and
+   the block radius on the four corner cells (rowspan/colspan aside). */
+.ProseMirror table tr:first-child > * {
+  border-top: 1px solid var(--note-table-border-color);
+}
+
+.ProseMirror table tr > :first-child {
+  border-left: 1px solid var(--note-table-border-color);
+}
+
+.ProseMirror table tr:first-child > :first-child {
+  border-top-left-radius: var(--note-block-radius);
+}
+
+.ProseMirror table tr:first-child > :last-child {
+  border-top-right-radius: var(--note-block-radius);
+}
+
+.ProseMirror table tr:last-child > :first-child {
+  border-bottom-left-radius: var(--note-block-radius);
+}
+
+.ProseMirror table tr:last-child > :last-child {
+  border-bottom-right-radius: var(--note-block-radius);
+}
+
+/* Header cells (header row / header column, toggled from the table controls'
+   row/column menu): a slightly lifted background and bold text. */
+.ProseMirror th {
+  background: var(--note-table-header-background);
+  font-weight: 400;
+  text-align: left;
+}
+
+.ProseMirror th p {
+  font-weight: var(--note-table-header-font-weight);
+}
+
+/* The cell(s) covered by the current selection. */
+.ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;  /* Follows a rounded corner cell */
+  background: color-mix(in srgb, var(--note-table-cell-selection-color) 18%, transparent);
+  pointer-events: none;
+}
+
+/* The drag handle shown between columns while resizing is enabled. */
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  background: var(--note-table-resize-handle-color);
+  pointer-events: none;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* --------------------------------------------------------------------------
+Blockquote
+-------------------------------------------------------------------------- */
+
+/* The bar spans the quoted text: an even sliver of padding above and below, and
+   no paragraph gap inside the first or last line (the block spacing is outside). */
+.ProseMirror blockquote {
+  border-left: 3px solid var(--note-quote-border-color);
+  padding: 0.2rem 0 0.2rem 1em;
+  color: var(--note-quote-text-color);
+}
+
+.ProseMirror blockquote > :first-child {
+  margin-top: 0;
+}
+
+.ProseMirror blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+Callout
+-------------------------------------------------------------------------- */
+
+/* Two columns: the emoji, then the callout's blocks. Shared by the node view
+   (extensions/callout/EditorCallout.vue) and the plain HTML of renderHTML. */
+.ProseMirror .callout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+  padding: 0.9rem 1rem 0.9rem 0.7rem;
+  border-radius: var(--note-block-radius);
+  background: var(--note-callout-background);
+  color: var(--note-callout-text-color);
+}
+
+/* The emoji sits at the top, centred on the first line of text. */
+.ProseMirror .callout__icon {
+  display: flex;
+  align-items: flex-start;
+  user-select: none;
+}
+
+.ProseMirror .callout__emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: calc(var(--note-paragraph-font-size) * var(--note-paragraph-line-height));
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  cursor: pointer;
+  transition-property: background-color;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.ProseMirror .callout__emoji:hover,
+.ProseMirror .callout__emoji.is-open {
+  background: var(--note-callout-emoji-background-hover);
+}
+
+/* The box's padding is the spacing: no extra gap above the first block or
+   below the last. */
+.ProseMirror .callout__content > :first-child {
+  margin-top: 0;
+}
+
+.ProseMirror .callout__content > :last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+Horizontal rule
+-------------------------------------------------------------------------- */
+
+.ProseMirror hr {
+  border: none;
+  border-top: var(--note-divider-border);
+}
+
+/* --------------------------------------------------------------------------
+Block spacing
+Non-text blocks are spaced like paragraphs: nothing above (whatever sits above
+brings its own bottom margin, as text does) and the paragraph gap below. So a
+block between two paragraphs sits as far from each as they sit from one
+another, and a heading keeps its larger gap above. Row blocks stacked on one
+another (PDFs, page references) close up into a list. Inside a callout or
+quote the first and last child lose their margins (see those blocks).
+-------------------------------------------------------------------------- */
+
+.ProseMirror :is(.toc-block, blockquote, .callout, .code-block, .math-block, .tableWrapper, hr, .tiptap-image, .pdf-block, .page-ref, .whiteboard-block, .timeline-block) {
+  margin: 0 0 var(--note-block-margin-bottom);
+}
+
+.ProseMirror :is(.pdf-block, .page-ref):has(+ :is(.pdf-block, .page-ref)) {
+  margin-bottom: var(--note-stacked-block-margin-bottom);
+}
+
+/* --------------------------------------------------------------------------
+Selected block
+One ring for every block covered by a selection over several blocks.
+A block selected on its own (just inserted from the slash menu, clicked, or
+dragged) gets no ring: the editor then carries .has-node-selection (see
+extensions/selection-ring). Outlines take no space, so selecting never moves
+the page. Blocks without a border get the ring 2px outside their edge; framed
+blocks (sketch, timeline) get it over their border, so the frame itself
+turns into the ring.
+-------------------------------------------------------------------------- */
+
+.ProseMirror:not(.has-node-selection) .ProseMirror-selectednode:is(.toc-block, blockquote, .callout, .code-block, .math-block, .page-ref, .pdf-block),
+.ProseMirror:not(.has-node-selection) .tiptap-image.ProseMirror-selectednode .tiptap-image__frame {
+  outline: 2px solid var(--note-block-ring-color-selected);
+  outline-offset: 2px;
+  border-radius: var(--note-block-radius);
+}
+
+/* A divider is a 1px line: give its ring room to read as a pill around it. */
+.ProseMirror:not(.has-node-selection) hr.ProseMirror-selectednode {
+  outline: 2px solid var(--note-block-ring-color-selected);
+  outline-offset: 6px;
+  border-radius: var(--note-block-radius);
+}
+
+.ProseMirror:not(.has-node-selection) .whiteboard-block.ProseMirror-selectednode .wb,
+.ProseMirror:not(.has-node-selection) .timeline-block.ProseMirror-selectednode .timeline {
+  outline: 2px solid var(--note-block-ring-color-selected);
+  outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
+Keyboard focus inside blocks
+The buttons inside blocks (code tools, image toolbar, sketch tools, etc.) show
+the app's focus outline instead of the browser's own ring. :where() keeps the
+specificity low, so a block that draws its own focus state wins.
+-------------------------------------------------------------------------- */
+
+.ProseMirror :where(button, [role='button']):focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+Drop indicator
+The line that shows where a dragged block or text will land (StarterKit's
+dropcursor, class set in TipTapEditor; DropCursorAnimation grows it in).
+Rounded ends, so it reads as a soft bar rather than a hard rule. It lives
+next to the editor, not inside .ProseMirror, so the class stands alone.
+-------------------------------------------------------------------------- */
+
+.note-dropcursor {
+  border-radius: 999px;
+}
+
+/* --------------------------------------------------------------------------
+Colour swatches
+A small square in the colour of a colour code (#A975FF), drawn in front of it.
+ColorHighlight wraps each code in .color-swatch and passes its colour as
+--_swatch-color. The faint ring keeps a swatch close to the page colour visible
+in both themes. nowrap keeps the swatch on the line of its code.
+-------------------------------------------------------------------------- */
+
+.ProseMirror .color-swatch {
+  white-space: nowrap;
+}
+
+.ProseMirror .color-swatch::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: -0.1em;
+  border-radius: 3px;
+  background: var(--_swatch-color);
+  /* border: white 1px solid; */
+  /* box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); */
+  print-color-adjust: exact;
+}

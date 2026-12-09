@@ -1,0 +1,148 @@
+/* @name Light */
+
+/* --------------------------------------------------------------------------
+Light: a white page in a light grey frame, near-black text, grey icons and a
+blue accent. Only colors change. Code blocks use the colors of VS Code's
+Light+.
+-------------------------------------------------------------------------- */
+
+:root {
+    /* The browser's own scrollbars and form controls turn light too. */
+    color-scheme: light;
+
+    /* ======================================================================
+    Base tokens
+    ====================================================================== */
+
+    /* Backgrounds */
+    --color-background-app: #f5f5f5;
+    --color-background-page: #ffffff;
+    --color-background-raised: #ffffff;
+    --color-background-inset: #f5f5f5;
+    --color-background-inset-subtle: #f5f5f5;
+    --color-background-input: #ffffff;
+    --color-background-control: #f3f3f3;
+    --color-background-hover: #0000000d;
+
+    /* Text and icons. "Bright" is the text that stands out on hover: darker here. */
+    --color-text-strong: #141414;
+    --color-text-emphasis: #141414;
+    --color-text-normal: #141414;
+    --color-text-secondary: #252525;
+    --color-text-quiet: #252525;
+    --color-text-muted: #7a7a7a;
+    --color-text-subtle: #7a7a7a;
+    --color-text-faint: #929292;
+    --color-text-placeholder: #929292;
+    --color-text-bright: #000000;
+    --color-icon: #7a7a7a;
+    --color-text-on-accent: #ffffff;
+
+    /* Lines and fills */
+    --color-border: #e6e6e6;
+    --color-border-strong: #c2c1c5;
+    --color-divider: #e3e2e4;
+    --color-fill: #0000001a;
+    --color-fill-hover: #00000038;
+
+    /* Low-opacity tints are mixed from this: black, since the background is light. */
+    --color-tint: #000000;
+
+    /* Roles */
+    --color-accent: #1e96eb;
+    --color-focus: #1e96eb;
+    --color-link: #1e67af;
+    --color-info: #1e96eb;
+    --color-danger: #ed3f3f;
+    --color-error: #ed3f3f;
+    --color-success: #44b931;
+
+    /* Shadows and overlays */
+    --color-shadow: rgb(0 0 0 / 14%);
+    --color-backdrop: #000000b2;
+
+    /* ======================================================================
+    Tokens with a fixed dark default
+    ====================================================================== */
+
+    /* Shared components */
+    --picker-tab-text-color-hover: #141414;
+    --button-danger-background: rgb(237 63 63 / 10%);
+    --button-danger-background-hover: rgb(237 63 63 / 16%);
+    --button-danger-text-color: #ed3f3f;
+    --input-error-text-color: #ed3f3f;
+    --switch-track-background: #929292;
+    --switch-thumb-background: #ffffff;
+    --slider-thumb-background: #ffffff;
+    --swatch-ring-color-selected: #1e96eb;
+    --keyboard-key-icon-color: #7a7a7a;
+    --alert-error-background: #fff1f1;
+    --page-section-divider-border: 1px solid #e3e2e4;
+    --card-icon-color: #7a7a7a;
+    --titlebar-close-button-background-hover: #c42b1c;
+
+    /* Note editor */
+    --note-inline-code-background: #f7f8fa;
+    --note-inline-code-text-color: #141414;
+    --note-list-marker-color: var(--color-icon);
+    --note-task-list-checkbox-border-color: #7a7a7a;
+    --note-framed-block-border: 1px solid #e6e6e6;
+    --note-divider-border: 1px solid #e3e2e4;
+    --note-table-border-color: #e6e6e6;
+    --note-table-drop-indicator-color: #1e96eb;
+    --note-table-handle-background-pressed: #1e96eb;
+    --note-table-handle-border-color-pressed: #1e96eb;
+    --note-math-error-text-color: #ed3f3f;
+
+    --note-code-block-line-number-text-color: #b3b3b3;
+    --note-code-block-button-text-color: #7a7a7a;
+    --note-code-block-button-border-color: #e6e6e6;
+    --note-code-block-syntax-comment-color: #008000;
+    --note-code-block-syntax-keyword-color: #0000ff;
+    --note-code-block-syntax-string-color: #a31515;
+    --note-code-block-syntax-number-color: #098658;
+    --note-code-block-syntax-title-color: #795e26;
+    --note-code-block-syntax-type-color: #267f99;
+    --note-code-block-syntax-attribute-color: #e50000;
+    --note-code-block-syntax-deletion-color: #a31515;
+
+    --note-timeline-input-background: #ffffff;
+    --note-timeline-control-background: #f3f3f3;
+    --note-timeline-scrollbar-track-background: #f5f5f5;
+
+    --note-whiteboard-block-grid-line-color: #e6e6e6;
+    --note-whiteboard-block-handle-fill-color: #ffffff;
+
+    /* Whiteboard */
+    --whiteboard-canvas-grid-line-color: #e6e6e6;
+    --whiteboard-selection-box-background: #1e96eb14;
+    --whiteboard-selection-handle-fill-color: #ffffff;
+    --whiteboard-sticky-note-shadow-color: rgb(0 0 0 / 14%);
+    --whiteboard-image-placeholder-fill-color: #e6e6e6;
+    --whiteboard-image-missing-icon-color: #b3b3b3;
+
+    --whiteboard-page-reference-card-background-hover: #f5f5f5;
+    --whiteboard-page-reference-card-border-color: #e6e6e6;
+    --whiteboard-page-reference-card-border-color-hover: #cdcdcd;
+    --whiteboard-page-reference-card-shadow-color: rgb(0 0 0 / 14%);
+    --whiteboard-page-reference-card-fold-color: #e6e6e6;
+    --whiteboard-page-reference-card-preview-background: #f5f5f5;
+    --whiteboard-page-reference-card-preview-line-color: rgb(20 20 20 / 55%);
+    --whiteboard-page-reference-card-title-text-color: #141414;
+    --whiteboard-page-reference-card-arrow-color: #7a7a7a;
+    --whiteboard-page-reference-card-arrow-color-hover: #000000;
+    --whiteboard-page-reference-card-deleted-text-color: #929292;
+
+    /* Graph */
+    --graph-link-line-color: #cdcdcd;
+    --graph-note-node-fill-color: #7a7a7a;
+    --graph-whiteboard-node-fill-color: #6e52df;
+    --graph-label-text-color: #7a7a7a;
+    --graph-highlight-color: #141414;
+
+    /* App pages */
+    --home-card-preview-note-icon-color: #7a7a7a;
+    --home-card-preview-whiteboard-icon-color: #6e52df;
+    --home-card-preview-squiggle-color: #1e96eb;
+    --welcome-path-text-color: #0077cb;
+}

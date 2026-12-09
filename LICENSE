@@ -1,0 +1,28 @@
+yane is source-available software. You may use it under the terms of EITHER
+of these two licenses, whichever fits what you want to do:
+
+  - PolyForm Noncommercial License 1.0.0
+    LICENSES/PolyForm-Noncommercial-1.0.0.md
+    https://polyformproject.org/licenses/noncommercial/1.0.0
+
+  - PolyForm Internal Use License 1.0.0
+    LICENSES/PolyForm-Internal-Use-1.0.0.md
+    https://polyformproject.org/licenses/internal-use/1.0.0
+
+Required Notice: Copyright (c) 2026 Falyrion
+
+In short (the license texts are what count, this summary is not part of them):
+
+  - Personal and other noncommercial use is allowed, and so is use by
+    charities, schools, public research and government institutions
+    (Noncommercial).
+  - Using yane at work, for the internal operations of your company, is
+    allowed (Internal Use).
+  - You may change yane and share copies or forks for noncommercial purposes.
+    Anyone you give a copy to must also get these license terms and the
+    Required Notice line above, so forks come with the same restrictions
+    (Noncommercial).
+  - Neither license allows selling yane, offering it as a paid or commercial
+    hosted service, or including it in a commercial product.
+
+For any use these licenses don't cover, ask Falyrion for a separate license.

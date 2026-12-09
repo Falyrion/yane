@@ -1,0 +1,152 @@
+/*
+ * @name Paper Light
+ * @description Warm paper with a serif font for notes
+ * @version 1.0
+ */
+
+/* --------------------------------------------------------------------------
+Paper Light: an example theme
+
+A light theme on warm paper, with a serif font for notes. To use it, copy this
+file into a workspace's .yane/themes/ folder and choose "Paper Light" in
+Settings. Change any value and save: the app shows it right away.
+
+Every theme builds on the Dark theme, so a theme only sets what it changes. This
+one sets:
+1. The base tokens, the palette every other token follows.
+2. The tokens whose Dark value is a fixed dark color, which a light
+   theme has to set itself.
+
+All tokens are in token_reference.md, one folder up.
+-------------------------------------------------------------------------- */
+
+:root {
+    /* The browser's own scrollbars and form controls turn light too. */
+    color-scheme: light;
+
+    /* ======================================================================
+    1. Base tokens
+    ====================================================================== */
+
+    /* Backgrounds */
+    --color-background-app: #f1eee8;          /* The frame: sidebar, title bar, app pages */
+    --color-background-page: #fbfaf7;         /* Note page, graph, whiteboards */
+    --color-background-raised: #ffffff;       /* Menus, toolbars, popovers, dialogs */
+    --color-background-inset: #f2efe9;        /* Code blocks */
+    --color-background-inset-subtle: #f5f3ee; /* Callouts */
+    --color-background-input: #f7f5f0;
+    --color-background-control: #e9e5dd;
+    --color-background-hover: #e8e4db;
+
+    /* Text and icons. "Bright" is the text that stands out on hover: darker here. */
+    --color-text-strong: #2f2d29;
+    --color-text-emphasis: #34322d;
+    --color-text-normal: #3d3a35;
+    --color-text-secondary: #4a4740;
+    --color-text-quiet: #5c5850;
+    --color-text-muted: #6b675e;
+    --color-text-subtle: #807b71;
+    --color-text-faint: #8f8a80;
+    --color-text-placeholder: #a8a397;
+    --color-text-bright: #1d1c19;
+    --color-icon: #8a857b;
+    --color-text-on-accent: #ffffff;
+
+    /* Lines and fills */
+    --color-border: #dfdbd2;
+    --color-border-strong: #cdc8bd;
+    --color-divider: #e3dfd6;
+    --color-fill: #d6d1c6;
+    --color-fill-hover: #c3bdb1;
+
+    /* Low-opacity tints are mixed from this: black, since the background is light. */
+    --color-tint: #000000;
+
+    /* Roles */
+    --color-accent: #a94f1c;                  /* Selected, checked, primary */
+    --color-focus: #3b74d4;                   /* Focus rings, the selection on whiteboards */
+    --color-link: #2f63b8;
+    --color-info: #2f78bd;
+    --color-danger: #d01f1f;
+    --color-error: #c4463a;
+    --color-success: #2e9455;
+
+    /* Shadows and overlays: softer and warmer than on dark */
+    --color-shadow: rgb(70 55 30 / 16%);
+    --color-backdrop: rgb(40 34 24 / 28%);
+    --shadow-raised: 0 8px 24px var(--color-shadow), 0 0 0 1px rgb(70 55 30 / 8%);
+
+    /* Fonts: a serif for notes. Headings follow the note font. */
+    --font-family-note: Georgia, "Iowan Old Style", "Times New Roman", serif;
+
+    /* ======================================================================
+    2. Tokens with a fixed dark default
+    ====================================================================== */
+
+    /* Shared components */
+    --picker-tab-text-color-hover: var(--color-text-bright);
+    --button-danger-text-color: #c42b1c;
+    --input-error-text-color: #c0392b;
+    --swatch-ring-color-selected: var(--color-text-strong);
+    --keyboard-key-icon-color: var(--color-text-muted);
+    --page-section-divider-border: 1px solid var(--color-divider);
+    --card-icon-color: var(--color-text-subtle);
+
+    /* Note editor */
+    --note-inline-code-background: #efebe3;
+    --note-inline-code-text-color: #b0521c;
+    --note-list-marker-color: var(--color-icon);
+    --note-framed-block-border: 1px solid var(--color-border);
+    --note-divider-border: 1px solid var(--color-border-strong);
+    --note-table-border-color: var(--color-divider);
+    --note-math-error-text-color: #c0392b;
+
+    --note-code-block-line-number-text-color: var(--color-text-placeholder);
+    --note-code-block-button-text-color: var(--color-text-muted);
+    --note-code-block-button-border-color: var(--color-border);
+    --note-code-block-syntax-comment-color: #9a9a92;
+    --note-code-block-syntax-keyword-color: #a626a4;
+    --note-code-block-syntax-string-color: #4f8f3a;
+    --note-code-block-syntax-number-color: #986801;
+    --note-code-block-syntax-title-color: #3e6fd8;
+    --note-code-block-syntax-type-color: #b07a00;
+    --note-code-block-syntax-attribute-color: #d14d41;
+    --note-code-block-syntax-deletion-color: #ca1243;
+
+    --note-timeline-input-background: #f3f0ea;
+    --note-timeline-control-background: #ece8e0;
+    --note-timeline-scrollbar-track-background: #f0ede6;
+
+    --note-whiteboard-block-handle-fill-color: #ffffff;
+
+    /* Whiteboard */
+    --whiteboard-selection-handle-fill-color: #ffffff;
+    --whiteboard-sticky-note-shadow-color: rgb(70 55 30 / 18%);
+    --whiteboard-image-placeholder-fill-color: #dcd8cf;
+    --whiteboard-image-missing-icon-color: #9a958a;
+
+    --whiteboard-page-reference-card-background-hover: #f7f5f0;
+    --whiteboard-page-reference-card-border-color: var(--color-border);
+    --whiteboard-page-reference-card-border-color-hover: #bdb7ab;
+    --whiteboard-page-reference-card-shadow-color: rgb(70 55 30 / 14%);
+    --whiteboard-page-reference-card-fold-color: #e3dfd6;
+    --whiteboard-page-reference-card-preview-background: #efece5;
+    --whiteboard-page-reference-card-preview-line-color: rgb(47 45 41 / 55%);
+    --whiteboard-page-reference-card-title-text-color: var(--color-text-strong);
+    --whiteboard-page-reference-card-arrow-color: var(--color-icon);
+    --whiteboard-page-reference-card-arrow-color-hover: var(--color-text-bright);
+    --whiteboard-page-reference-card-deleted-text-color: var(--color-text-placeholder);
+
+    /* Graph */
+    --graph-link-line-color: #d9d4ca;
+    --graph-note-node-fill-color: #8a857b;
+    --graph-whiteboard-node-fill-color: #6c63c9;
+    --graph-label-text-color: var(--color-text-quiet);
+    --graph-highlight-color: var(--color-text-bright);
+
+    /* App pages */
+    --home-card-preview-note-icon-color: #8a857b;
+    --home-card-preview-whiteboard-icon-color: #6c63c9;
+    --home-card-preview-squiggle-color: #b0521c;
+    --welcome-path-text-color: #b0521c;
+}

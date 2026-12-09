@@ -1,0 +1,131 @@
+# Project structure
+
+The code is organized in a feature-first architecture:
+
+- `src/app/`: the shell that composes features (`App.vue`, router, layout).
+- `src/features/`: one folder per feature. Each exposes its public API through its `index.ts`.
+- `src/shared/`: code that knows nothing about notes (platform checks, generic UI, global styles).
+
+This results in the folowing project structure schema:
+
+```yaml
+src/
+├─ main.ts                        # Entry point: global styles, plugins, mounts App
+│
+├─ app/                           # Shell that composes the features
+│  ├─ App.vue                     # Startup loading, window shell
+│  ├─ router.ts                   # Routes
+│  ├─ EditorHost.vue              # Opens a page in the editor for its type
+│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar
+│
+├─ features/                      # One folder per feature, public API in index.ts
+│  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
+│  │  ├─ index.ts
+│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace.json
+│  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
+│  │  │                           #   WorkspaceAlert
+│  │  ├─ model/                   # workspaceConfig (config.json and workspace.json formats,
+│  │  │                           #   name checks)
+│  │  ├─ stores/                  # rootPathStore
+│  │  └─ views/                   # Welcome (create or open a workspace)
+│  │
+│  ├─ settings/                   # User preferences
+│  │  ├─ index.ts
+│  │  ├─ persistence.ts           # Reads and writes settings.json
+│  │  ├─ settingsState.ts         # Shared in-memory settings
+│  │  ├─ model/                   # types, DEFAULT_SETTINGS
+│  │  ├─ components/              # ThemeCard (a theme drawn in its own colors)
+│  │  ├─ stores/                  # themeStore, imagePrefsStore, graphPrefsStore, sidebarPrefsStore, languageStore
+│  │  ├─ themes/                  # Built-in and workspace theme files, the active theme's <style>, the
+│  │  │                           #   previews' <style> (themePreviews),
+│  │  │                           #   the generated token reference (docs/themes/)
+│  │  └─ views/                   # Settings
+│  │
+│  ├─ pages/                      # Page tree, page files, links between pages and recents
+│  │  ├─ index.ts
+│  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, graph.json
+│  │  │                           #   and page files
+│  │  ├─ syncPageLinks.ts         # Records what a page's content references
+│  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
+│  │  │                           #   RecentPages, TopBar
+│  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
+│  │  │                           #   useFileTreeContextMenu, useFileTreeDrag
+│  │  ├─ model/                   # types, pageFile (meta.json format, load results),
+│  │  │                           #   pageLinks (graph.json format)
+│  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore
+│  │
+│  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
+│  │  ├─ index.ts
+│  │  ├─ images.ts
+│  │  └─ pruneFolder.ts           # Deletes a page's unused files from one asset folder
+│  │
+│  ├─ editor-note/                # The note page editor
+│  │  ├─ index.ts
+│  │  ├─ model/                   # noteDoc (TipTap document helpers)
+│  │  ├─ views/                   # EditFile
+│  │  └─ tiptap/
+│  │     ├─ TipTapEditor.vue
+│  │     ├─ events.ts             # DOM events between slash commands and Vue
+│  │     ├─ style/                # Editor content styles
+│  │     └─ extensions/           # One folder per editor capability:
+│  │                              #   bubble-menu, code-block, drag-handle, emoji, image,
+│  │                              #   math, page-context, page-reference, placeholder,
+│  │                              #   slash-command, special-characters, table,
+│  │                              #   table-of-contents, timeline-block, whiteboard-block
+│  │
+│  ├─ editor-whiteboard/          # The full-size whiteboard editor
+│  │  ├─ index.ts
+│  │  ├─ components/              # BoardCanvas, BoardToolbar, ToolIcon
+│  │  ├─ dev/                     # Test board generator and panel, dev builds only
+│  │  ├─ items/                   # One file per kind of item, and their registry
+│  │  ├─ model/                   # scene (content.json format), board (edits, undo),
+│  │  │                           #   camera, spatial index, compact pen points
+│  │  ├─ renderer/                # The renderer interface, the tiled Canvas2D renderer,
+│  │  │                           #   the overlay, the Konva selection handles and image loading
+│  │  ├─ tools/                   # BoardSession (tools, selection, commands), shortcuts
+│  │  └─ views/                   # EditWhiteboard
+│  │
+│  ├─ graph/                      # The graph of all pages and the references between them
+│  │  ├─ index.ts
+│  │  ├─ components/              # GraphMenu
+│  │  ├─ model/                   # buildGraph (pages and links to nodes and edges), camera,
+│  │  │                           #   graphLayout (d3-force), graphMemory
+│  │  ├─ renderer/                # drawGraph (Canvas2D)
+│  │  └─ views/                   # GraphView
+│  │
+│  └─ home/                       # The start page
+│     ├─ index.ts
+│     └─ views/                   # Home
+│
+└─ shared/                        # Code that knows nothing about notes
+   ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
+   │                              #   locales/ holds one JSON file per language
+   ├─ imageProcessing.ts          # Scales and re-encodes imported images
+   ├─ platform.ts                 # isTauri, isMacOS, isWindows
+   ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
+   ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
+   │                              #   (every theme token) and the built-in theme files
+   └─ ui/                         # LoadingSpinner, emoji-picker, special-character-picker
+```
+
+Imports only point in one direction, which `npm run lint` enforces:
+
+- Other features are imported through their `index.ts` (`@/features/pages`), never their internal files.
+- Inside a feature, import the file directly, not the feature's own `index.ts`.
+- Features never import from `src/app/`, and `src/shared/` never imports from either.
+- A feature may only depend on the features listed for it in `FEATURE_DEPENDENCIES` in `eslint.config.js`.
+
+Allowed imports (as enforced by `npm run lint`):
+
+```text
+main.ts, app       ──> every feature's index.ts, shared
+editor-note        ──> workspace, settings, pages, media, shared
+editor-whiteboard  ──> pages, media, shared
+graph              ──> workspace, settings, pages, shared
+settings           ──> workspace, shared
+pages              ──> workspace, shared
+media              ──> workspace, settings, shared
+workspace          ──> shared
+home               ──> pages, media, shared
+shared             ──> no app or feature code
+```

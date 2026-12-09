@@ -1,0 +1,302 @@
+<!--
+Single, app-level context menu for file-tree nodes. Mounted once (in the
+Sidebar); it reads the shared open-menu state from `useFileTreeContextMenu` and
+renders itself teleported to <body>, positioned at the kebab button that opened
+it or at the cursor for a right-click on a row. A right-click on empty sidebar
+space opens it without a page (the root menu): then it only holds "Add page" and
+"Add canvas", which add at the top of the tree.
+Holds structural/navigation actions only. Title and icon are edited in the
+editor header (meta.json is their source of truth). Some actions (open in
+new tab, favourites) are placeholders not wired up yet.
+-->
+
+<script setup lang="ts">
+import { watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { useFileTreeContextMenu } from '@/features/pages/composables/useFileTreeContextMenu'
+import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCollapse'
+import { useDeletePage } from '@/features/pages/composables/useDeletePage'
+import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { revealPageInExplorer } from '@/features/pages/persistence'
+import PageIcon from '@/features/pages/components/PageIcon.vue'
+import type { PageType } from '@/features/pages/model/types'
+import { useI18n } from 'vue-i18n'
+import { isMacOS } from '@/shared/platform'
+
+const { t } = useI18n()
+
+// macOS calls its file manager Finder; elsewhere it's the file explorer.
+const mac = isMacOS()
+
+const { state, close } = useFileTreeContextMenu()
+const { expand } = useFileTreeCollapse()
+const deletePage = useDeletePage()
+const filesStore = useFilesStore()
+const router = useRouter()
+
+// Title and icon are edited in the editor header (meta.json is their source of
+// truth), not here, so this menu only holds structural/navigation actions.
+
+// Create a new page as a child of the current page, or at the tree root from the
+// root menu. Close right away (which clears state.node, so keep the parent's
+// uuid), then once the page exists expand the parent so it's visible and switch
+// the editor to it.
+async function createChild(type: PageType) {
+  if (state.root) {
+    close()
+    const page = await filesStore.addPageAtRoot(type)
+    if (page) router.push(`/edit-file/${page.uuid}`)
+    return
+  }
+  if (!state.node) return
+  const parentUuid = state.node.uuid
+  close()
+  const child = await filesStore.addChildPage(parentUuid, type)
+  if (!child) return
+  expand(parentUuid)
+  router.push(`/edit-file/${child.uuid}`)
+}
+
+function deleteNode() {
+  if (!state.node) return
+  void deletePage(state.node.uuid)
+  close()
+}
+
+
+// Open the page's folder (notes/<uuid>/) in the OS file explorer, highlighting
+// its content.json. No-op outside Tauri; the reveal is best-effort, so we close
+// the menu regardless.
+function revealInExplorer() {
+  if (!state.node) return
+  void revealPageInExplorer(state.node.uuid)
+  close()
+}
+
+// Whenever the menu opens, refine its position once it has rendered (so we know
+// its size). Prefer opening down-right from the anchor's top-left; if that
+// overflows, flip the menu's bottom/right to the anchor's bottom/right, then
+// clamp to an 8px viewport margin as a final guard. The anchor (a new object on
+// every open) is watched too, so right-clicking the same row again at another
+// spot re-fits the menu even though the node didn't change.
+watch(
+  () => [state.node, state.root, state.anchor] as const,
+  ([node, root]) => {
+    if (node || root) nextTick(fitInViewport)
+  },
+)
+
+function fitInViewport() {
+  const el = document.querySelector<HTMLElement>('.file-tree-menu')
+  if (!el) return
+  const { width, height } = el.getBoundingClientRect()
+  const margin = 8
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const a = state.anchor
+
+  let left = a.left
+  if (left + width > vw - margin) left = a.right - width
+  left = Math.max(margin, Math.min(left, vw - margin - width))
+
+  let top = a.top
+  if (top + height > vh - margin) top = a.bottom - height
+  top = Math.max(margin, Math.min(top, vh - margin - height))
+
+  state.top = top
+  state.left = left
+}
+
+// Close on any click/scroll outside, or Escape. The trigger button and the menu
+// itself stopPropagation, so any click reaching the document is "outside".
+// Scroll uses capture phase so scrolls inside the sidebar (which don't bubble)
+// are caught too. The menu is fixed-positioned and detaches on any scroll.
+const onDocClick = () => close()
+// Close when the page/sidebar scrolls (the menu is fixed and would detach), but
+// NOT when the scroll happens inside the menu itself. The emoji picker has its
+// own scrollable list. Scroll events don't bubble, so capture catches nested
+// scrolls too; event.target is the element that actually scrolled.
+const onScroll = (event: Event) => {
+  const menuEl = document.querySelector('.file-tree-menu')
+  if (menuEl && event.target instanceof Node && menuEl.contains(event.target)) return
+  close()
+}
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') close()
+}
+
+// Any right-click closes the menu too (it doesn't fire `click`). Capture phase, so
+// it runs before a tree row (or the note editor) opens a menu for the same click:
+// only one menu is ever open. A right-click on the menu itself is ignored.
+const onDocContextMenu = (event: MouseEvent) => {
+  const menuEl = document.querySelector('.file-tree-menu')
+  if (menuEl && event.target instanceof Node && menuEl.contains(event.target)) return
+  close()
+}
+
+onMounted(() => {
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('contextmenu', onDocContextMenu, true)
+  document.addEventListener('keydown', onKeydown)
+  document.addEventListener('scroll', onScroll, true)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('contextmenu', onDocContextMenu, true)
+  document.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('scroll', onScroll, true)
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="state.node || state.root"
+      class="file-tree-menu"
+      :style="{ top: `${state.top}px`, left: `${state.left}px` }"
+      @click.stop
+      @contextmenu.prevent.stop
+    >
+
+      <!-- Add a child page -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="createChild('note')">
+        <span class="file-tree-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h360v80H200v560h560v-360h80v360q0 33-23.5 56.5T760-120H200Zm120-160v-80h320v80H320Zm0-120v-80h320v80H320Zm0-120v-80h320v80H320Zm360-80v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t('pages.contextMenu.addPage') }}</span>
+      </button>
+
+      <!-- Add a child whiteboard -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="createChild('whiteboard')">
+        <span class="file-tree-menu__icon">
+          <PageIcon type="whiteboard" width="18" height="18" />
+        </span>
+        <span class="file-tree-menu__label">{{ t('pages.contextMenu.addCanvas') }}</span>
+      </button>
+
+      <!-- The rest act on a page, so the root menu leaves them out. -->
+      <template v-if="state.node">
+
+      <div class="file-tree-menu__divider"></div>
+
+      <!-- Add to favourites -->
+      <!-- <button type="button" class="file-tree-menu__item" @click.prevent>
+        <span class="file-tree-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16,12l2,2v2H13v6l-1,1l-1-1V16H6V14l2-2V5H7V3H17V5H16v7ZM8.85,14h6.3L14,12.85V5H10v7.85L8.85,14ZM12,14Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t('pages.contextMenu.pin') }}</span>
+      </button> -->
+
+      <!-- Open on disk -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="revealInExplorer">
+        <span class="file-tree-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-800v241-1 400-640 200-200Zm0 720q-33 0-56.5-23.5T120-160v-640q0-33 23.5-56.5T200-880h320l240 240v100q-19-8-39-12.5t-41-6.5v-41H480v-200H200v640h241q16 24 36 44.5T521-80H200Zm531-149q29-29 29-71t-29-71q-29-29-71-29t-71 29q-29 29-29 71t29 71q29 29 71 29t71-29ZM864-40 756-148q-21 14-45.5 21t-50.5 7q-75 0-127.5-52.5T480-300q0-75 52.5-127.5T660-480q75 0 127.5 52.5T840-300q0 26-7 50.5T812-204L920-96l-56 56Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t(mac ? 'pages.contextMenu.revealFinder' : 'pages.contextMenu.revealExplorer') }}</span>
+      </button>
+
+      <div class="file-tree-menu__divider"></div>
+
+      <!-- Delete (files + folders) -->
+      <button type="button" class="file-tree-menu__item danger" @click.prevent="deleteNode">
+        <span class="file-tree-menu__icon danger">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t('common.delete') }}</span>
+      </button>
+
+      </template>
+
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+/* Fixed + teleported to <body>: positioned by inline top/left (resolved from the
+   button's viewport rect) so it overlaps the page rather than being clipped by
+   the sidebar's overflow. High z-index keeps it above the editor. */
+.file-tree-menu {
+  position: fixed;
+  z-index: 1000;
+
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  padding: 8px;
+  border-radius: var(--menu-radius);
+  background: var(--menu-background);
+  box-shadow: var(--menu-shadow);
+  user-select: none;
+
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------------------------
+Divider
+------------------------------------------------------------------------------------ */
+
+.file-tree-menu__divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--menu-separator-color);
+  opacity: 0.35;
+}
+
+/* ------------------------------------------------------------------------------------
+Button
+------------------------------------------------------------------------------------ */
+
+/* One action row: icon + label */
+.file-tree-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--menu-text-color);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+
+  /* Ease the hover highlight in/out instead of snapping instantly (matches the
+     editor bubble menu). */
+  transition-property: background-color, color, transform;
+  transition-duration: var(--menu-item-transition-duration);
+  transition-timing-function: var(--menu-item-transition-timing-function);
+}
+
+.file-tree-menu__item:hover {
+  background: var(--menu-item-background-hover);
+  color: var(--menu-item-text-color-hover);
+  box-shadow: var(--menu-item-shadow-hover);
+  transform: translateX(var(--menu-item-offset-hover));
+}
+
+.file-tree-menu__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--menu-icon-color); /* muted; brightens with the row on hover (fill = currentColor) */
+  transition-property: color; /* fade in step with the row's label */
+  transition-duration: var(--menu-item-transition-duration);
+  transition-timing-function: var(--menu-item-transition-timing-function);
+}
+
+.file-tree-menu__item:hover .file-tree-menu__icon {
+  color: inherit;
+}
+
+/* Special colors for danger variant */
+
+.file-tree-menu__item.danger,
+.file-tree-menu__item.danger:hover,
+.file-tree-menu__icon.danger {
+  color: var(--menu-item-danger-text-color);
+}
+
+</style>

@@ -1,0 +1,178 @@
+<!--
+Custom window title bar. The chrome differs per platform:
+
+  - Windows / Linux: native decorations are off (decorations:false), so this bar
+    draws its own minimize / maximize / close controls on the right, Windows-style.
+  - macOS: the window keeps native decorations with titleBarStyle "Overlay" (see
+    tauri.macos.conf.json), so the real traffic-light buttons float at the top-left
+    over the content. Here the bar is ONLY a drag strip, padded on the left to clear
+    those buttons. Drawing fake controls would look wrong next to the real ones.
+
+The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
+moved by dragging it. Outside Tauri (browser dev) the controls no-op.
+-->
+
+<script setup lang="ts">
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { isTauri, isMacOS } from '@/shared/platform'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+// On macOS the OS draws the window controls (traffic lights); everywhere else we
+// render our own set.
+const mac = isMacOS()
+
+// Reflects the window's maximized state so the middle button can swap between the
+// "maximize" and "restore" glyphs.
+const isMaximized = ref(false)
+
+// Cleanup for the resize listener set up in onMounted.
+let unlisten: (() => void) | undefined
+
+// The Tauri window handle, or null in the browser (where there is no window API).
+const appWindow = isTauri() ? getCurrentWindow() : null
+
+function minimize() {
+  appWindow?.minimize()
+}
+
+function toggleMaximize() {
+  appWindow?.toggleMaximize()
+}
+
+function close() {
+  appWindow?.close()
+}
+
+onMounted(async () => {
+  // The custom controls (and their maximize/restore glyph) only exist off macOS.
+  if (!appWindow || mac) return
+
+  isMaximized.value = await appWindow.isMaximized()
+  // Keep the glyph in sync when the user maximizes/restores by other means
+  // (double-click, OS shortcuts, snap).
+  unlisten = await appWindow.onResized(async () => {
+    isMaximized.value = await appWindow.isMaximized()
+  })
+})
+
+onBeforeUnmount(() => {
+  unlisten?.()
+})
+</script>
+
+<template>
+  <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
+    <!-- <span class="titlebar__title" data-tauri-drag-region>yane</span> -->
+    <span class="titlebar__title" data-tauri-drag-region></span>
+
+    <!-- Native traffic lights handle the controls on macOS, so only render our own
+         buttons off macOS. -->
+    <div v-if="!mac" class="titlebar__controls">
+      <button type="button" class="titlebar__btn" :aria-label="t('app.titleBar.minimize')" @click="minimize">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" /></svg>
+      </button>
+
+      <button
+        type="button"
+        class="titlebar__btn"
+        :aria-label="isMaximized ? t('app.titleBar.restore') : t('app.titleBar.maximize')"
+        @click="toggleMaximize"
+      >
+        <!-- Restore: two offset squares. Maximize: a single square. -->
+        <svg v-if="isMaximized" viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M2.5 2.5V0.5h7v7h-2M0.5 2.5h7v7h-7z" />
+        </svg>
+        <svg v-else viewBox="0 0 10 10" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="9" height="9" rx="1" />
+
+        </svg>
+      </button>
+
+      <button type="button" class="titlebar__btn titlebar__btn--close" :aria-label="t('app.titleBar.close')" @click="close">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" /></svg>
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.titlebar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 36px;
+  /* Room on the left; the right edge is flush so the controls meet the corner. */
+  padding-left: 12px;
+  background: var(--titlebar-background);
+  user-select: none;
+}
+
+/* macOS: leave room on the left for the native traffic lights and center the title
+   the way macOS windows do. No controls sit on the right here. */
+.titlebar--macos {
+  padding-left: 78px;
+}
+
+.titlebar__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--titlebar-title-text-color);
+  font-size: var(--font-size-sm);
+}
+
+/* Centered, slightly recessed title matches the macOS window-title convention.
+   The right padding balances the 78px traffic-light gutter so the text sits
+   optically centered over the whole bar. */
+.titlebar--macos .titlebar__title {
+  text-align: center;
+  padding-right: 78px;
+}
+
+.titlebar__controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+/* Window control buttons: full-height hit targets, flush to the top-right corner
+   (classic Windows layout). They are NOT drag regions, so clicks register. */
+.titlebar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--titlebar-icon-color);
+  cursor: pointer;
+  transition-property: background-color, color;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.titlebar__btn:hover {
+  background: var(--titlebar-button-background-hover);
+  color: var(--titlebar-button-icon-color-hover);
+}
+
+.titlebar__btn--close:hover {
+  background: var(--titlebar-close-button-background-hover);  /* Windows close-button red */
+  color: var(--titlebar-close-button-icon-color-hover);
+}
+
+.titlebar__btn svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+</style>

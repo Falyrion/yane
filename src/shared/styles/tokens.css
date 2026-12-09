@@ -1,0 +1,45 @@
+/* --------------------------------------------------------------------------
+Design tokens
+
+Sizes shared by every theme: corner radii, the interface's type scale and the
+code font. Colors live in themes/ (base.css and one override file per theme).
+
+Use these instead of raw values in component styles, so the look can be tuned in
+one place. Shared components have radius tokens of their own (--menu-radius,
+--card-radius, etc.) in base.css. The note's own typography (paragraphs, headings)
+is set by the --note-* tokens there, not by this scale.
+-------------------------------------------------------------------------- */
+
+:root {
+    /* ----------------------------------------------------------------------
+    Corner radius
+    ---------------------------------------------------------------------- */
+
+    --radius-xs: 4px;       /* Small buttons inside a control, checkboxes */
+    --radius-sm: 6px;       /* Menu rows, inputs, small buttons */
+    --radius-md: 8px;       /* Toolbars, tooltips, list rows */
+    --radius-lg: 10px;      /* Menus, dialogs' buttons, cards' inner parts */
+    --radius-xl: 12px;      /* Pickers and search dialogs */
+    --radius-2xl: 15px;     /* Large panels, cards, the whiteboard toolbar */
+    --radius-full: 999px;   /* Pills and switches */
+
+    /* ----------------------------------------------------------------------
+    Font size (interface)
+    ---------------------------------------------------------------------- */
+
+    --font-size-2xs: 11px;  /* Tiny labels, e.g. on the graph or canvas */
+    --font-size-xs: 12px;   /* Hints, captions, badges */
+    --font-size-sm: 13px;   /* Secondary text, menu details */
+    --font-size-md: 14px;   /* Default interface text */
+    --font-size-lg: 16px;   /* Emphasised text, dialog headings */
+    --font-size-xl: 20px;   /* Small headings, glyphs in pickers */
+    --font-size-2xl: 24px;  /* Section headings */
+    --font-size-3xl: 32px;  /* Page headings, large glyphs */
+
+    /* ----------------------------------------------------------------------
+    Font family (code)
+    ---------------------------------------------------------------------- */
+
+    /* Code, inline code and LaTeX source. JetBrains Mono is bundled (main.ts). */
+    --font-family-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
