@@ -24,11 +24,22 @@
 //     at the top of that container, so a heading scrolled flush to the top edge
 //     would sit hidden behind it. We subtract the bar's current height plus a gap.
 //
-// We set scrollTop directly rather than scrollIntoView({ behavior: 'smooth' }),
-// because programmatic smooth scrolling is a no-op in the Tauri/Chromium webview.
+//   - SMOOTH scroll, animated by hand. Programmatic smooth scrolling
+//     (scrollIntoView / scrollTo with behavior: 'smooth') is a no-op in the
+//     Tauri/Chromium webview, so we step scrollTop ourselves on animation frames.
+//     The target is re-measured every frame from the live heading, so a layout
+//     shift mid-flight (an image loading) still lands on the heading. A new click
+//     takes over from the current position; the user's own wheel / touch / key /
+//     scrollbar input cancels the animation; reduced-motion jumps instantly.
 
 // Breathing room between the sticky TopBar and the heading it scrolls to.
 const SCROLL_GAP = 12
+
+// Animation length grows with the distance, within these bounds (ms).
+const MIN_DURATION = 220
+const MAX_DURATION = 650
+// Extra ms per pixel travelled, before clamping to the bounds above.
+const DURATION_PER_PX = 0.35
 
 type TocItem = { id?: string; dom?: HTMLElement | null } | null | undefined
 
@@ -68,8 +79,79 @@ export function scrollHeadingIntoView(item: TocItem): void {
 
   const container = scrollParentOf(el)
 
-  // Keep the heading clear of the sticky TopBar (measured live, its height varies).
-  const offset = headingTopInset(container)
+  // Where the container must scroll to for the heading to sit just below the
+  // sticky TopBar (measured live, its height varies), clamped to what can scroll.
+  const targetTop = () => {
+    const wanted =
+      container.scrollTop +
+      el.getBoundingClientRect().top -
+      container.getBoundingClientRect().top -
+      headingTopInset(container)
+    return Math.max(0, Math.min(wanted, container.scrollHeight - container.clientHeight))
+  }
 
-  container.scrollTop += el.getBoundingClientRect().top - container.getBoundingClientRect().top - offset
+  cancelScrollAnimation()
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    container.scrollTop = targetTop()
+    return
+  }
+
+  animateScroll(container, targetTop)
+}
+
+// ---------------------------------------------------------------------------
+// Animation
+// ---------------------------------------------------------------------------
+
+// Cancels the running animation, if any (set by animateScroll).
+let cancelRunning: (() => void) | null = null
+
+function cancelScrollAnimation(): void {
+  cancelRunning?.()
+  cancelRunning = null
+}
+
+// Ease-in-out cubic: gentle start and landing.
+function ease(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+// Input that means the user is scrolling themselves, so we stop fighting them.
+// pointerdown covers grabbing the scrollbar.
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+function animateScroll(container: HTMLElement, targetTop: () => number): void {
+  const start = container.scrollTop
+  const distance = Math.abs(targetTop() - start)
+  if (distance < 1) {
+    container.scrollTop = targetTop()
+    return
+  }
+
+  const duration = Math.min(MAX_DURATION, Math.max(MIN_DURATION, MIN_DURATION + distance * DURATION_PER_PX))
+  let startTime: number | null = null
+  let frame = 0
+
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    for (const type of USER_SCROLL_EVENTS) container.removeEventListener(type, onUserInput)
+    if (cancelRunning === stop) cancelRunning = null
+  }
+  function onUserInput() {
+    stop()
+  }
+
+  const step = (now: number) => {
+    if (startTime === null) startTime = now
+    const progress = Math.min(1, (now - startTime) / duration)
+    const target = targetTop()
+    container.scrollTop = start + (target - start) * ease(progress)
+    if (progress < 1) frame = requestAnimationFrame(step)
+    else stop()
+  }
+
+  for (const type of USER_SCROLL_EVENTS) container.addEventListener(type, onUserInput, { passive: true })
+  cancelRunning = stop
+  frame = requestAnimationFrame(step)
 }
