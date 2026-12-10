@@ -212,14 +212,7 @@
         "newPageText": "Schreibe Dokumente mit Überschriften, Tabellen, Code, Formeln und mehr.",
         "newCanvas": "Neue Leinwand",
         "newCanvasText": "Skizziere, füge Bilder ein und ordne Ideen auf einer endlosen Fläche an.",
-        "recentTitle": "Weitermachen",
-        "tips": {
-            "title": "Gut zu wissen",
-            "slash": "Tippe einen Schrägstrich in eine Seite, um einen beliebigen Block einzufügen.",
-            "search": "Finde jede Seite über ihren Titel.",
-            "graph": "Verweise von einer Seite auf eine andere, und sie erscheint im {graph}.",
-            "graphLink": "Graphen"
-        }
+        "recentTitle": "Weitermachen"
     },
     "graph": {
         "title": "Graphansicht",

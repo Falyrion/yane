@@ -104,6 +104,7 @@
         </button>
 
         <button type="button" class="home-card" @click="createPage('whiteboard')">
+
           <!-- A small board: two boxes joined by a line and a pen stroke -->
           <span class="home-card__preview home-card__preview--canvas" aria-hidden="true">
             <svg width="200" height="96" viewBox="0 0 200 96">
@@ -131,7 +132,6 @@
 
       <section v-if="recentPages.length" class="home__section">
         <h1 class="home__title">{{ t('home.recentTitle') }}</h1>
-        <!-- <h2 class="home__section-title">Jump back in</h2> -->
 
         <div class="home__cards home__cards--recent">
           <RouterLink
@@ -166,33 +166,6 @@
             </span>
           </RouterLink>
         </div>
-      </section>
-
-      <!-- ------------------------------------------------------------------
-      Tips
-      ------------------------------------------------------------------- -->
-
-      <section class="home__section">
-        <h2 class="home__section-title">{{ t('home.tips.title') }}</h2>
-
-        <ul class="tips">
-          <li class="tips__row">
-            <kbd class="tips__key">/</kbd>
-            <span>{{ t('home.tips.slash') }}</span>
-          </li>
-          <li class="tips__row">
-            <kbd class="tips__key">{{ searchKeys }}</kbd>
-            <span>{{ t('home.tips.search') }}</span>
-          </li>
-          <li class="tips__row">
-            <span class="tips__key tips__key--icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-80q-50 0-85-35t-35-85q0-5 .5-11t1.5-11l-83-47q-16 14-36 21.5t-43 7.5q-50 0-85-35t-35-85q0-50 35-85t85-35q24 0 45 9t38 25l119-60q-3-23 2.5-45t19.5-41l-34-52q-7 2-14.5 3t-15.5 1q-50 0-85-35t-35-85q0-50 35-85t85-35q50 0 85 35t35 85q0 20-6.5 38.5T456-688l35 52q8-2 15-3t15-1q17 0 32 4t29 12l66-54q-4-10-6-20.5t-2-21.5q0-50 35-85t85-35q50 0 85 35t35 85q0 50-35 85t-85 35q-17 0-32-4.5T699-617l-66 55q4 10 6 20.5t2 21.5q0 50-35 85t-85 35q-24 0-45.5-9T437-434l-118 59q2 9 1.5 18t-2.5 18l84 48q16-14 35.5-21.5T480-320q50 0 85 35t35 85q0 50-35 85t-85 35ZM200-320q17 0 28.5-11.5T240-360q0-17-11.5-28.5T200-400q-17 0-28.5 11.5T160-360q0 17 11.5 28.5T200-320Zm160-400q17 0 28.5-11.5T400-760q0-17-11.5-28.5T360-800q-17 0-28.5 11.5T320-760q0 17 11.5 28.5T360-720Zm120 560q17 0 28.5-11.5T520-200q0-17-11.5-28.5T480-240q-17 0-28.5 11.5T440-200q0 17 11.5 28.5T480-160Zm40-320q17 0 28.5-11.5T560-520q0-17-11.5-28.5T520-560q-17 0-28.5 11.5T480-520q0 17 11.5 28.5T520-480Zm240-200q17 0 28.5-11.5T800-720q0-17-11.5-28.5T760-760q-17 0-28.5 11.5T720-720q0 17 11.5 28.5T760-680Z"/></svg>
-            </span>
-            <i18n-t keypath="home.tips.graph" tag="span">
-              <template #graph><RouterLink to="/graph" class="tips__link">{{ t('home.tips.graphLink') }}</RouterLink></template>
-            </i18n-t>
-          </li>
-        </ul>
       </section>
 
     </div>
@@ -434,61 +407,5 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-size: var(--font-size-md);
-  }
-
-  /* ------------------------------------------------------------------------------------
-  Tips
-  ------------------------------------------------------------------------------------ */
-
-  .tips {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    font-size: var(--font-size-md);
-    color: var(--app-hint-text-color);
-  }
-
-  .tips__row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .tips__key {
-    min-width: 56px;
-    padding: 4px 8px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: var(--keyboard-key-background);
-
-    font-family: inherit;
-    font-size: var(--font-size-xs);
-    text-align: center;
-    color: var(--keyboard-key-text-color);
-  }
-
-  .tips__key--icon {
-    display: flex;
-    justify-content: center;
-    border: 0;
-    background: none;
-    color: var(--keyboard-key-icon-color);
-  }
-
-  .tips__key--icon svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .tips__link {
-    color: var(--home-tips-link-text-color);
-    text-decoration: var(--home-tips-link-text-decoration);
-  }
-
-  .tips__link:hover {
-    text-decoration: underline;
   }
 </style>

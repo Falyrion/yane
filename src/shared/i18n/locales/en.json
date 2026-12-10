@@ -212,14 +212,7 @@
     "newPageText": "Write documents with headings, tables, code, equations and more.",
     "newCanvas": "New canvas",
     "newCanvasText": "Sketch, drop in images and arrange ideas on an endless board.",
-    "recentTitle": "Jump back in",
-    "tips": {
-      "title": "Good to know",
-      "slash": "Type a slash in a page to add any block.",
-      "search": "Find any page by its title.",
-      "graph": "Reference one page from another and it shows up in the {graph}.",
-      "graphLink": "graph"
-    }
+    "recentTitle": "Jump back in"
   },
   "graph": {
     "title": "Graph View",
