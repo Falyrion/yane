@@ -4,7 +4,6 @@
   import { useRouter } from 'vue-router';
   import { PageIcon, useFilesStore, useRecentsStore, type PageNode, type PageType } from '@/features/pages';
   import { resolveBannerSrc } from '@/features/media';
-  import { isMacOS } from '@/shared/platform';
   import { useI18n } from 'vue-i18n';
 
   const { t } = useI18n();
@@ -13,12 +12,10 @@
   const { recents } = storeToRefs(useRecentsStore())
   const router = useRouter()
 
-  // The search shortcut as the user presses it on this platform.
-  const searchKeys = isMacOS() ? '⌘ K' : 'Ctrl K'
-
   // -----------------------------------------------------------------------
   // Recent pages ("Jump back in")
   // -----------------------------------------------------------------------
+
   // Like the sidebar's Recents (RecentPages.vue): resolve each remembered uuid to
   // its live tree node, skip pages that no longer exist, and keep the last 5.
   const RECENTS_SHOWN = 5
@@ -29,7 +26,6 @@
       .filter((node): node is PageNode => node !== null)
       .slice(0, RECENTS_SHOWN),
   )
-
 
   // Banner URLs by page uuid, for the recent pages that have one. Resolving a URL
   // is async, so a card shows its icon until its banner URL is ready.
@@ -54,6 +50,7 @@
   // -----------------------------------------------------------------------
   // New page / new canvas
   // -----------------------------------------------------------------------
+
   // Same as the sidebar's "New page" and "New canvas" buttons: add a page at
   // the tree root and open it in the editor.
   async function createPage(type: PageType) {
