@@ -569,9 +569,9 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-table-scrollbar-thumb-background` | `var(--note-table-border-color)` |  |
 | `--note-table-resize-handle-color` | `var(--note-table-selection-border-color)` | The line on a column border while resizing |
 | `--note-table-drop-indicator-color` | `#2783de` | Where a dragged row or column will land |
-| `--note-table-handle-background` | `var(--color-fill)` | The pill above a column / left of a row |
-| `--note-table-handle-icon-color` | `var(--color-text-muted)` |  |
-| `--note-table-handle-background-hover` | `var(--color-fill-hover)` |  |
+| `--note-table-handle-color` | `var(--color-text-muted)` | The small pill on a column's top / a row's left edge |
+| `--note-table-handle-border-color-hover` | `var(--color-divider)` | On hover it grows into a framed box with a grip |
+| `--note-table-handle-background-hover` | `var(--color-fill)` |  |
 | `--note-table-handle-icon-color-hover` | `var(--color-text-emphasis)` |  |
 | `--note-table-handle-background-pressed` | `#2783de` | While its menu is open or it is dragged |
 | `--note-table-handle-icon-color-pressed` | `var(--color-text-on-accent)` |  |

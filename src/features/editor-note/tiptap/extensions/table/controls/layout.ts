@@ -8,40 +8,47 @@ import type { Rect } from '@tiptap/pm/tables'
 import type { TableGeometry } from './useTableOverlay'
 import type { AnchorRect } from './types'
 
-/** Thickness of the row/column handles, and their gap to the table's edge, in px. */
-export const HANDLE = 12
-export const HANDLE_GAP = 3
-/** How far a handle stops short of its column's / row's ends, in px. */
-export const HANDLE_INSET = 2
+/** Thickness of the row/column handles, in px. */
+export const HANDLE = 14
+/**
+ * Gap between a handle and the table's edge, in px. Negative: the handle
+ * overlaps the edge, so the small resting pill drawn in it sits on the table's
+ * border line (see TableHandles.vue).
+ */
+export const HANDLE_GAP = -5
+/** Cap on a handle's length along its column / row; it's centred on that line, in px. */
+export const HANDLE_MAX = 30
 /** Thickness of the extend bars, and their gap to the table's edge, in px. */
 export const BAR = 12
 export const BAR_GAP = 4
 /** Size of the cell-menu button on the selection outline (when hovered), in px. */
 export const CELL_BUTTON = 18
 
-/** The column handle: a pill above the column, clipped to the scroll wrapper. */
+/**
+ * The column handle: centred on the column's top edge, at most HANDLE_MAX long,
+ * clipped to the scroll wrapper.
+ */
 export function columnHandleRect(table: TableGeometry, index: number): AnchorRect | null {
   const col = table.columns[index]
   if (!col) return null
-  const left = Math.max(col.left + HANDLE_INSET, table.clipLeft)
-  const right = Math.min(col.left + col.width - HANDLE_INSET, table.clipRight)
+  const length = Math.min(col.width, HANDLE_MAX)
+  const start = col.left + (col.width - length) / 2
+  const left = Math.max(start, table.clipLeft)
+  const right = Math.min(start + length, table.clipRight)
   if (right - left < 8) return null
   return { left, top: table.top - HANDLE - HANDLE_GAP, width: right - left, height: HANDLE }
 }
 
 /**
- * The row handle: a pill left of the row. Hidden once the table's left edge has
- * scrolled out of the wrapper (it would float detached in the margin).
+ * The row handle: centred on the row's left edge, at most HANDLE_MAX long.
+ * Hidden once the table's left edge has scrolled out of the wrapper (it would
+ * float detached in the margin).
  */
 export function rowHandleRect(table: TableGeometry, index: number): AnchorRect | null {
   const row = table.rows[index]
   if (!row || table.left < table.clipLeft - 1) return null
-  return {
-    left: table.left - HANDLE - HANDLE_GAP,
-    top: row.top + HANDLE_INSET,
-    width: HANDLE,
-    height: Math.max(8, row.height - HANDLE_INSET * 2),
-  }
+  const length = Math.min(row.height, HANDLE_MAX)
+  return { left: table.left - HANDLE - HANDLE_GAP, top: row.top + (row.height - length) / 2, width: HANDLE, height: length }
 }
 
 export function handleRect(table: TableGeometry, axis: 'row' | 'col', index: number): AnchorRect | null {

@@ -3,8 +3,10 @@
 // -----------------------------------------------------------------------
 // TableHandles
 //
-// The two handles of the hovered cell: a pill above its column and one left of
-// its row, each with a "⋯" grip. A handle is dual-purpose:
+// The two handles of the hovered cell: one on its column's top edge and one on
+// its row's left edge. At rest a handle is a small pill lying on the table's
+// border. On hover, while its menu is open or while it's dragged it grows
+// into a framed box with a six-dot grip. A handle is dual-purpose:
 //   - clicking opens the row/column menu (EditorTableControls selects
 //     the line and shows TableLineMenu)
 //   - dragging reorders the line. The handle follows the pointer, the
@@ -18,7 +20,7 @@ import { useI18n } from 'vue-i18n'
 import type { Editor } from '@tiptap/core'
 import { moveLine, type Axis } from '../tableCommands'
 import { nearestColumn, nearestRow, type TableGeometry } from './useTableOverlay'
-import { columnHandleRect, rowHandleRect } from './layout'
+import { columnHandleRect, rowHandleRect, HANDLE, HANDLE_GAP } from './layout'
 import TableIcon from './TableIcon.vue'
 import type { AnchorRect } from './types'
 
@@ -64,7 +66,8 @@ function px(rect: AnchorRect) {
 }
 
 // A handle's box; while it's being dragged it follows the pointer along its
-// axis, kept within the table.
+// axis, kept within the table. `--_frame-offset` is the distance from the box's
+// outer edge to the table's border line, where the resting pill is drawn.
 function handleStyle(axis: Axis, index: number) {
   const rect = axis === 'col' ? columnHandleRect(props.table, index) : rowHandleRect(props.table, index)
   if (!rect) return null
@@ -73,7 +76,7 @@ function handleStyle(axis: Axis, index: number) {
     if (axis === 'col') rect.left = Math.max(g.left, Math.min(drag.x - rect.width / 2, g.left + g.width - rect.width))
     else rect.top = Math.max(g.top, Math.min(drag.y - rect.height / 2, g.top + g.height - rect.height))
   }
-  return px(rect)
+  return { ...px(rect), '--_frame-offset': HANDLE + HANDLE_GAP + 'px' }
 }
 
 const colStyle = computed(() => (colIndex.value >= 0 ? handleStyle('col', colIndex.value) : null))
@@ -180,7 +183,7 @@ onBeforeUnmount(() => {
     @mousedown.prevent
     @click.prevent
   >
-    <TableIcon name="dots" class="table-handles__icon" />
+    <TableIcon name="dragGrip" class="table-handles__icon" />
   </button>
 
   <button
@@ -199,12 +202,17 @@ onBeforeUnmount(() => {
     @mousedown.prevent
     @click.prevent
   >
-    <TableIcon name="dots" class="table-handles__icon" />
+    <TableIcon name="dragGrip" class="table-handles__icon" />
   </button>
 </template>
 
 <style scoped>
-/* A pill above a column / left of a row, with a "⋯" grip in the middle. */
+/* A handle on a column's top edge / a row's left edge.
+
+   At rest the button's own frame and fill are invisible: only a 4px pill (the
+   ::before, lying on the table's border line) shows, while the full box stays
+   an easy hover target. On hover, while its menu is open or while it's
+   dragged, the pill gives way to the framed, filled box with the grip. */
 .table-handles__handle {
   position: fixed;
   pointer-events: auto;
@@ -212,43 +220,92 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--note-table-handle-background);
-  color: var(--note-table-handle-icon-color);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--note-table-handle-color);
   cursor: grab;
-  overflow: hidden;
-  transition-property: background-color, color;
+  /* Above the selection outline, the drag tint / drop line (21) and the
+     cell-menu button (22); below the menus (25). */
+  z-index: 23;
+  transition-property: background-color, border-color, color;
   transition-duration: var(--transition-duration);
   transition-timing-function: var(--transition-timing-function);
 }
 
-.table-handles__handle:hover {
+/* The resting pill. `--_frame-offset` (set inline) places it on the border line
+   within the box. Stays position: fixed (above), which already contains it. */
+.table-handles__handle::before {
+  content: '';
+  position: absolute;
+  background: currentColor;
+  border-radius: var(--radius-full);
+  transition-property: opacity;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.table-handles__handle--col::before {
+  left: 0;
+  right: 0;
+  height: 4px;
+  top: calc(var(--_frame-offset) - 2px);
+}
+
+.table-handles__handle--row::before {
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  left: calc(var(--_frame-offset) - 2px);
+}
+
+.table-handles__handle:hover,
+.table-handles__handle.is-active,
+.table-handles__handle.is-dragging {
+  border-color: var(--note-table-handle-border-color-hover);
   background: var(--note-table-handle-background-hover);
   color: var(--note-table-handle-icon-color-hover);
+}
+
+.table-handles__handle:hover::before,
+.table-handles__handle.is-active::before,
+.table-handles__handle.is-dragging::before {
+  opacity: 0;
 }
 
 /* Its menu is open, or it's being dragged. */
 .table-handles__handle.is-active,
 .table-handles__handle.is-dragging {
+  border-color: var(--note-table-handle-background-pressed);
   background: var(--note-table-handle-background-pressed);
   color: var(--note-table-handle-icon-color-pressed);
 }
 
 .table-handles__handle.is-dragging {
   cursor: grabbing;
-  z-index: 22;
 }
 
+/* The grip, hidden until the box shows. Upright on a row handle, turned so the
+   dots run along the bar on a column handle. */
 .table-handles__icon {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   flex: none;
   pointer-events: none;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
 }
 
-.table-handles__handle--row .table-handles__icon {
+.table-handles__handle--col .table-handles__icon {
   transform: rotate(90deg);
+}
+
+.table-handles__handle:hover .table-handles__icon,
+.table-handles__handle.is-active .table-handles__icon,
+.table-handles__handle.is-dragging .table-handles__icon {
+  opacity: 1;
 }
 
 /* The line being dragged, tinted in place. */

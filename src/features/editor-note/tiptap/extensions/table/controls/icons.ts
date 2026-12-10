@@ -1,6 +1,6 @@
 // Line icons for the table controls, drawn on a 24×24 grid and stroked (see
-// TableIcon.vue). Two of them, `dots` and `grip`, are zero-length strokes that a
-// heavier stroke turns into dots.
+// TableIcon.vue). Two of them, `dragGrip` and `grip`, are zero-length strokes
+// that a heavier stroke turns into dots.
 
 export const TABLE_ICONS = {
   arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
@@ -35,7 +35,7 @@ export const TABLE_ICONS = {
   chevronRight: 'M9 6l6 6-6 6',
   check: 'M5 12l5 5 9-10',
   plus: 'M12 5v14M5 12h14',
-  dots: 'M6 12h.01M12 12h.01M18 12h.01',
+  dragGrip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   grip: 'M9 9h.01M15 9h.01M9 15h.01M15 15h.01',
 } as const
 

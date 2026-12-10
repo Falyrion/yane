@@ -10,7 +10,7 @@ import { TABLE_ICONS, type TableIconName } from './icons'
 const props = defineProps<{ name: TableIconName }>()
 
 // The dot icons are zero-length strokes; a heavier stroke makes them round dots.
-const strokeWidth = computed(() => (props.name === 'dots' || props.name === 'grip' ? 3.5 : 2))
+const strokeWidth = computed(() => (props.name === 'dragGrip' || props.name === 'grip' ? 3.5 : 2))
 </script>
 
 <template>
