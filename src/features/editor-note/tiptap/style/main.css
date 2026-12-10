@@ -436,9 +436,12 @@ Math (equations)
   cursor: pointer;
 }
 
-/* Selected (editing): the shared block ring (see "Selected block" below); the
-   source field shows below the preview. */
+/* Selected (editing): framed in the source field's border, with the source field
+   below the preview. The transparent border above keeps the frame from moving
+   the page. Within a selection over several blocks the shared block ring is drawn
+   around the frame (see "Selected block" below). */
 .ProseMirror .math-block.is-selected {
+  border: var(--note-framed-block-border);
   cursor: default;
 }
 
