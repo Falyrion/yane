@@ -146,3 +146,29 @@ html.note-printing .ProseMirror-selectednode * {
 html.note-printing ::selection {
   background: transparent;
 }
+
+/* Table cells left selected, and a column's resize line. */
+html.note-printing .ProseMirror .selectedCell::after,
+html.note-printing .ProseMirror .column-resize-handle {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------------
+Tables fit the page
+------------------------------------------------------------------------ */
+
+/* On screen a table wider than the editor scrolls sideways, which on paper would
+   cut it off. In print it lays out automatically instead: its columns keep their
+   widths while they fit, and shrink together (wrapping their text) once they
+   don't. The scrollbar goes with the scrolling. */
+html.note-printing .ProseMirror .tableWrapper {
+  overflow: visible !important;
+  padding-bottom: 0 !important;
+}
+
+html.note-printing .ProseMirror table {
+  table-layout: auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+}

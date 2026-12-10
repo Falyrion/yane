@@ -5,7 +5,7 @@ import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
 import { TextStyle, Color, BackgroundColor } from '@tiptap/extension-text-style'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
-import { TableKit } from '@tiptap/extension-table'
+import { Table } from '@/features/editor-note/tiptap/extensions/table/Table'
 import Image from '@tiptap/extension-image'
 import { InlineMath, BlockMath } from '@tiptap/extension-mathematics'
 import BaseEmoji from '@tiptap/extension-emoji'
@@ -29,7 +29,7 @@ const extensions: AnyExtension[] = [
   BackgroundColor,
   TaskList,
   TaskItem.configure({ nested: true }),
-  TableKit,
+  Table,
   Image.configure({ inline: false }),
   InlineMath,
   BlockMath,
@@ -199,6 +199,27 @@ describe('noteToMarkdown', () => {
     expect(md).toContain('$$\nE=mc^2\n$$')
     expect(md).toContain('```ts\nconst a = 1\n```')
     expect(md).toMatch(/\n\n\| A +\| B +\|/)
+  })
+
+  it("writes a table column's alignment, and leaves out cell colors and vertical alignment", () => {
+    const cell = (type: string, value: string, attrs: Record<string, unknown> = {}): JSONContent => ({ type, attrs, content: [p(text(value))] })
+    const md = toMarkdown({
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [cell('tableHeader', 'Left'), cell('tableHeader', 'Mid', { align: 'center' }), cell('tableHeader', 'Right', { align: 'right' })] },
+        {
+          type: 'tableRow',
+          content: [
+            cell('tableCell', 'a', { backgroundColor: '#ff0000', verticalAlign: 'middle' }),
+            cell('tableCell', 'b', { align: 'center' }),
+            cell('tableCell', 'c', { align: 'right' }),
+          ],
+        },
+      ],
+    })
+    expect(md).toMatch(/\| -+ \| :-+: \| -+: \|/)
+    expect(md).toMatch(/\| a +\| b +\| c +\|/)
+    expect(md).not.toMatch(/ff0000|middle|<|style/)
   })
 
   it('sets blocks apart by exactly one blank line', () => {

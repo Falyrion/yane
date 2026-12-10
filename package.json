@@ -18,6 +18,7 @@
     "licenses": "node scripts/third-party-licenses.mjs"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
     "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@tauri-apps/api": "^2.11.1",

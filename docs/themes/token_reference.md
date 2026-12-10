@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 457 of them, with the value the Dark theme gives them
+Every token a theme can set: 459 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -564,20 +564,22 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-table-border-color` | `#383838` |  |
 | `--note-table-header-background` | `color-mix(in srgb, var(--color-tint) 4%, transparent)` |  |
 | `--note-table-header-font-weight` | `var(--note-paragraph-bold-font-weight)` |  |
-| `--note-table-cell-selection-color` | `var(--note-block-ring-color-selected)` | Drawn faintly over selected cells |
+| `--note-table-cell-selection-color` | `var(--note-table-selection-border-color)` | Drawn faintly over selected cells |
+| `--note-table-cell-background-strength` | `24%` | How strongly a cell's background color shows (mixed with transparent) |
 | `--note-table-scrollbar-thumb-background` | `var(--note-table-border-color)` |  |
-| `--note-table-resize-handle-color` | `var(--color-focus)` |  |
-| `--note-table-drop-indicator-color` | `#2783de` |  |
-| `--note-table-handle-border-color-hover` | `var(--color-divider)` | The grip on a row or column |
-| `--note-table-handle-background-hover` | `var(--color-fill)` |  |
+| `--note-table-resize-handle-color` | `var(--note-table-selection-border-color)` | The line on a column border while resizing |
+| `--note-table-drop-indicator-color` | `#2783de` | Where a dragged row or column will land |
+| `--note-table-handle-background` | `var(--color-fill)` | The pill above a column / left of a row |
+| `--note-table-handle-icon-color` | `var(--color-text-muted)` |  |
+| `--note-table-handle-background-hover` | `var(--color-fill-hover)` |  |
 | `--note-table-handle-icon-color-hover` | `var(--color-text-emphasis)` |  |
-| `--note-table-handle-background-pressed` | `#2783de` | While it is dragged |
-| `--note-table-handle-border-color-pressed` | `#2783de` |  |
+| `--note-table-handle-background-pressed` | `#2783de` | While its menu is open or it is dragged |
 | `--note-table-handle-icon-color-pressed` | `var(--color-text-on-accent)` |  |
-| `--note-table-add-button-border-color` | `var(--color-divider)` |  |
+| `--note-table-selection-border-color` | `var(--note-table-handle-background-pressed)` | The frame around the selected cells |
+| `--note-table-cell-button-icon-color` | `var(--color-text-on-accent)` | The cell-menu button on that frame |
+| `--note-table-add-button-background` | `var(--color-fill)` | The "+" bars on the right and bottom edge |
 | `--note-table-add-button-text-color` | `var(--color-text-muted)` |  |
-| `--note-table-add-button-background-hover` | `var(--color-background-control)` |  |
-| `--note-table-add-button-border-color-hover` | `var(--color-fill-hover)` |  |
+| `--note-table-add-button-background-hover` | `var(--color-fill-hover)` |  |
 | `--note-table-add-button-text-color-hover` | `var(--color-text-bright)` |  |
 
 ### Image, math, PDF, page reference

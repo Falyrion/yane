@@ -653,15 +653,15 @@ Tables
 /* TableKit wraps every table in a .tableWrapper. Scrolling it horizontally lets
    a wide table (many/wide columns) exceed the editor width instead of squishing
    the columns ever thinner. The overlay controls
-   re-measure on scroll (EditorTableControls listens with capture), so the
+   re-measure on scroll (table/controls/useTableOverlay listens with capture), so the
    handles keep tracking their columns as you scroll. */
 .ProseMirror .tableWrapper {
   overflow-x: auto;
 }
 
 /* A small gap between the table and its horizontal scrollbar, but only when the
-   scrollbar is actually there. The `is-scrollable` class is toggled from
-   EditorTableControls whenever the wrapper overflows; padding (not margin) puts
+   scrollbar is actually there. The `is-scrollable` class is toggled by
+   table/controls/useTableOverlay whenever the wrapper overflows; padding (not margin) puts
    the gap above the scrollbar, while the block spacing stays below it. */
 .ProseMirror .tableWrapper.is-scrollable {
   padding-bottom: 6px;
@@ -695,11 +695,13 @@ Tables
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  /* Fill the editor when the table is narrow, but grow past it (triggering the
-     wrapper's scrollbar) once the columns' own widths sum beyond it. `width`
-     alone caps at 100%; `min-width: max-content` is what lets it expand. */
-  width: 100%;
-  min-width: max-content;
+  /* As wide as its columns, not the editor. Once every column has a width from
+     resizing, TableKit's node view sets the table's width inline to their sum
+     and the fixed layout uses exactly those widths. Until then `width: auto`
+     makes the layout automatic: each column starts at the minimum width below
+     and grows with its text up to the editor's width, then the text wraps.
+     Columns resized past the editor's width make the wrapper scroll. */
+  width: auto;
   /* The wrapper carries the block spacing (see "Block spacing"). */
   margin: 0;
   overflow: hidden;
@@ -714,17 +716,18 @@ Tables
 .ProseMirror th {
   border-right: 1px solid var(--note-table-border-color);
   border-bottom: 1px solid var(--note-table-border-color);
-  padding: 6px 10px;
+  padding: 8px;
   vertical-align: top;
   /* Cells are the resize targets, so an absolutely-positioned handle can anchor
      to them. */
   position: relative;
-  min-width: 1em;
-  /* Default column width, the per-column floor that drives the table's
-     max-content width above. In fixed layout the column's `width` (not
-     `min-width`) is what counts, and an explicit colwidth from resizing
-     overrides it. Columns still stretch wider than this to fill a narrow table. */
-  width: 120px;
+}
+
+/* A column nobody has resized yet starts this wide. A resized one has a
+   `colwidth` and takes its width from the <colgroup> instead (which can be
+   narrower), as does one being resized right now. */
+.ProseMirror :is(td, th):not([colwidth]):not(.column-resize-dragging) {
+  min-width: 120px;
 }
 
 /* The table's outer edge: top on the first row, left on the first column, and
@@ -765,7 +768,15 @@ Tables
   font-weight: var(--note-table-header-font-weight);
 }
 
-/* The cell(s) covered by the current selection. */
+/* A cell's background color (the `backgroundColor` attribute, see table/Table.ts).
+   The swatch arrives as --note-table-cell-background and is toned down so text
+   on it stays readable. It wins over the header background. */
+.ProseMirror :is(td, th)[data-background-color] {
+  background: color-mix(in srgb, var(--note-table-cell-background) var(--note-table-cell-background-strength), transparent);
+}
+
+/* The cell(s) covered by the current selection, tinted faintly. The frame
+   around the whole block is drawn by the table controls (TableSelectionOverlay). */
 .ProseMirror .selectedCell::after {
   content: '';
   position: absolute;
@@ -775,15 +786,17 @@ Tables
   pointer-events: none;
 }
 
-/* The drag handle shown between columns while resizing is enabled. */
+/* The line shown on a column's right border when the pointer is near enough to
+   resize it: 2px, centred on the 1px border, down the full height. */
 .ProseMirror .column-resize-handle {
   position: absolute;
-  top: 0;
-  right: -2px;
-  bottom: -2px;
-  width: 4px;
+  top: -1px;
+  right: -1.5px;
+  bottom: -1px;
+  width: 2px;
   background: var(--note-table-resize-handle-color);
   pointer-events: none;
+  z-index: 1;
 }
 
 .ProseMirror.resize-cursor {
