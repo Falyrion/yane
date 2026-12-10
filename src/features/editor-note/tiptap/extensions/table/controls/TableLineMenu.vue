@@ -227,7 +227,6 @@ const groups = computed(() => [moveItems.value, insertItems.value, sortItems.val
         <TableIcon name="delete" class="table-menu__icon" />
         <span class="table-menu__label">{{ t(isCol ? 'editorNote.table.deleteColumn' : 'editorNote.table.deleteRow') }}</span>
       </button>
-
     </template>
   </TableMenuPanel>
 </template>

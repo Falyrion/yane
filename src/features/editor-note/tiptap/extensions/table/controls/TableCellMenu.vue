@@ -59,6 +59,7 @@ function run(command: Command) {
 
 <template>
   <TableMenuPanel :anchor-rect="anchorRect" placement="bottom-start" :aria-label="t('editorNote.table.cellActions')">
+    
     <template v-if="canMerge || canSplit">
       <button v-if="canMerge" type="button" class="table-menu__item" role="menuitem" @click="run(mergeCells)">
         <TableIcon name="merge" class="table-menu__icon" />
@@ -72,9 +73,11 @@ function run(command: Command) {
     </template>
 
     <TableFormatItems :editor="editor" :table-pos="tablePos" :rect="rect" :version="version" @done="emit('close')" />
+
     <button type="button" class="table-menu__item" role="menuitem" @click="run(clearCells(tablePos, rect))">
       <TableIcon name="clear" class="table-menu__icon" />
       <span class="table-menu__label">{{ t('editorNote.table.clearCells') }}</span>
     </button>
+
   </TableMenuPanel>
 </template>

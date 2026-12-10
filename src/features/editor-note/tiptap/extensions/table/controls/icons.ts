@@ -1,42 +1,55 @@
-// Line icons for the table controls, drawn on a 24×24 grid and stroked (see
-// TableIcon.vue). Two of them, `dragGrip` and `grip`, are zero-length strokes
-// that a heavier stroke turns into dots.
+// Icons for the table controls (drawn by TableIcon.vue), in two kinds:
+//
+// - Line icons, a plain path string: drawn on a 24×24 grid as a 2px round
+//   stroke with no fill. Two of them, `dragGrip` and `grip`, are zero-length
+//   strokes that a heavier stroke turns into dots.
+// - Filled icons, `{ fill: path }`: the outline of a solid shape, painted
+//   with no stroke, like the Material Symbols icons used elsewhere in the
+//   app. Paste the SVG's path `d` as `fill`. If its viewBox isn't
+//   "0 0 24 24" (Material's own download is "0 -960 960 960"), add it as
+//   `viewBox`.
+
+/** A filled icon: a solid shape, painted rather than stroked. */
+export interface FilledTableIcon {
+  fill: string
+  /** Defaults to the 24×24 grid, "0 0 24 24". */
+  viewBox?: string
+}
 
 export const TABLE_ICONS = {
-  arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
-  arrowRight: 'M5 12h14M12 5l7 7-7 7',
-  arrowUp: 'M12 19V5M5 12l7-7 7 7',
-  arrowDown: 'M12 5v14M19 12l-7 7-7-7',
-  insertColumnLeft: 'M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5zM6 9v6M3 12h6',
-  insertColumnRight: 'M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5zM18 9v6M15 12h6',
-  insertRowAbove: 'M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5zM12 3v6M9 6h6',
-  insertRowBelow: 'M3 10V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5zM12 15v6M9 18h6',
-  sortAsc: 'M3 6h4M3 12h7M3 18h10M18 5v14M15 16l3 3 3-3',
-  sortDesc: 'M3 6h10M3 12h7M3 18h4M18 5v14M15 16l3 3 3-3',
-  textColor: 'M4 21h16M6.5 16 12 4l5.5 12M8.6 11.5h6.8',
-  cellColor: 'M4.5 11 11 4.5l7 7-6.5 6.5a1.4 1.4 0 0 1-2 0l-5-5a1.4 1.4 0 0 1 0-2zM4.5 11.5h13.5M7 2.5l3.5 3.5M20 15.5s1.8 2.1 1.8 3.4a1.8 1.8 0 0 1-3.6 0c0-1.3 1.8-3.4 1.8-3.4z',
-  alignment: 'M3 6h18M3 12h12M3 18h15',
-  alignLeft: 'M3 6h18M3 12h12M3 18h15',
-  alignCenter: 'M3 6h18M6 12h12M4.5 18h15',
-  alignRight: 'M3 6h18M9 12h12M6 18h15',
-  alignTop: 'M4 4h16M10 8h4v12h-4z',
-  alignMiddle: 'M4 12h6M14 12h6M10 6h4v12h-4z',
-  alignBottom: 'M4 20h16M10 4h4v12h-4z',
-  clear: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 9l6 6M15 9l-6 6',
-  duplicate:
-    'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
-  delete: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
+  arrowLeft: { fill: 'M10,18L4,12l6-6l1.4,1.45L7.85,11H20v2H7.85l3.55,3.55L10,18Z' },
+  arrowRight: { fill: 'M14,18l-1.4-1.45L16.15,13H4V11H16.15L12.6,7.45L14,6l6,6l-6,6Z' },
+  arrowUp: { fill: 'M11,18V8.8L7.4,12.4L6,11l6-6l6,6l-1.4,1.4L13,8.8V18H11Z' },
+  arrowDown: { fill: 'M12,18L6,12l1.4-1.4L11,14.2V5h2v9.2l3.6-3.6L18,12l-6,6Z' },
+  insertColumnLeft: { fill: 'M20,19V5H14V19h6ZM4,21V17q0.25,0 0.49,0Q4.73,17 5,17t0.51,0T6,17v2h6V5H6V7Q5.75,7 5.51,7T5,7Q4.73,7 4.49,7T4,7V3H22V21H4Zm8-9Zm2,0H12h2Zm0,0ZM4,15V13H2V11H4V9H6v2H8v2H6v2H4Z' },
+  insertColumnRight: { fill: 'M4,5V19h6V5H4ZM2,21V3H20V7q-0.25,0-0.49,0T19,7q-0.27,0-0.51,0T18,7V5H12V19h6V17q0.25,0 0.49,0T19,17q0.28,0 0.51,0T20,17v4H2Zm10-9Zm-2,0h2H10Zm0,0Zm8,3V13H16V11h2V9h2v2h2v2H20v2H18Z' },
+  insertRowAbove: { fill: 'M5,20H19V14H5v6Zm16,2H3V4H7Q7,4.25 7,4.49T7,5Q7,5.27 7,5.51T7,6H5v6H19V6H17q0-0.25 0-0.49T17,5q0-0.28 0-0.51T17,4h4V22ZM12,12Zm0,2V12v2Zm0,0ZM11,8V6H9V4h2V2h2V4h2V6H13V8H11Z' },
+  insertRowBelow: { fill: 'M5,10H19V4H5v6ZM3,20V2H21V20H17q0-0.25 0-0.49T17,19t0-0.51T17,18h2V12H5v6H7q0,0.25 0,0.49T7,19t0,0.51T7,20H3Zm9-8Zm0-2v2V10Zm0,0ZM11,22V20H9V18h2V16h2v2h2v2H13v2H11Z' },
+  sortAsc: { fill: 'M2,17L5.75,7H7.9l3.75,10H9.6L8.75,14.6H4.9L4.1,17H2Zm3.5-4.1H8.1L6.9,9.15H6.75L5.5,12.9ZM13.7,17V15.1l5.05-6.3H13.9V7h7.05V8.9l-5,6.3H21V17H13.7ZM9,5l3-3l3,3H9Zm3,17L9,19h6l-3,3Z' },
+  sortDesc: { fill: 'M2,17L5.75,7H7.9l3.75,10H9.6L8.75,14.6H4.9L4.1,17H2Zm3.5-4.1H8.1L6.9,9.15H6.75L5.5,12.9ZM13.7,17V15.1l5.05-6.3H13.9V7h7.05V8.9l-5,6.3H21V17H13.7ZM9,5l3-3l3,3H9Zm3,17L9,19h6l-3,3Z' },
+  textColor: { fill: 'M2,24V20H22v4H2Zm3.5-7L10.75,3h2.5L18.5,17H16.1l-1.25-3.6H9.2L7.9,17H5.5Zm4.4-5.6h4.2L12.05,5.6h-0.1L9.9,11.4Z' },
+  cellColor: { fill: 'M8.65,20.5L2.5,14.35Q2.25,14.1 2.13,13.8T2,13.18t0.13-0.63T2.5,12L8.25,6.27L5.6,3.63L7.15,2l10,10q0.25,0.25 0.36,0.55q0.11,0.3 0.11,0.63T17.51,13.8t-0.36,0.55L11,20.5q-0.25,0.25-0.55,0.38T9.83,21T9.2,20.88T8.65,20.5ZM9.83,7.85L4.48,13.2h10.7L9.83,7.85ZM19.8,21q-0.9,0-1.52-0.64T17.65,18.8q0-0.68 0.34-1.28q0.34-0.6 0.76-1.17L19.8,15l1.1,1.35q0.4,0.57 0.75,1.17Q22,18.13 22,18.8q0,0.93-0.65,1.56T19.8,21Z' },
+  alignment: { fill: 'M3,21V19H21v2H3Zm0-4V15H15v2H3Zm0-4V11H21v2H3ZM3,9V7H15V9H3ZM3,5V3H21V5H3Z' },
+  alignLeft: { fill: 'M3,21V19H21v2H3Zm0-4V15H15v2H3Zm0-4V11H21v2H3ZM3,9V7H15V9H3ZM3,5V3H21V5H3Z' },
+  alignCenter: { fill: 'M3,21V19H21v2H3Zm0-4V15H15v2H3Zm0-4V11H21v2H3ZM3,9V7H15V9H3ZM3,5V3H21V5H3Z' },
+  alignRight: { fill: 'M3,5V3H21V5H3ZM9,9V7H21V9H9ZM3,13V11H21v2H3Zm6,4V15H21v2H9ZM3,21V19H21v2H3Z' },
+  alignTop: { fill: 'M4,5V3H20V5H4Zm7,16V10.8L8.4,13.4L7,12l5-5l5,5l-1.4,1.4L13,10.8V21H11Z'},
+  alignMiddle: { fill: 'M11,22V17.8L9.4,19.4L8,18l4-4l4,4l-1.4,1.4L13,17.8V22H11ZM4,13V11H20v2H4Zm8-3L8,6L9.4,4.6L11,6.2V2h2V6.2l1.6-1.6L16,6l-4,4Z' },
+  alignBottom: { fill: 'M4,21V19H20v2H4Zm8-4L7,12l1.4-1.4L11,13.2V3h2V13.2l2.6-2.6L17,12l-5,5Z' },
+  clear: { fill: 'M8.4,17L12,13.4L15.6,17L17,15.6L13.4,12L17,8.4L15.6,7L12,10.6L8.4,7L7,8.4L10.6,12L7,15.6L8.4,17ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-2q3.35,0 5.68-2.32T20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20Zm0-8Z' },
+  duplicate: { fill: 'M9,18q-0.82,0-1.41-0.59T7,16V4Q7,3.17 7.59,2.59T9,2h9q0.82,0 1.41,0.59T20,4V16q0,0.82-0.59,1.41T18,18H9Zm0-2h9V4H9V16ZM5,22q-0.83,0-1.41-0.59T3,20V6H5V20H16v2H5Zm4-6V4V16Z' },
+  delete: { fill: 'M7,21q-0.82,0-1.41-0.59T5,19V6H4V4H9V3h6V4h5V6H19V19q0,0.82-0.59,1.41T17,21H7ZM17,6H7V19H17V6ZM9,17h2V8H9v9Zm4,0h2V8H13v9ZM7,6V19V6Z' },
   headerRow: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18',
   headerColumn: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18',
-  merge:
-    'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 12h3M8.5 10.5 10 12l-1.5 1.5M17 12h-3M15.5 10.5 14 12l1.5 1.5',
+  merge: { fill: 'M3,21V15H5v4H9v2H3Zm12,0V19h4V15h2v6H15ZM7.18,15.83l-1.43-1.4L7.18,13H2V11H7.18L5.75,9.57l1.43-1.4L11,12L7.18,15.83Zm9.65,0L13,12l3.82-3.83l1.43,1.4L16.83,11H22v2H16.83l1.43,1.42l-1.43,1.4ZM3,9V3H9V5H5V9H3ZM19,9V5H15V3h6V9H19Z' },
   split:
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 3v18M9 12H6M7.5 10.5 6 12l1.5 1.5M15 12h3M16.5 10.5 18 12l-1.5 1.5',
   chevronRight: 'M9 6l6 6-6 6',
-  check: 'M5 12l5 5 9-10',
+  check: { fill: 'M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z' },
   plus: 'M12 5v14M5 12h14',
   dragGrip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
   grip: 'M9 9h.01M15 9h.01M9 15h.01M15 15h.01',
-} as const
+} as const satisfies Record<string, string | FilledTableIcon>
 
 export type TableIconName = keyof typeof TABLE_ICONS
+
