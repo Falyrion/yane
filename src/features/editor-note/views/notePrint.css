@@ -115,7 +115,11 @@ html.note-printing :is(
   .timeline__tools,
   .timeline__empty button,
   .timeline__item-menu,
-  .pdf-block__edit
+  .pdf-block__edit,
+  .html-block__toolbar,
+  .html-block__handle,
+  .html-block__select,
+  .html-block__hint
 ) {
   display: none !important;
 }

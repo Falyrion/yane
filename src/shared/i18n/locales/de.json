@@ -514,6 +514,18 @@
             "rename": "Umbenennen",
             "renameLabel": "PDF umbenennen"
         },
+        "html": {
+            "label": "HTML-Einbettung",
+            "title": "HTML einbetten",
+            "warning": "Achtung: Eingebettete HTML-Dateien können Code ausführen. Dieser läuft bei jedem Öffnen dieser Seite. Bette nur Code ein, den du selbst geschrieben hast oder dem du vertraust!",
+            "selectFile": "HTML-Datei auswählen",
+            "missing": "Die HTML-Datei fehlt. Sie wurde vielleicht verschoben oder gelöscht.",
+            "notHtml": "Wähle eine HTML-Datei (.html oder .htm).",
+            "saveFailed": "Die HTML-Datei konnte nicht in die Seite kopiert werden.",
+            "reload": "Neu laden",
+            "resize": "Ziehen, um die Größe zu ändern",
+            "exportPlaceholder": "Eingebettetes HTML (kann nicht exportiert werden)"
+        },
         "slashCommand": {
             "noResults": "Keine Ergebnisse",
             "items": {
@@ -544,7 +556,8 @@
                 "image": "Bild",
                 "video": "Video",
                 "audio": "Audio",
-                "pdf": "PDF"
+                "pdf": "PDF",
+                "html": "HTML einbetten"
             },
             "sections": {
                 "pages": "Seiten",

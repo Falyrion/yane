@@ -10,10 +10,11 @@ import { PageError, PageIcon, TopBar, revealPageInExplorer, savePageExport, sync
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
-import { BANNER_ACCEPT, cleanUpBannerFiles, isBannerFile, pruneImages, prunePdfs, removeBanner, saveBanner } from '@/features/media'
+import { BANNER_ACCEPT, cleanUpBannerFiles, isBannerFile, pruneHtml, pruneImages, prunePdfs, removeBanner, saveBanner } from '@/features/media'
 import { isTauri } from '@/shared/platform'
 import { collectImageRefs } from '@/features/editor-note/tiptap/extensions/image/imageRefs'
 import { collectPdfRefs } from '@/features/editor-note/tiptap/extensions/pdf-block/pdfRefs'
+import { collectHtmlRefs } from '@/features/editor-note/tiptap/extensions/html-block/htmlRefs'
 import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-reference/pageLinks'
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
@@ -56,7 +57,7 @@ watch(() => props.uuid, () => {
 // useContentFile loads the page when the uuid changes and debounce-saves edits to
 // its content.json. Switching notes / leaving the view flushes pending saves. The
 // content is the TipTap document as a JSON string.
-// Garbage-collect a page's on-disk assets (images, PDFs and whiteboard-block boards) by
+// Garbage-collect a page's on-disk assets (images, PDFs, HTML files and whiteboard-block boards) by
 // deleting any file the page no longer references. Runs on page load and on leave
 // (see useContentFile), never on the live edit, so undo can still restore a
 // just-deleted asset until you leave or reopen the page (its undo history is
@@ -65,6 +66,7 @@ watch(() => props.uuid, () => {
 function pruneAssets(uuid: string, doc: JSONContent) {
   void pruneImages(uuid, () => collectImageRefs(doc))
   void prunePdfs(uuid, () => collectPdfRefs(doc))
+  void pruneHtml(uuid, () => collectHtmlRefs(doc))
   void pruneUnreferencedBoards(uuid, doc)
 }
 

@@ -51,6 +51,8 @@ function shouldShow({ editor, state, from, to }) {
   if (editor.isActive('pageReference')) return false
   // And a PDF block, whose name is a text field of its own.
   if (editor.isActive('pdfBlock')) return false
+  // And an HTML embed block, which has no text to format either.
+  if (editor.isActive('htmlBlock')) return false
 
   // Selecting whole rows/columns/cells (via the table handles) gets the table's
   // own menu, not the text-formatting one.

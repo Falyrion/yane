@@ -40,6 +40,7 @@ const extensions: AnyExtension[] = [
   Node.create({ name: 'whiteboardBlock', group: 'block', atom: true }),
   Node.create({ name: 'timelineBlock', group: 'block', atom: true }),
   Node.create({ name: 'pdfBlock', group: 'block', atom: true }),
+  Node.create({ name: 'htmlBlock', group: 'block', atom: true }),
   Node.create({ name: 'callout', group: 'block', content: 'block+' }),
 ]
 
@@ -130,6 +131,23 @@ describe('noteToMarkdown', () => {
       { type: 'pdfBlock', attrs: { src: 'def.pdf', name: '' } },
     )
     expect(md).toBe('# My note\n\n[Annual report](./pdf/abc.pdf)\n\n[Untitled PDF](./pdf/def.pdf)\n')
+  })
+
+  it('writes an HTML embed as a placeholder line', () => {
+    const md = toMarkdown(
+      p(text('Before')),
+      { type: 'htmlBlock', attrs: { src: 'abc.html', height: 300 } },
+      p(text('After')),
+    )
+    expect(md).toBe('# My note\n\nBefore\n\nEmbedded HTML (cannot be exported)\n\nAfter\n')
+  })
+
+  it('writes the placeholder for an HTML embed without a file and inside a callout too', () => {
+    const md = toMarkdown(
+      { type: 'htmlBlock', attrs: { src: null, height: 400 } },
+      { type: 'callout', attrs: { emoji: 'smile' }, content: [{ type: 'htmlBlock', attrs: { src: 'a.html', height: 400 } }] },
+    )
+    expect(md.match(/Embedded HTML \(cannot be exported\)/g)).toHaveLength(2)
   })
 
   it('leaves out whiteboards', () => {

@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 459 of them, with the value the Dark theme gives them
+Every token a theme can set: 465 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -509,8 +509,8 @@ The page header with breadcrumb, icon and "more" button.
 
 | Token | Default | Used for |
 |---|---|---|
-| `--note-block-radius` | `8px` | PDF, image, callout, code, table, sketch and timeline blocks |
-| `--note-framed-block-border` | `1px solid #3a3a3c` | PDF, sketch, timeline, and an equation while it is edited |
+| `--note-block-radius` | `8px` | PDF, HTML embed, image, callout, code, table, sketch and timeline blocks |
+| `--note-framed-block-border` | `1px solid #3a3a3c` | PDF, sketch, timeline, an HTML embed without a file, and an equation while it is edited |
 | `--note-block-margin-bottom` | `1.2rem` | Below a non-text block: the paragraph gap |
 | `--note-stacked-block-margin-bottom` | `0.25rem` | Between row blocks stacked on one another |
 | `--note-block-ring-color-selected` | `var(--color-focus)` |  |
@@ -582,7 +582,7 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-table-add-button-background-hover` | `var(--color-fill-hover)` |  |
 | `--note-table-add-button-text-color-hover` | `var(--color-text-bright)` |  |
 
-### Image, math, PDF, page reference
+### Image, math, PDF, HTML embed, page reference
 
 | Token | Default | Used for |
 |---|---|---|
@@ -601,6 +601,12 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-math-error-text-color` | `#ff6b6b` |  |
 | `--note-pdf-block-text-color` | `var(--note-text-color)` |  |
 | `--note-pdf-block-name-placeholder-text-color` | `var(--color-icon)` |  |
+| `--note-html-block-title-text-color` | `var(--note-text-color)` | "Embed HTML", or that the file is missing |
+| `--note-html-block-hint-text-color` | `var(--note-muted-text-color)` | The warning and hint under it |
+| `--note-html-block-toolbar-border` | `var(--note-image-toolbar-border)` |  |
+| `--note-html-block-toolbar-button-text-color` | `var(--note-image-toolbar-button-text-color)` |  |
+| `--note-html-block-resize-handle-background` | `var(--note-image-resize-handle-background)` |  |
+| `--note-html-block-resize-handle-border-color` | `var(--note-image-resize-handle-border-color)` |  |
 | `--note-page-reference-text-color` | `var(--note-text-color)` |  |
 | `--note-page-reference-deleted-text-color` | `var(--color-icon)` |  |
 

@@ -431,8 +431,8 @@ theme is active.
     --note-task-list-checked-item-text-color: var(--note-muted-text-color);
 
     /* Blocks in general */
-    --note-block-radius: 8px;                         /* PDF, image, callout, code, table, sketch and timeline blocks */
-    --note-framed-block-border: 1px solid #3a3a3c;    /* PDF, sketch, timeline, and an equation while it is edited */
+    --note-block-radius: 8px;                         /* PDF, HTML embed, image, callout, code, table, sketch and timeline blocks */
+    --note-framed-block-border: 1px solid #3a3a3c;    /* PDF, sketch, timeline, an HTML embed without a file, and an equation while it is edited */
     --note-block-margin-bottom: 1.2rem;               /* Below a non-text block: the paragraph gap */
     --note-stacked-block-margin-bottom: 0.25rem;      /* Between row blocks stacked on one another */
     --note-block-ring-color-selected: var(--color-focus);
@@ -496,7 +496,7 @@ theme is active.
     --note-table-add-button-background-hover: var(--color-fill-hover);
     --note-table-add-button-text-color-hover: var(--color-text-bright);
 
-    /* Image, math, PDF, page reference */
+    /* Image, math, PDF, HTML embed, page reference */
     --note-image-toolbar-border: 1px solid var(--color-border);
     --note-image-toolbar-button-text-color: var(--color-text-secondary);
     --note-image-toolbar-separator-color: var(--color-border-strong);
@@ -512,6 +512,12 @@ theme is active.
     --note-math-error-text-color: #ff6b6b;
     --note-pdf-block-text-color: var(--note-text-color);
     --note-pdf-block-name-placeholder-text-color: var(--color-icon);
+    --note-html-block-title-text-color: var(--note-text-color);                 /* "Embed HTML", or that the file is missing */
+    --note-html-block-hint-text-color: var(--note-muted-text-color);            /* The warning and hint under it */
+    --note-html-block-toolbar-border: var(--note-image-toolbar-border);
+    --note-html-block-toolbar-button-text-color: var(--note-image-toolbar-button-text-color);
+    --note-html-block-resize-handle-background: var(--note-image-resize-handle-background);
+    --note-html-block-resize-handle-border-color: var(--note-image-resize-handle-border-color);
     --note-page-reference-text-color: var(--note-text-color);
     --note-page-reference-deleted-text-color: var(--color-icon);
 

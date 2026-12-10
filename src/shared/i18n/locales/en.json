@@ -514,6 +514,18 @@
       "rename": "Rename",
       "renameLabel": "Rename PDF"
     },
+    "html": {
+      "label": "HTML embed",
+      "title": "Embed HTML",
+      "warning": "Embeded HTML-files can execute code. This runs whenever this page opens. Only embed files you wrote yourself or trust.",
+      "selectFile": "Select HTML file",
+      "missing": "The HTML file is missing. It may have been moved or deleted.",
+      "notHtml": "Choose an HTML file (.html or .htm).",
+      "saveFailed": "The HTML file couldn't be copied into the page.",
+      "reload": "Reload",
+      "resize": "Drag to change the height",
+      "exportPlaceholder": "Embedded HTML (cannot be exported)"
+    },
     "slashCommand": {
       "noResults": "No results",
       "items": {
@@ -544,7 +556,8 @@
         "image": "Image",
         "video": "Video",
         "audio": "Audio",
-        "pdf": "PDF"
+        "pdf": "PDF",
+        "html": "Embed HTML"
       },
       "sections": {
         "pages": "Pages",

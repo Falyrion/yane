@@ -20,6 +20,7 @@ import { i18n } from '@/shared/i18n'
 //   - a timeline becomes its title, then a list of its items with their dates
 //   - a page reference becomes its page's title as plain text
 //   - a PDF block becomes a link with its name to the file in the page's pdf/ folder
+//   - an HTML embed becomes a line saying it can't be exported
 //   - emoji become their character instead of a `:shortcode:`
 //   - checklists become plain bullet lists
 //   - lettered and roman lists become numbered ones
@@ -196,6 +197,10 @@ function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] 
       const marks = markdownMarks(node.marks)
       return [{ type: 'text', text: title, ...(marks ? { marks } : {}) }]
     }
+
+    // Its file and scripts have no Markdown form, so it leaves a note that it was there.
+    case 'htmlBlock':
+      return [paragraph(i18n.global.t('editorNote.html.exportPlaceholder'))]
 
     case 'pdfBlock': {
       const name = (typeof node.attrs?.name === 'string' ? node.attrs.name.trim() : '') || i18n.global.t('editorNote.pdf.untitled')

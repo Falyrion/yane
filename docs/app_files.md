@@ -72,8 +72,21 @@ This creates the following file structure for a note page:
 ├─ video/                    # Optional folder to hold videos
 ├─ audio/                    # Optional folder to hold audio files
 ├─ boards/                   # Optional folder to hold data of sketch blocks
-└─ pdf/                      # Optional folder to hold pdfs
+├─ pdf/                      # Optional folder to hold pdfs
+└─ html/                     # Optional folder to hold the files of HTML embed blocks
 ```
+
+### Embeded media
+
+A picked media file (images, video, audio, pdf) is copied into `<page_directory>/<media_type>` under a UUID filename, and the block shows that copy. Because embeded files stay with the page, it is save to move and copy the whole page directory.
+
+### HTML embed files
+
+An HTML embed block shows a user's own HTML file and runs its scripts. When a file is picked, the app copies it into `<page_directory>/html` under a UUID filename, and the block shows that copy. To change the block, edit the copy in `html/` (the original file isn't read again). Every time the page opens, or Reload is pressed, the block reads the file again.
+
+The file must be self-contained: put CSS in `<style>` and JavaScript in `<script>` tags inside the file. The block only reads that one file, so relative links to other files (stylesheets, scripts, images) don't load.
+
+The file runs in a sandboxed frame. Its scripts run, but they can't reach the app, its storage or the notes on disk, and nothing the file stores survives a reload. Markdown export writes a line saying the block can't be exported.
 
 ## Whiteboard documents
 

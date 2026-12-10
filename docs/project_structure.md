@@ -57,6 +57,7 @@ src/
 │  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
 │  │  ├─ index.ts
 │  │  ├─ images.ts
+│  │  ├─ html.ts                  # Files of HTML embed blocks
 │  │  └─ pruneFolder.ts           # Deletes a page's unused files from one asset folder
 │  │
 │  ├─ editor-note/                # The note page editor
@@ -68,10 +69,11 @@ src/
 │  │     ├─ events.ts             # DOM events between slash commands and Vue
 │  │     ├─ style/                # Editor content styles
 │  │     └─ extensions/           # One folder per editor capability:
-│  │                              #   bubble-menu, code-block, drag-handle, emoji, image,
-│  │                              #   math, page-context, page-reference, placeholder,
-│  │                              #   slash-command, special-characters, table,
-│  │                              #   table-of-contents, timeline-block, whiteboard-block
+│  │                              #   bubble-menu, code-block, drag-handle, emoji,
+│  │                              #   html-block, image, math, page-context, 
+│  │                              #   page-reference, placeholder, slash-command,
+│  │                              #   special-characters, table, table-of-contents,
+│  │                              #   timeline-block, whiteboard-block
 │  │
 │  ├─ editor-whiteboard/          # The full-size whiteboard editor
 │  │  ├─ index.ts

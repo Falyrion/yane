@@ -899,7 +899,7 @@ another (PDFs, page references) close up into a list. Inside a callout or
 quote the first and last child lose their margins (see those blocks).
 -------------------------------------------------------------------------- */
 
-.ProseMirror :is(.toc-block, blockquote, .callout, .code-block, .math-block, .tableWrapper, hr, .tiptap-image, .pdf-block, .page-ref, .whiteboard-block, .timeline-block) {
+.ProseMirror :is(.toc-block, blockquote, .callout, .code-block, .math-block, .tableWrapper, hr, .tiptap-image, .pdf-block, .html-block, .page-ref, .whiteboard-block, .timeline-block) {
   margin: 0 0 var(--note-block-margin-bottom);
 }
 
@@ -918,7 +918,7 @@ blocks (sketch, timeline) get it over their border, so the frame itself
 turns into the ring.
 -------------------------------------------------------------------------- */
 
-.ProseMirror:not(.has-node-selection) .ProseMirror-selectednode:is(.toc-block, blockquote, .callout, .code-block, .math-block, .page-ref, .pdf-block),
+.ProseMirror:not(.has-node-selection) .ProseMirror-selectednode:is(.toc-block, blockquote, .callout, .code-block, .math-block, .page-ref, .pdf-block, .html-block),
 .ProseMirror:not(.has-node-selection) .tiptap-image.ProseMirror-selectednode .tiptap-image__frame {
   outline: 2px solid var(--note-block-ring-color-selected);
   outline-offset: 2px;
@@ -936,6 +936,18 @@ turns into the ring.
 .ProseMirror:not(.has-node-selection) .timeline-block.ProseMirror-selectednode .timeline {
   outline: 2px solid var(--note-block-ring-color-selected);
   outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
+Dragging over HTML embeds
+While anything is dragged (a block, text or files), the editor carries
+.is-dragging (see extensions/html-block/dragOverFrames) and the HTML blocks'
+iframes ignore the pointer. Otherwise an iframe takes the drag while the
+pointer is over it, and the drop indicator and auto-scroll stop there.
+-------------------------------------------------------------------------- */
+
+.ProseMirror.is-dragging .html-block__iframe {
+  pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------

@@ -18,6 +18,7 @@
   import { MediaFileHandler } from './extensions/file-handler/fileHandler'
   import { Mathematics } from './extensions/math/Mathematics'
   import { PdfBlock } from './extensions/pdf-block/PdfBlock'
+  import { HtmlBlock } from './extensions/html-block/HtmlBlock'
   import { Placeholder } from './extensions/placeholder/Placeholder'
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
@@ -203,6 +204,10 @@
       // A PDF icon and an editable name. Clicking the icon opens the PDF, stored in
       // the page's pdf/ folder, in the system's viewer (see extensions/pdf-block).
       PdfBlock,
+
+      // A user's own HTML file with its scripts, in a sandboxed iframe, stored in the
+      // page's html/ folder. Only the slash menu adds one (see extensions/html-block).
+      HtmlBlock,
 
       // Catches pasted/dropped images and PDFs, saves them into the open page's
       // directory, and inserts an image or a PDF block (see extensions/file-handler).
