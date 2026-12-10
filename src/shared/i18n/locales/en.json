@@ -411,6 +411,7 @@
       "addBanner": "Add banner",
       "exportMarkdown": "Export as Markdown",
       "exportPdf": "Export as PDF",
+      "print": "Print",
       "revealExplorer": "Reveal in file explorer",
       "revealFinder": "Reveal in Finder",
       "delete": "Delete page",
