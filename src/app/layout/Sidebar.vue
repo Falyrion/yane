@@ -13,7 +13,7 @@
   // at the top, and Home, Settings and the toggle at the bottom. Saved in
   // settings.json.
   const sidebarPrefs = useSidebarPrefsStore()
-  const { collapsed } = storeToRefs(sidebarPrefs)
+  const { collapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
 
   const { t } = useI18n()
   const router = useRouter()
@@ -92,12 +92,20 @@
 
     <div v-show="!collapsed" class="sidebar-scroll">
 
-      <!-- Recently opened pages -->
-      <RecentPages />
+      <!-- Recently opened pages. Clicking its title collapses it (saved in settings.json). -->
+      <RecentPages
+        :section-collapsed="recentsCollapsed"
+        @toggle-section="sidebarPrefs.toggleRecentsCollapsed()"
+      />
 
-      <!-- Filetree -->
+      <!-- Filetree. Clicking its title collapses it (saved in settings.json). -->
       <nav class="sidebar-nav">
-        <FileTree :nodes="pages" root />
+        <FileTree
+          :nodes="pages"
+          root
+          :section-collapsed="pagesCollapsed"
+          @toggle-section="sidebarPrefs.togglePagesCollapsed()"
+        />
       </nav>
 
     </div>

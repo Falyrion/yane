@@ -20,6 +20,10 @@ export interface AppSettings {
   // When true, the sidebar is folded into a narrow rail of icons: the quick
   // actions at the top, and Home, Settings and the toggle at the bottom.
   sidebarCollapsed: boolean
+  // When true, the sidebar's "Recents" section shows only its title.
+  sidebarRecentsCollapsed: boolean
+  // When true, the sidebar's "Pages" section (the file tree) shows only its title.
+  sidebarPagesCollapsed: boolean
 }
 
 // The defaults used when settings.json is missing (first run) or unreadable
@@ -30,4 +34,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   optimizeImages: true,
   graphArrows: true,
   sidebarCollapsed: false,
+  sidebarRecentsCollapsed: true,
+  sidebarPagesCollapsed: false,
 }

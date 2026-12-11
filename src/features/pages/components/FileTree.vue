@@ -22,7 +22,9 @@ const { t } = useI18n()
 
 // `root` marks the top-level instance (rendered by the Sidebar). Only that one
 // draws the header; the recursive child instances render just their <ul>.
-const props = defineProps<{ nodes: PageNode[]; root?: boolean }>()
+// `sectionCollapsed` (root only) hides the whole tree below the header.
+const props = defineProps<{ nodes: PageNode[]; root?: boolean; sectionCollapsed?: boolean }>()
+const emit = defineEmits<{ 'toggle-section': [] }>()
 
 // Shared collapsed-pages state (app-level singleton, so it can also be driven
 // from elsewhere, e.g. auto-expanding a page after adding a child). Every
@@ -154,6 +156,13 @@ async function createNote() {
 function collapseAllPages() {
   collapseAll(props.nodes)
 }
+
+// Clicking the header title hides or shows the whole tree (root instance only).
+// The state comes in as the `sectionCollapsed` prop (the Sidebar saves it in
+// settings.json), so the title only asks for the change.
+function toggleSection() {
+  emit('toggle-section')
+}
 </script>
 
 <template>
@@ -164,7 +173,21 @@ function collapseAllPages() {
   <!-- Header (top-level instance only): title + add-page button. -->
   <div v-if="root" class="file-tree-header">
 
-    <span class="file-tree-header__title">{{ t('pages.fileTree.title') }}</span>
+    <!-- Click to show or hide the whole tree. The chevron points down when
+         expanded and right when collapsed, as on the page rows. -->
+    <span
+      class="file-tree-header__title"
+      role="button"
+      tabindex="0"
+      :aria-expanded="!sectionCollapsed"
+      @click="toggleSection"
+      @keydown.enter.prevent="toggleSection"
+      @keydown.space.prevent="toggleSection"
+    >
+      {{ t('pages.fileTree.title') }}
+      <svg v-if="!sectionCollapsed" class="file-tree-header__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>
+      <svg v-else class="file-tree-header__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+    </span>
 
     <!-- <div class="file-tree-header__actions">
       <button type="button" class="file-tree-header__btn" aria-label="Add page" @click="createNote">
@@ -177,7 +200,7 @@ function collapseAllPages() {
     </div> -->
   </div>
 
-  <ul class="file-tree">
+  <ul v-if="!root || !sectionCollapsed" class="file-tree">
     <li v-for="node in nodes" :key="node.uuid" class="file-tree__item">
 
       <!-- Page row: disclosure/icon + name (opens) + more-actions. -->
@@ -257,6 +280,20 @@ Header with title and buttons
   font-size: var(--font-size-xs);
   font-weight: bold;
   padding-left: 10px;
+  /* Clickable: toggles the tree below. Flex lines the chevron up with the text. */
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Section toggle chevron, in the title's own color. */
+.file-tree-header__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }
 
 /* --------------------------------------------------------------------------

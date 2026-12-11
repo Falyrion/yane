@@ -21,29 +21,51 @@
       .filter((node): node is PageNode => node !== null)
       .slice(0, RECENTS_SHOWN),
   )
+
+  // Clicking the section title hides or shows the rows below it. The state is
+  // owned by the parent (the Sidebar saves it in settings.json), so the title
+  // only asks for the change.
+  defineProps<{ sectionCollapsed: boolean }>()
+  const emit = defineEmits<{ 'toggle-section': [] }>()
+  function toggleSection() {
+    emit('toggle-section')
+  }
 </script>
 
 <template>
   <div v-if="recentPages.length">
 
-    <!-- Section title -->
-    <p class="recent-pages__title">
+    <!-- Section title: click to show or hide the rows. The chevron points down
+         when expanded and right when collapsed, as in the file tree. -->
+    <p
+      class="recent-pages__title"
+      role="button"
+      tabindex="0"
+      :aria-expanded="!sectionCollapsed"
+      @click="toggleSection"
+      @keydown.enter.prevent="toggleSection"
+      @keydown.space.prevent="toggleSection"
+    >
       {{ t('pages.recents.title') }}
+      <svg v-if="!sectionCollapsed" class="recent-pages__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>
+      <svg v-else class="recent-pages__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
     </p>
 
     <!-- The last 5 opened pages (most-recent-first). Each opens its page; the
         glyph is the page's emoji icon or the default icon for its type. -->
-    <RouterLink
-      v-for="page in recentPages"
-      :key="page.uuid"
-      :to="`/edit-file/${page.uuid}`"
-      class="recent-pages__row"
-    >
-      <i class="recent-pages__glyph">
-        <PageIcon :type="page.type" :icon="page.icon" />
-      </i>
-      <span>{{ page.title || t('common.untitled') }}</span>
-    </RouterLink>
+    <template v-if="!sectionCollapsed">
+      <RouterLink
+        v-for="page in recentPages"
+        :key="page.uuid"
+        :to="`/edit-file/${page.uuid}`"
+        class="recent-pages__row"
+      >
+        <i class="recent-pages__glyph">
+          <PageIcon :type="page.type" :icon="page.icon" />
+        </i>
+        <span>{{ page.title || t('common.untitled') }}</span>
+      </RouterLink>
+    </template>
 
   </div>
 </template>
@@ -64,6 +86,20 @@
     color: var(--sidebar-section-label-text-color);
     font-size: var(--font-size-xs);
     font-weight: bold;
+    /* Clickable: toggles the rows below. Flex lines the chevron up with the text. */
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Section toggle chevron, in the title's own color. */
+  .recent-pages__chevron {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
   }
 
   /* Shares the file-tree row geometry so the whole sidebar reads as one list
