@@ -9,7 +9,8 @@ Custom window title bar. The chrome differs per platform:
     those buttons. Drawing fake controls would look wrong next to the real ones.
 
 The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
-moved by dragging it. Outside Tauri (browser dev) the controls no-op.
+moved by dragging it. Outside Tauri (the browser demo) there is no window to
+control, so the controls are hidden and the bar stays as an empty strip.
 -->
 
 <script setup lang="ts">
@@ -69,8 +70,8 @@ onBeforeUnmount(() => {
     <span class="titlebar__title" data-tauri-drag-region></span>
 
     <!-- Native traffic lights handle the controls on macOS, so only render our own
-         buttons off macOS. -->
-    <div v-if="!mac" class="titlebar__controls">
+         buttons off macOS, and only in the desktop app. -->
+    <div v-if="!mac && appWindow" class="titlebar__controls">
       <button type="button" class="titlebar__btn" :aria-label="t('app.titleBar.minimize')" @click="minimize">
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" /></svg>
       </button>

@@ -250,7 +250,7 @@
             type="text"
             autocomplete="off"
             spellcheck="false"
-            :disabled="activeName === null"
+            :disabled="activeName === null || !isTauri()"
             @change="saveName"
             @keydown.enter="($event.target as HTMLInputElement).blur()"
             @keydown.esc="revertName"

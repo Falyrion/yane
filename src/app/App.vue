@@ -12,6 +12,8 @@
   // OS, see tauri.macos.conf.json), so the CSS rounding/transparency that shapes
   // the borderless Windows window must be turned off there.
   const mac = isMacOS()
+  // The browser demo fills a browser tab, which has square corners.
+  const browser = !isTauri()
 
   const filesStore = useFilesStore()
   // Instantiate in setup (not onMounted) so the store's immediate watcher applies
@@ -126,7 +128,7 @@
 </script>
 
 <template>
-  <div class="app-shell" :class="{ 'app-shell--maximized': isMaximized, 'app-shell--macos': mac }">
+  <div class="app-shell" :class="{ 'app-shell--maximized': isMaximized, 'app-shell--macos': mac, 'app-shell--browser': browser }">
     <TitleBar />
     <div class="app-body">
       <RouterView v-if="workspaceReady" />
@@ -167,6 +169,11 @@
      OS), so drop the CSS rounding entirely, otherwise it would carve a smaller
      rounded rect inside the native one and reveal notches at the corners. */
   .app-shell--macos {
+    border-radius: 0;
+  }
+
+  /* Browser demo: the app fills a browser tab, so there is no window to shape. */
+  .app-shell--browser {
     border-radius: 0;
   }
 

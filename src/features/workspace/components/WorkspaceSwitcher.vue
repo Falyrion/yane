@@ -1,9 +1,10 @@
 <script setup lang="ts">
-  import { ref, onMounted, onBeforeUnmount } from 'vue';
+  import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
   import { useRootPathStore } from '@/features/workspace/stores/rootPathStore';
   import { useI18n } from 'vue-i18n';
+  import { isTauri } from '@/shared/platform';
 
   const { t } = useI18n();
 
@@ -11,6 +12,26 @@
 
   const rootPathStore = useRootPathStore()
   const { path, workspaces, activeName } = storeToRefs(rootPathStore)
+
+  // The browser build is a demo without a filesystem: no workspace can be added.
+  const tauri = isTauri()
+
+  // The rows of the menu and the one marked as open. The browser demo has no saved
+  // workspaces, so it lists the demo itself (path '') as the open one.
+  const entries = computed(() =>
+    tauri ? workspaces.value : [{ path: '', name: activeName.value ?? '' }],
+  )
+  const activePath = computed(() => (tauri ? path.value : ''))
+
+  // The name on the button, cut to MAX_NAME_LENGTH characters with an ellipsis so a
+  // long name can't push the sidebar's other buttons out. Counted in code points, so
+  // an emoji or other non-BMP character isn't split in half.
+  const MAX_NAME_LENGTH = 10
+  const displayName = computed(() => {
+    const name = activeName.value ?? t('workspace.switcher.fallbackName')
+    const chars = Array.from(name)
+    return chars.length > MAX_NAME_LENGTH ? `${chars.slice(0, MAX_NAME_LENGTH).join('').trimEnd()}…` : name
+  })
 
   // Toggle for the workspace menu that pops up above the button.
   const showMenu = ref(false)
@@ -27,7 +48,7 @@
   // a failed switch doesn't break the sidebar. Always closes the menu.
   async function selectWorkspace(root: string) {
     showMenu.value = false
-    if (root === path.value) return
+    if (root === activePath.value) return
     try {
       await router.push((await rootPathStore.switchTo(root)) ? '/' : '/welcome')
     } catch (err) {
@@ -82,9 +103,9 @@
       :title="path ?? undefined"
       @click.prevent="toggleMenu"
     >
-      <!-- Current workspace's name; falls back to a generic label outside the
-           desktop app. -->
-      <span class="workspace-menu__trigger-label">{{ activeName ?? t('workspace.switcher.fallbackName') }}</span>
+      <!-- Current workspace's name, shortened (see displayName); falls back to a
+           generic label when none is active. -->
+      <span class="workspace-menu__trigger-label">{{ displayName }}</span>
 
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
         <path d="M480-120 300-300l58-58 122 122 122-122 58 58-180 180ZM358-598l-58-58 180-180 180 180-58 58-122-122-122 122Z"/>
@@ -97,19 +118,19 @@
       <!-- One row per workspace: the name switches to it, the ✕ on the right (shown
            on hover) takes it off the list (not for the open one). -->
       <div
-        v-for="workspace in workspaces"
+        v-for="workspace in entries"
         :key="workspace.path"
         class="workspace-menu__row"
-        :class="{ 'workspace-menu__row--active': workspace.path === path }"
+        :class="{ 'workspace-menu__row--active': workspace.path === activePath }"
       >
         <button
           type="button"
           class="workspace-menu__item workspace-menu__select"
-          :title="workspace.path"
+          :title="workspace.path || undefined"
           @click="selectWorkspace(workspace.path)"
         >
           <span class="workspace-menu__check">
-            <svg v-if="workspace.path === path" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>
+            <svg v-if="workspace.path === activePath" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>
           </span>
           <span class="workspace-menu__label">{{ workspace.name }}</span>
         </button>
@@ -117,7 +138,7 @@
         <!-- .stop: the row is gone from the menu by the time the click reaches the
              document, which would otherwise read it as an outside click and close. -->
         <button
-          v-if="workspace.path !== path"
+          v-if="workspace.path !== activePath"
           type="button"
           class="workspace-menu__remove"
           :title="t('workspace.switcher.removeTitle')"
@@ -128,15 +149,17 @@
         </button>
       </div>
 
-      <p v-if="!workspaces.length" class="workspace-menu__empty">{{ t('workspace.switcher.empty') }}</p>
+      <p v-if="!entries.length" class="workspace-menu__empty">{{ t('workspace.switcher.empty') }}</p>
 
       <div class="workspace-menu__divider" role="separator"></div>
 
-      <!-- Opens the welcome page, which creates or opens a workspace. -->
+      <!-- Opens the welcome page, which creates or opens a workspace. Disabled in
+           the browser demo. -->
       <button
         type="button"
         class="workspace-menu__item"
         :title="t('workspace.switcher.addTitle')"
+        :disabled="!tauri"
         @click="addWorkspace"
       >
         <span class="workspace-menu__check">

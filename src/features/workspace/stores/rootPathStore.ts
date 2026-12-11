@@ -17,6 +17,10 @@ import { folderName, type WorkspaceEntry } from '@/features/workspace/model/work
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 
+// The workspace name shown in the browser build (a demo, see activeName). A name, so
+// not translated.
+const DEMO_WORKSPACE_NAME = 'Demo Workspace'
+
 // What the app provides so this store needn't know about other features.
 export interface WorkspaceConfig {
   // Files a new workspace starts with, as { fileName: contents }.
@@ -49,8 +53,10 @@ export const useRootPathStore = defineStore('rootPath', () => {
   // another workspace is opened.
   const missing = ref<WorkspaceEntry | null>(null)
 
-  // The active workspace's name, or null when none is active.
+  // The active workspace's name, or null when none is active. The browser build is a
+  // demo without workspaces, so it always shows the demo's name.
   const activeName = computed(() => {
+    if (!isTauri()) return DEMO_WORKSPACE_NAME
     if (path.value === null) return null
     return workspaces.value.find((w) => w.path === path.value)?.name ?? folderName(path.value)
   })
