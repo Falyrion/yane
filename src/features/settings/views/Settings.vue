@@ -248,6 +248,7 @@
             v-model="nameDraft"
             class="field__input"
             type="text"
+            maxlength="100"
             autocomplete="off"
             spellcheck="false"
             :disabled="activeName === null || !isTauri()"

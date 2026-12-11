@@ -72,7 +72,7 @@
 
     <div class="field">
       <label for="workspace-name" class="field__label">{{ t('workspace.create.name') }}</label>
-      <input id="workspace-name" v-model="name" class="field__input" type="text" autocomplete="off" spellcheck="false" />
+      <input id="workspace-name" v-model="name" class="field__input" type="text" maxlength="100" autocomplete="off" spellcheck="false" />
     </div>
 
     <div class="field">
