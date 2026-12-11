@@ -33,6 +33,9 @@ export interface WorkspaceConfig {
   // what it starts with beyond the seed files. Returns the route to open, or null
   // for the home page.
   onCreated: () => Promise<string | null>
+  // The route to show once an existing workspace is opened or switched to (after
+  // onRootChanged), such as its most recent page. Null for the home page.
+  startRoute: () => string | null
 }
 
 // How "Create workspace" ended: what went wrong, or the route to open.
@@ -72,12 +75,25 @@ export const useRootPathStore = defineStore('rootPath', () => {
 
   let onRootChanged: WorkspaceConfig['onRootChanged'] = async () => {}
   let onCreated: WorkspaceConfig['onCreated'] = async () => null
+  let configuredStartRoute: WorkspaceConfig['startRoute'] = () => null
 
   // Must run before load() (App.vue calls this during setup).
   function configure(config: WorkspaceConfig) {
     setSeedFiles(config.seedFiles)
     onRootChanged = config.onRootChanged
     onCreated = config.onCreated
+    configuredStartRoute = config.startRoute
+  }
+
+  // Where to go once a workspace is opened or switched to: what the app names
+  // (its most recent page), else the home page.
+  function startRoute(): string {
+    try {
+      return configuredStartRoute() ?? '/'
+    } catch (err) {
+      console.error('[workspace] failed to find the start page:', err)
+      return '/'
+    }
   }
 
   function sync() {
@@ -201,6 +217,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     missing,
     activeName,
     configure,
+    startRoute,
     load,
     defaultParent,
     pickFolder,

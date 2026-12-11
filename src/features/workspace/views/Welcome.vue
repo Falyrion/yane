@@ -56,10 +56,10 @@
     fromList.value = false
   }
 
-  // A workspace is active now: show it, on the home page or, for a new workspace,
-  // the page it was created with.
-  function done(route = '/') {
-    router.push(route)
+  // A workspace is active now: show it. A new workspace opens the page it was
+  // created with (`route`), any other its most recent page or the home page.
+  function done(route?: string) {
+    router.push(route ?? rootPathStore.startRoute())
   }
 
   const busy = ref(false)

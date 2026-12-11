@@ -57,7 +57,15 @@
       const uuid = await addWelcomePage()
       return uuid ? `/edit-file/${uuid}` : null
     },
+    // Opening or switching to a workspace shows its most recent page.
+    startRoute: recentPageRoute,
   })
+
+  // The most recently opened page that still exists, or null when there is none.
+  function recentPageRoute(): string | null {
+    const recent = recentsStore.recents.find((uuid) => filesStore.findPage(uuid) !== null)
+    return recent ? `/edit-file/${recent}` : null
+  }
 
   // Where the app opens once the workspace is loaded. A URL that already names a
   // page or another view (a window reload keeps it) stays as it is.
@@ -76,8 +84,8 @@
     }
 
     if (at !== '/') return
-    const recent = recentsStore.recents.find((uuid) => filesStore.findPage(uuid) !== null)
-    if (recent) await router.replace(`/edit-file/${recent}`)
+    const recent = recentPageRoute()
+    if (recent) await router.replace(recent)
   }
 
   // Routes stay hidden until startup has loaded the workspace. The URL survives a

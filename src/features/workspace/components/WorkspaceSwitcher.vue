@@ -42,15 +42,16 @@
   }
 
   // Switch workspaces when a different entry is picked. On a successful switch,
-  // return to the home route ("/") since the previously open note belongs to the
-  // old workspace. When the workspace's folder is gone, the welcome page says so
+  // open the new workspace's most recent page, or the home route ("/") when it has
+  // none, since the previously open note belongs to the old workspace. When the
+  // workspace's folder is gone, the welcome page says so
   // (rootPathStore.switchTo names it there). Errors are logged rather than thrown so
   // a failed switch doesn't break the sidebar. Always closes the menu.
   async function selectWorkspace(root: string) {
     showMenu.value = false
     if (root === activePath.value) return
     try {
-      await router.push((await rootPathStore.switchTo(root)) ? '/' : '/welcome')
+      await router.push((await rootPathStore.switchTo(root)) ? rootPathStore.startRoute() : '/welcome')
     } catch (err) {
       console.error('[notes root] failed to switch workspace:', err)
     }
