@@ -298,15 +298,32 @@
   // Lifecycle hooks
   // -----------------------------------------------------------------------
 
-  // Clear the undo/redo stack by rebuilding the editor state with the same doc +
-  // selection but freshly-initialised plugins (ProseMirror keeps history in plugin
-  // state). Called after an external content swap so each page starts with a clean
-  // history. Ctrl+Z can't undo the load itself or reach back into another page.
-  function resetHistory(ed) {
+  // Start a freshly loaded page: rebuild the editor state with the same doc but
+  // freshly-initialised plugins and the caret at the start of the document.
+  //
+  // - Fresh plugins clear the undo/redo stack (ProseMirror keeps history in plugin
+  //   state), so Ctrl+Z can't undo the load itself or reach back into another page.
+  // - The caret moves to the start because setContent replaces the whole document,
+  //   which maps the previous page's caret to the END of the new one. The editor
+  //   isn't focused during a switch, so that stale caret stays invisible, until
+  //   ProseMirror restores it: when focus enters the editor and the browser drops
+  //   its selection at the document start, ProseMirror puts the state's selection
+  //   back and scrolls to it (DOMObserver.flush). On a long note that jumped the
+  //   view to the bottom and left the caret there. With the caret at the start,
+  //   matching the scroll reset to the top on page switch (see EditFile), that
+  //   restore is a no-op.
+  //
+  // The new state must reach TipTap too, not only the view: @tiptap/vue-3 keeps its
+  // own reactive copy of the state (`reactiveState`, what `editor.state` returns),
+  // which only transactions update, and TipTap applies every transaction to that
+  // copy. Updating the view alone would be undone by the next transaction, which
+  // would bring back the old history and the stale caret. TipTap's own
+  // registerPlugin syncs the copy the same way after a view.updateState.
+  function resetEditorState(ed) {
     const { state } = ed.view
-    ed.view.updateState(
-      EditorState.create({ doc: state.doc, selection: state.selection, plugins: state.plugins }),
-    )
+    const fresh = EditorState.create({ doc: state.doc, selection: Selection.atStart(state.doc), plugins: state.plugins })
+    ed.view.updateState(fresh)
+    if (ed.reactiveState) ed.reactiveState.value = fresh
   }
 
   // External content changes (switching notes, or the initial load resolving
@@ -315,7 +332,8 @@
   // is. `emitUpdate: false` keeps the swap from firing onUpdate, and we re-baseline
   // `lastSynced` off the editor's normalized JSON so TipTap filling in schema
   // defaults doesn't look like an edit and trigger a spurious save. The swap is an
-  // external load (a page open/switch), so we clear the undo history after it.
+  // external load (a page open/switch), so we clear the undo history and put the
+  // caret at the start after it (see resetEditorState).
   watch(
     [editor, () => props.modelValue],
     ([ed, value]) => {
@@ -323,7 +341,7 @@
       if (value === lastSynced) return
       ed.commands.setContent(parseDoc(value), { emitUpdate: false })
       lastSynced = serializeDoc(ed.getJSON(), ed.schema)
-      resetHistory(ed)
+      resetEditorState(ed)
     },
   )
 
