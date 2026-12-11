@@ -162,6 +162,21 @@ export function isPageRemoved(uuid: string): boolean {
   return removedPages.has(uuid)
 }
 
+// Outside Tauri (the browser demo) there is no filesystem. Pages are kept here
+// instead, as the text of their meta.json and content.json, so a page shows what
+// was saved into it until the tab is reloaded. Other page files (view.json,
+// exports, assets) aren't kept.
+const memoryPages = new Map<string, { meta: string, content: string }>()
+
+// Replaces one file of a page kept in memory. False for a page that isn't there or
+// was deleted, as for a page folder on disk.
+function writeMemoryPage(uuid: string, file: 'meta' | 'content', text: string): boolean {
+  const page = memoryPages.get(uuid)
+  if (!page || removedPages.has(uuid)) return false
+  page[file] = text
+  return true
+}
+
 // Reads one page file, telling a file that isn't there from one that may be there
 // but couldn't be read (e.g. locked by another program).
 async function readPageFile(path: string): Promise<PageFileRead> {
@@ -181,14 +196,22 @@ async function readPageFile(path: string): Promise<PageFileRead> {
 // over the page or clean up its assets. The body is only read once the meta has
 // passed. A save still running from the editor that just closed is waited for, so
 // reopening a page straight away can't read what it held before that save. Outside
-// Tauri there is no filesystem, so every page opens fresh with `emptyContent`.
+// Tauri the page comes from memory (see memoryPages), with the same checks; a page
+// that isn't there opens fresh with `emptyContent`.
 export async function loadPage(
   uuid: string,
   expectedType: PageType,
   options: { emptyContent: string, isValidContent: (parsed: unknown) => boolean },
 ): Promise<PageLoadResult> {
   if (!isTauri()) {
-    return { status: 'ok', meta: createMeta(expectedType), content: options.emptyContent }
+    const page = memoryPages.get(uuid)
+    if (!page) return { status: 'ok', meta: createMeta(expectedType), content: options.emptyContent }
+
+    const meta = resolveMeta({ kind: 'ok', text: page.meta }, expectedType)
+    if (meta.status !== 'ok') return meta
+    const content = resolveContent({ kind: 'ok', text: page.content }, options.isValidContent)
+    if (content.status !== 'ok') return content
+    return { status: 'ok', meta: meta.meta, content: content.content }
   }
 
   const metaFile = await metaPath(uuid)
@@ -206,9 +229,12 @@ export async function loadPage(
 
 // Creates a new page's folder with both of its files. meta.json is written last,
 // so a crash midway leaves a folder that reads as missing rather than as a page
-// with no body. Returns false outside Tauri, where there is no filesystem.
+// with no body. Outside Tauri the page is kept in memory instead.
 export async function createPageOnDisk(uuid: string, meta: PageMeta, content: string): Promise<boolean> {
-  if (!isTauri()) return false
+  if (!isTauri()) {
+    memoryPages.set(uuid, { meta: serializeMeta(meta), content })
+    return true
+  }
 
   await mkdir(await pageDir(uuid), { recursive: true })
   await atomicWrite(await contentPath(uuid), content)
@@ -216,12 +242,12 @@ export async function createPageOnDisk(uuid: string, meta: PageMeta, content: st
   return true
 }
 
-// Writes a page's body. Returns false outside Tauri or once the page is deleted.
-// The folder is never created here: createPageOnDisk made it, and a page whose
-// folder has gone must not come back. The deleted check runs right before queueing,
-// so a delete either stops this write or sees it queued and waits for it.
+// Writes a page's body. Returns false once the page is deleted. The folder is never
+// created here: createPageOnDisk made it, and a page whose folder has gone must not
+// come back. The deleted check runs right before queueing, so a delete either stops
+// this write or sees it queued and waits for it. Outside Tauri it goes to memory.
 export async function writePageContent(uuid: string, content: string): Promise<boolean> {
-  if (!isTauri()) return false
+  if (!isTauri()) return writeMemoryPage(uuid, 'content', content)
 
   const path = await contentPath(uuid)
   if (removedPages.has(uuid)) return false
@@ -232,7 +258,7 @@ export async function writePageContent(uuid: string, content: string): Promise<b
 
 // Writes a page's meta. Same rules as writePageContent.
 export async function writePageMeta(uuid: string, meta: PageMeta): Promise<boolean> {
-  if (!isTauri()) return false
+  if (!isTauri()) return writeMemoryPage(uuid, 'meta', serializeMeta(meta))
 
   const path = await metaPath(uuid)
   if (removedPages.has(uuid)) return false
@@ -306,12 +332,15 @@ export async function savePageExport(uuid: string, fileName: string, text: strin
 
 // Deletes a page's whole folder by uuid (its files and every asset it holds), after
 // any write already running has finished so it can't leave files behind. From this
-// call on no further page writes go through. Returns false outside Tauri. A missing
-// folder is treated as success (nothing to delete) so callers can delete a tree
-// without worrying about it.
+// call on no further page writes go through. Outside Tauri it's dropped from
+// memory. A missing folder is treated as success (nothing to delete) so callers
+// can delete a tree without worrying about it.
 export async function removePageFromDisk(uuid: string): Promise<boolean> {
   removedPages.add(uuid)
-  if (!isTauri()) return false
+  if (!isTauri()) {
+    memoryPages.delete(uuid)
+    return true
+  }
 
   await settleWrites(await contentPath(uuid))
   await settleWrites(await metaPath(uuid))

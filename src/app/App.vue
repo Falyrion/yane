@@ -7,6 +7,7 @@
   import { useRootPathStore } from '@/features/workspace'
   import { isTauri, isMacOS } from '@/shared/platform'
   import TitleBar from '@/app/layout/TitleBar.vue'
+  import { addWelcomePage } from '@/app/templates'
 
   // macOS uses the native decorated window (rounded corners + shadow drawn by the
   // OS, see tauri.macos.conf.json), so the CSS rounding/transparency that shapes
@@ -51,7 +52,33 @@
       await Promise.all([filesStore.load(), recentsStore.load(), linksStore.load()])
       await loadSettingsStores()
     },
+    // A new workspace starts with the welcome note, opened.
+    onCreated: async () => {
+      const uuid = await addWelcomePage()
+      return uuid ? `/edit-file/${uuid}` : null
+    },
   })
+
+  // Where the app opens once the workspace is loaded. A URL that already names a
+  // page or another view (a window reload keeps it) stays as it is.
+  //  - The browser demo starts without pages every time, so it gets a fresh welcome
+  //    note and opens it, as a new workspace does. A page from before a reload is
+  //    gone, so its URL opens the welcome note too.
+  //  - Otherwise the most recently opened page that still exists, or the home page.
+  async function openStartPage() {
+    await router.isReady()
+    const at = router.currentRoute.value.path
+
+    if (browser) {
+      const uuid = await addWelcomePage()
+      if (uuid && (at === '/' || at.startsWith('/edit-file/'))) await router.replace(`/edit-file/${uuid}`)
+      return
+    }
+
+    if (at !== '/') return
+    const recent = recentsStore.recents.find((uuid) => filesStore.findPage(uuid) !== null)
+    if (recent) await router.replace(`/edit-file/${recent}`)
+  }
 
   // Routes stay hidden until startup has loaded the workspace. The URL survives a
   // window reload, so a route can be the editor: opened before the notes root is
@@ -107,6 +134,12 @@
     await recentsStore.load()
     // Before any route opens, as opening a page updates its links.
     await linksStore.load()
+    // Before the routes show, so the home page doesn't flash first.
+    try {
+      await openStartPage()
+    } catch (err) {
+      console.error('[startup] failed to open the start page:', err)
+    }
     workspaceReady.value = true
 
     await loadSettingsStores()

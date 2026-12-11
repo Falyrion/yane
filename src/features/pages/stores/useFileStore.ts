@@ -11,7 +11,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, toRaw } from 'vue'
 import { readIndex, writeIndex, createPageOnDisk, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
-import { INITIAL_CONTENT, META_VERSION, createMeta } from '@/features/pages/model/pageFile'
+import { INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import type { PageBanner, PageNode, PageType } from '../model/types'
 import type { DropPosition } from '../composables/useFileTreeDrag'
 import { useFileTreeCollapse } from '../composables/useFileTreeCollapse'
@@ -207,23 +207,27 @@ export const useFilesStore = defineStore('files', () => {
     // Create pages
     // ------------------------------------------------------------------------------
 
-    // Writes a fresh empty page (meta.json + content.json) and returns a new node
-    // (not yet linked into the tree, the callers below place it). The node mirrors
-    // the new page's meta. Resolves only once the files are on disk, so opening the
-    // page can't race the write and report it as missing (see loadPage). Returns
-    // null when the files couldn't be written, leaving nothing behind on disk.
-    async function makePage(type: PageType): Promise<PageNode | null> {
+    // Writes a fresh page (meta.json + content.json) and returns a new node (not yet
+    // linked into the tree, the callers below place it). The page is empty, or a
+    // copy of `template`'s title, icon and content. The node mirrors the new page's
+    // meta. Resolves only once the files are on disk, so opening the page can't race
+    // the write and report it as missing (see loadPage). Returns null when the files
+    // couldn't be written, leaving nothing behind on disk.
+    async function makePage(type: PageType, template?: { meta: PageMeta, content: string }): Promise<PageNode | null> {
         const uuid = crypto.randomUUID()
-        const meta = createMeta(type)
+        const meta: PageMeta = template
+            ? { version: META_VERSION, type, title: template.meta.title, ...(template.meta.icon ? { icon: template.meta.icon } : {}) }
+            : createMeta(type)
         try {
-            await createPageOnDisk(uuid, meta, INITIAL_CONTENT[type])
+            await createPageOnDisk(uuid, meta, template?.content ?? INITIAL_CONTENT[type])
         } catch (err) {
             console.error('Failed to create page files', err)
             removePageFromDisk(uuid).catch(() => {})
             return null
         }
-        if (type === 'note') newNotes.add(uuid)
-        return { uuid, type: meta.type, title: meta.title }
+        // A copied note keeps its title: only an empty one opens to name it.
+        if (type === 'note' && !template) newNotes.add(uuid)
+        return { uuid, type: meta.type, title: meta.title, ...(meta.icon ? { icon: meta.icon } : {}) }
     }
 
     // Notes created in this session that haven't been opened yet. The note editor
@@ -242,6 +246,18 @@ export const useFilesStore = defineStore('files', () => {
     // null when its file couldn't be written.
     async function addPageAtRoot(type: PageType): Promise<PageNode | null> {
         const node = await makePage(type)
+        if (!node) return null
+
+        pages.value.push(node)
+        saveIndex().catch((err) => console.error('Failed to save index.json on add page', err))
+        return node
+    }
+
+    // Create a copy of a template page (its meta and serialized content) at the
+    // bottom of the tree root. Returns the new page, or null when its files
+    // couldn't be written.
+    async function addPageFromTemplate(meta: PageMeta, content: string): Promise<PageNode | null> {
+        const node = await makePage(meta.type, { meta, content })
         if (!node) return null
 
         pages.value.push(node)
@@ -372,6 +388,7 @@ export const useFilesStore = defineStore('files', () => {
         findPath,
         setPageMeta,
         addPageAtRoot,
+        addPageFromTemplate,
         addChildPage,
         takeNewNote,
         deleteNode,

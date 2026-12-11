@@ -8,7 +8,8 @@
 
   const { t } = useI18n();
 
-  const emit = defineEmits<{ created: [] }>()
+  // `route` is the page to open in the new workspace.
+  const emit = defineEmits<{ created: [route: string] }>()
 
   const rootPathStore = useRootPathStore()
   const tauri = isTauri()
@@ -49,8 +50,9 @@
     busy.value = true
     error.value = null
     try {
-      error.value = await rootPathStore.create(parent.value, name.value)
-      if (error.value === null) emit('created')
+      const outcome = await rootPathStore.create(parent.value, name.value)
+      if (outcome.kind === 'error') error.value = outcome.message
+      else emit('created', outcome.route)
     } catch (err) {
       console.error('[workspace] failed to create workspace:', err)
       error.value = t('workspace.create.failed', { error: String(err) })

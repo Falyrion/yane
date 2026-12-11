@@ -29,7 +29,16 @@ export interface WorkspaceConfig {
   // switchTo() return, so data loaded from the previous workspace (or none, on the
   // welcome page) can be loaded first.
   onRootChanged: () => Promise<void>
+  // Runs once a new workspace is created and loaded (after onRootChanged), to add
+  // what it starts with beyond the seed files. Returns the route to open, or null
+  // for the home page.
+  onCreated: () => Promise<string | null>
 }
+
+// How "Create workspace" ended: what went wrong, or the route to open.
+export type CreateOutcome =
+  | { kind: 'created'; route: string }
+  | { kind: 'error'; message: string }
 
 // How "Open existing workspace folder" ended.
 export type OpenOutcome =
@@ -62,11 +71,13 @@ export const useRootPathStore = defineStore('rootPath', () => {
   })
 
   let onRootChanged: WorkspaceConfig['onRootChanged'] = async () => {}
+  let onCreated: WorkspaceConfig['onCreated'] = async () => null
 
   // Must run before load() (App.vue calls this during setup).
   function configure(config: WorkspaceConfig) {
     setSeedFiles(config.seedFiles)
     onRootChanged = config.onRootChanged
+    onCreated = config.onCreated
   }
 
   function sync() {
@@ -105,12 +116,20 @@ export const useRootPathStore = defineStore('rootPath', () => {
   }
 
   // Create a workspace named `name` in `parent` and make it active. Returns what
-  // went wrong, or null on success.
-  async function create(parent: string, name: string): Promise<string | null> {
+  // went wrong, or the route to open: what onCreated added, else the home page. The
+  // workspace is there either way once onCreated runs, so its failing is only logged.
+  async function create(parent: string, name: string): Promise<CreateOutcome> {
     const result = await createWorkspace(parent, name)
-    if (result.kind === 'error') return result.message
+    if (result.kind === 'error') return { kind: 'error', message: result.message }
     await activated()
-    return null
+
+    let route: string | null = null
+    try {
+      route = await onCreated()
+    } catch (err) {
+      console.error('[workspace] failed to add the new workspace\'s pages:', err)
+    }
+    return { kind: 'created', route: route ?? '/' }
   }
 
   // Pick a folder and open the workspace in it. A folder that isn't a workspace
