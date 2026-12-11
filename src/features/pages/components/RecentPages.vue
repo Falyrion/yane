@@ -13,8 +13,8 @@
   const { recents } = storeToRefs(useRecentsStore())
 
   // The recent pages to show: resolve each remembered uuid to its live tree node
-  // (title + icon), skip any that no longer exist, and cap at the last 5.
-  const RECENTS_SHOWN = 5
+  // (title + icon), skip any that no longer exist, and cap at the last 15.
+  const RECENTS_SHOWN = 15
   const recentPages = computed(() =>
     recents.value
       .map((uuid) => filesStore.findPage(uuid))
@@ -51,7 +51,7 @@
       <svg v-else class="recent-pages__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
     </p>
 
-    <!-- The last 5 opened pages (most-recent-first). Each opens its page; the
+    <!-- The last 15 opened pages (most-recent-first). Each opens its page; the
         glyph is the page's emoji icon or the default icon for its type. -->
     <template v-if="!sectionCollapsed">
       <RouterLink

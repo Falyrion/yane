@@ -13,7 +13,7 @@ A workspace folder has the following structure:
 │  ├─ index.json             # Holds the filetree as a nested JSON-dict
 │  ├─ index.json.bak         # Backup of 'index.json'
 │  ├─ graph.json             # Holds the all connections that have been made between notes
-│  ├─ recents.json           # Holds references to the last 5 opened pages
+│  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ settings.json          # General settings
 │  └─ themes/                # Folder for custom themes
 │     └─ <custom_theme>.css
