@@ -359,8 +359,9 @@ Icon
   flex-shrink: 0;
   font-size: var(--font-size-lg);  /* Size of emoji */
   line-height: 1;
+  /* The label's own padding-left is the gap to the title, as in Recents
+     (RecentPages.vue), so both lists put the title at the same x. */
   margin-left: 10px;
-  margin-right: 10px;
 
   /* It's a button now (toggles children / opens the page). */
   padding: 0;
@@ -376,7 +377,6 @@ Icon
   display: block;
   width: 18px;
   height: 18px;
-  padding-left: 2px;
   fill: var(--sidebar-item-icon-color);
   transition: fill var(--transition-duration) var(--transition-timing-function);
 }
@@ -393,6 +393,10 @@ Icon
   grid-area: 1 / 1;
   display: flex;
   align-items: center;
+  /* Centred on the 18px box: an emoji is a little wider and overhangs it evenly
+     on both sides, as in Recents, instead of only to the right. */
+  justify-content: center;
+  width: 18px;
   transition-property: opacity, transform;
   transition-duration: var(--sidebar-file-tree-chevron-transition-duration);
   transition-timing-function: var(--transition-timing-function);
