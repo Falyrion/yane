@@ -1,0 +1,218 @@
+{
+    "type": "doc",
+    "content": [
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "d998deec-7fd7-4a77-9cff-69294cce8867",
+                "data-toc-id": "d998deec-7fd7-4a77-9cff-69294cce8867",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Monday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "5ea7f9ec-bbb4-43fd-8e9b-cca288626565",
+                "data-toc-id": "5ea7f9ec-bbb4-43fd-8e9b-cca288626565",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Tuesday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "88c49da1-0088-415d-b9e3-b9173bfa17ce",
+                "data-toc-id": "88c49da1-0088-415d-b9e3-b9173bfa17ce",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Wednesday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "878b15d8-d82e-464e-9c9c-e40118c014be",
+                "data-toc-id": "878b15d8-d82e-464e-9c9c-e40118c014be",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Thursday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "7b3f8c78-8f38-40b2-815f-404f1551fb16",
+                "data-toc-id": "7b3f8c78-8f38-40b2-815f-404f1551fb16",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Friday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "02727a5d-fe6b-4e48-b969-b21a4fd03312",
+                "data-toc-id": "02727a5d-fe6b-4e48-b969-b21a4fd03312",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Saturday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
+                "id": "8dc5063f-ec2f-4734-9652-ed1e10806313",
+                "data-toc-id": "8dc5063f-ec2f-4734-9652-ed1e10806313",
+                "level": 2
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Sunday"
+                }
+            ]
+        },
+        {
+            "type": "horizontalRule"
+        },
+        {
+            "type": "taskList",
+            "content": [
+                {
+                    "type": "taskItem",
+                    "content": [
+                        {
+                            "type": "paragraph"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "paragraph"
+        }
+    ]
+}

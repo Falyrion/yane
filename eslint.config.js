@@ -18,6 +18,7 @@ const FEATURE_DEPENDENCIES = {
   'editor-whiteboard': ['pages', 'media'],
   graph: ['workspace', 'settings', 'pages'],
   home: ['pages', 'media'],
+  templates: ['workspace', 'pages'],
 }
 
 const FEATURES = Object.keys(FEATURE_DEPENDENCIES)

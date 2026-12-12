@@ -244,6 +244,7 @@ function readmeText(): string {
     `  - ${t('workspace.readme.safeSync')}`,
     `  - ${t('workspace.readme.safeMove', { option: t('workspace.open.submit') })}`,
     `  - ${t('workspace.readme.safeThemes')}`,
+    `  - ${t('workspace.readme.safeTemplates')}`,
     '',
     t('workspace.readme.riskTitle'),
     `  - ${t('workspace.readme.riskNoteFolders')}`,

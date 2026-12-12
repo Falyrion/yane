@@ -5,6 +5,7 @@
       "newCanvas": "New canvas",
       "search": "Search",
       "graph": "Graph",
+      "templates": "Templates",
       "home": "Home",
       "settings": "Settings",
       "collapse": "Collapse sidebar",
@@ -121,12 +122,13 @@
     "readme": {
       "intro": "This folder is a workspace of yane, a note-taking app. It holds your notes in the app's own format. Open it in yane to read and edit them.",
       "contentsTitle": "What's in this folder:",
-      "contentsAppFolder": "the workspace's settings, page tree, links between pages and custom themes",
+      "contentsAppFolder": "the workspace's settings, page tree, links between pages, custom themes and custom templates",
       "contentsNotesFolder": "one folder per page, named by an ID instead of the page's title",
       "safeTitle": "Safe to do:",
       "safeSync": "Copy, back up or sync this whole folder, for example with OneDrive, Google Drive or Dropbox.",
       "safeMove": "Move or rename this whole folder. Then open it in yane again with \"{option}\".",
       "safeThemes": "Add custom themes as CSS files to .yane/themes/.",
+      "safeTemplates": "Add custom templates to .yane/templates/, each a copy of a page's folder from notes/.",
       "riskTitle": "Can break your workspace:",
       "riskNoteFolders": "Renaming, moving or deleting folders inside notes/. The app finds each page by its folder's name.",
       "riskEditing": "Editing files in .yane/ or notes/ by hand. A small mistake can make a page or the whole workspace unreadable.",
@@ -217,6 +219,20 @@
     "newCanvas": "New canvas",
     "newCanvasText": "Sketch, drop in images and arrange ideas on an endless board.",
     "recentTitle": "Jump back in"
+  },
+  "templates": {
+    "title": "Templates",
+    "text": "A template is a ready-made page to start from. Pick one to create a copy of it in your workspace. Changing the copy never changes the template.",
+    "createFailed": "No page could be created from \"{title}\".",
+    "builtIn": {
+      "title": "Built-in templates"
+    },
+    "custom": {
+      "title": "Custom templates",
+      "text": "Add custom templates to this workspace. Just drop the template folder into the template-folder of this workspace.",
+      "openFolder": "Open templates folder",
+      "openFolderFailed": "The templates folder couldn't be opened: {error}"
+    }
   },
   "graph": {
     "title": "Graph View",

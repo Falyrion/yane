@@ -32,11 +32,25 @@ describe('creating pages', () => {
 
     const note = await store.addPageAtRoot('note')
     expect(note?.type).toBe('note')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), NOTE_INITIAL_CONTENT)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), NOTE_INITIAL_CONTENT, undefined)
 
     const board = await store.addPageAtRoot('whiteboard')
     expect(board?.type).toBe('whiteboard')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), WHITEBOARD_INITIAL_CONTENT)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), WHITEBOARD_INITIAL_CONTENT, undefined)
+  })
+
+  it("copies a template's icon, and its banner only along with its files", async () => {
+    const store = useFilesStore()
+    const meta = { version: 1, type: 'note' as const, title: 'Plan', icon: '📅', banner: { file: 'banner.webp', offsetY: 20 } }
+
+    const full = await store.addPageFromTemplate(meta, 'body', 'templates/plan')
+    expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅', banner: meta.banner })
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(full?.uuid, meta, 'body', 'templates/plan')
+
+    const { banner: _, ...withoutBanner } = meta
+    const bare = await store.addPageFromTemplate(meta, 'body')
+    expect(bare?.banner).toBeUndefined()
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(bare?.uuid, withoutBanner, 'body', undefined)
   })
 
   it('nests any type under any type', async () => {

@@ -210,17 +210,21 @@ export const useFilesStore = defineStore('files', () => {
 
     // Writes a fresh page (meta.json + content.json) and returns a new node (not yet
     // linked into the tree, the callers below place it). The page is empty, or a
-    // copy of `template`'s title, icon and content. The node mirrors the new page's
+    // copy of `template`'s title, icon and content, and with `filesFrom` (a folder
+    // laid out like a page's) its banner and files too. The node mirrors the new page's
     // meta. Resolves only once the files are on disk, so opening the page can't race
     // the write and report it as missing (see loadPage). Returns null when the files
     // couldn't be written, leaving nothing behind on disk.
-    async function makePage(type: PageType, template?: { meta: PageMeta, content: string }): Promise<PageNode | null> {
+    async function makePage(type: PageType, template?: { meta: PageMeta, content: string, filesFrom?: string }): Promise<PageNode | null> {
         const uuid = crypto.randomUUID()
+        // A banner is a file, so it only comes along with the others.
+        const { icon, banner } = template?.meta ?? {}
+        const look = { ...(icon ? { icon } : {}), ...(banner && template?.filesFrom ? { banner } : {}) }
         const meta: PageMeta = template
-            ? { version: META_VERSION, type, title: template.meta.title, ...(template.meta.icon ? { icon: template.meta.icon } : {}) }
+            ? { version: META_VERSION, type, title: template.meta.title, ...look }
             : createMeta(type)
         try {
-            await createPageOnDisk(uuid, meta, template?.content ?? INITIAL_CONTENT[type])
+            await createPageOnDisk(uuid, meta, template?.content ?? INITIAL_CONTENT[type], template?.filesFrom)
         } catch (err) {
             console.error('Failed to create page files', err)
             removePageFromDisk(uuid).catch(() => {})
@@ -228,7 +232,7 @@ export const useFilesStore = defineStore('files', () => {
         }
         // A copied note keeps its title: only an empty one opens to name it.
         if (type === 'note' && !template) newNotes.add(uuid)
-        return { uuid, type: meta.type, title: meta.title, ...(meta.icon ? { icon: meta.icon } : {}) }
+        return { uuid, type: meta.type, title: meta.title, ...look }
     }
 
     // Notes created in this session that haven't been opened yet. The note editor
@@ -254,11 +258,11 @@ export const useFilesStore = defineStore('files', () => {
         return node
     }
 
-    // Create a copy of a template page (its meta and serialized content) at the
-    // bottom of the tree root. Returns the new page, or null when its files
-    // couldn't be written.
-    async function addPageFromTemplate(meta: PageMeta, content: string): Promise<PageNode | null> {
-        const node = await makePage(meta.type, { meta, content })
+    // Create a copy of a template page (its meta and serialized content, and the files
+    // in its folder `filesFrom` when it has any) at the bottom of the tree root.
+    // Returns the new page, or null when its files couldn't be written.
+    async function addPageFromTemplate(meta: PageMeta, content: string, filesFrom?: string): Promise<PageNode | null> {
+        const node = await makePage(meta.type, { meta, content, filesFrom })
         if (!node) return null
 
         pages.value.push(node)

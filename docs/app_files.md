@@ -16,8 +16,9 @@ A workspace folder has the following structure:
 │  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ favourites.json        # Holds references to the pages marked as favourite
 │  ├─ settings.json          # General settings
-│  └─ themes/                # Folder for custom themes
-│     └─ <custom_theme>.css
+│  ├─ themes/                # Folder for custom themes
+│  │  └─ <custom_theme>.css
+│  └─ templates/             # Folder for custom templates. One sub-folder per template.
 │  
 ├─ notes/                   # Folder to hold notes. One sub-folder per page.
 └─ README.txt               # Explains the folder to someone browsing it
@@ -25,7 +26,7 @@ A workspace folder has the following structure:
 
 All required files will be created by the app when creating a new workspace. A folder counts as a workspace when it has `.yane/`.
 
-`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy, sync, move the whole folder, add themes) and what breaks it (renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
+`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy, sync, move the whole folder, add themes and templates) and what breaks it (renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
 
 ## workspace.json and the format version
 
@@ -98,6 +99,23 @@ Note documents are saved as JSON-files. The structure and functionality is the s
 The app does not currently have an integrated synchronization feature, as it functions entirely offline and does not require a user account. A synchronization option will be added at a later date.
 
 However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
+
+## Custom templates
+
+Each folder in `.yane/templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template:
+
+```yaml
+.yane/templates/<any_name>/
+├─ content.json              # Main content of the template
+├─ meta.json                 # Title, icon, type and banner
+│
+├─ banner.<ext>              # Optional banner, named in meta.json
+└─ images/, pdf/, html/, boards/
+```
+
+A new page gets a copy of these files under the same names. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app only reads the folder, and creates it when it is opened from the Templates page.
+
+A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
 
 # General app files (Configs)
 

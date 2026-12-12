@@ -22,6 +22,7 @@ src/
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
 │  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace.json
+│  │  ├─ appFolder.ts             # The .yane/ folders users put files in: path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
 │  │  │                           #   WorkspaceAlert
 │  │  ├─ model/                   # workspaceConfig (config.json and workspace.json formats,
@@ -97,9 +98,19 @@ src/
 │  │  ├─ renderer/                # drawGraph (Canvas2D)
 │  │  └─ views/                   # GraphView
 │  │
-│  └─ home/                       # The start page
+│  ├─ home/                       # The start page
+│  │  ├─ index.ts
+│  │  └─ views/                   # Home
+│  │
+│  └─ templates/                  # Pages that start with content already in them
 │     ├─ index.ts
-│     └─ views/                   # Home
+│     ├─ pageTemplate.ts          # What a template is, makes a page from one
+│     ├─ builtInTemplates.ts      # Lists the templates in built-in/
+│     ├─ workspaceTemplates.ts    # Reads the workspace's own templates (.yane/templates/)
+│     ├─ built-in/                # One folder per template, with a page's meta.json and
+│     │                           #   content.json. A new folder is picked up by itself
+│     ├─ components/              # TemplateCards
+│     └─ views/                   # Templates
 │
 └─ shared/                        # Code that knows nothing about notes
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
@@ -131,5 +142,6 @@ pages              ──> workspace, shared
 media              ──> workspace, settings, shared
 workspace          ──> shared
 home               ──> pages, media, shared
+templates          ──> workspace, pages, shared
 shared             ──> no app or feature code
 ```

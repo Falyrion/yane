@@ -1,4 +1,4 @@
-import { readTextFile, writeTextFile, remove, rename, copyFile, mkdir, exists } from '@tauri-apps/plugin-fs'
+import { readTextFile, writeTextFile, readDir, remove, rename, copyFile, mkdir, exists } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import { getNotesRoot, WORKSPACE_DIRNAME } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
@@ -259,16 +259,42 @@ export async function loadPage(
 // Creates a new page's folder with both of its files. meta.json is written last,
 // so a crash midway leaves a folder that reads as missing rather than as a page
 // with no body. Outside Tauri the page is kept in memory instead.
-export async function createPageOnDisk(uuid: string, meta: PageMeta, content: string): Promise<boolean> {
+//
+// `filesFrom` is a folder laid out like a page's, whose files the content and the
+// banner refer to. They're copied along.
+export async function createPageOnDisk(uuid: string, meta: PageMeta, content: string, filesFrom?: string): Promise<boolean> {
   if (!isTauri()) {
     memoryPages.set(uuid, { meta: serializeMeta(meta), content })
     return true
   }
 
-  await mkdir(await pageDir(uuid), { recursive: true })
+  const dir = await pageDir(uuid)
+  await mkdir(dir, { recursive: true })
+  if (filesFrom) await copyPageFiles(filesFrom, dir, meta)
   await atomicWrite(await contentPath(uuid), content)
   await atomicWrite(await metaPath(uuid), serializeMeta(meta))
   return true
+}
+
+// The folders in a page's folder holding the files its content refers to by name.
+const ASSET_FOLDERS = ['images', 'pdf', 'html', 'boards']
+
+// Copies the files a page's content and banner refer to from one page folder to another.
+// Their names stay the same, so the content fits both. Anything else in the folder
+// (view.json, exports) stays behind.
+async function copyPageFiles(from: string, to: string, meta: PageMeta): Promise<void> {
+  if (meta.banner) await copyFile(await join(from, meta.banner.file), await join(to, meta.banner.file))
+
+  for (const folder of ASSET_FOLDERS) {
+    const source = await join(from, folder)
+    if (!(await exists(source))) continue
+
+    const target = await join(to, folder)
+    await mkdir(target, { recursive: true })
+    for (const entry of await readDir(source)) {
+      if (entry.isFile) await copyFile(await join(source, entry.name), await join(target, entry.name))
+    }
+  }
 }
 
 // Writes a page's body. Returns false once the page is deleted. The folder is never

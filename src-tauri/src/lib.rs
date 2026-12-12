@@ -56,23 +56,28 @@ fn open_pdf(app: tauri::AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-// Open a workspace's themes folder (<root>/.yane/themes) in Explorer / Finder from
-// Settings, creating it first if it doesn't exist yet. Here for the same reason as
-// open_pdf: the workspace can be any folder. Only a folder named `themes` inside a
-// `.yane` folder within the fs scope is accepted.
+// The folders in a workspace's `.yane` folder that users put their own files in.
+const USER_APP_FOLDERS: [&str; 2] = ["themes", "templates"];
+
+// Open a workspace's themes or templates folder (<root>/.yane/themes) in Explorer /
+// Finder, creating it first if it doesn't exist yet. Here for the same reason as
+// open_pdf: the workspace can be any folder. Only a folder named in USER_APP_FOLDERS
+// inside a `.yane` folder within the fs scope is accepted.
 #[tauri::command]
-fn open_themes_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
+fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_fs::FsExt;
     use tauri_plugin_opener::OpenerExt;
 
     let folder = std::path::Path::new(&path);
-    let is_themes_folder = folder.file_name().is_some_and(|name| name == "themes")
+    let is_user_folder = folder
+        .file_name()
+        .is_some_and(|name| USER_APP_FOLDERS.iter().any(|allowed| name == *allowed))
         && folder
             .parent()
             .and_then(|parent| parent.file_name())
             .is_some_and(|name| name == ".yane");
-    if !is_themes_folder || !app.fs_scope().is_allowed(folder) {
-        return Err("only a workspace's themes folder can be opened".into());
+    if !is_user_folder || !app.fs_scope().is_allowed(folder) {
+        return Err("only a workspace's themes or templates folder can be opened".into());
     }
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     app.opener()
@@ -147,7 +152,7 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
-    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_themes_folder, reveal_path])
+    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_app_folder, reveal_path])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has
       // "create": false there) so we can turn on clipboard access: on Windows this

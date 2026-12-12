@@ -5,6 +5,7 @@
             "newCanvas": "Neue Leinwand",
             "search": "Suchen",
             "graph": "Graph",
+            "templates": "Templates",
             "home": "Startseite",
             "settings": "Einstellungen",
             "collapse": "Seitenleiste einklappen",
@@ -121,12 +122,13 @@
         "readme": {
             "intro": "Dieser Ordner ist ein Arbeitsbereich von yane, einer App für Notizen. Er enthält deine Notizen im eigenen Format der App. Öffne ihn in yane, um sie zu lesen und zu bearbeiten.",
             "contentsTitle": "Was in diesem Ordner liegt:",
-            "contentsAppFolder": "Einstellungen, Seitenbaum, Verweise zwischen Seiten und eigene Themes des Arbeitsbereichs",
+            "contentsAppFolder": "Einstellungen, Seitenbaum, Verweise zwischen Seiten, eigene Themes und eigene Templates des Arbeitsbereichs",
             "contentsNotesFolder": "ein Ordner pro Seite, benannt nach einer ID statt nach dem Titel der Seite",
             "safeTitle": "Unbedenklich:",
             "safeSync": "Diesen ganzen Ordner kopieren, sichern oder synchronisieren, zum Beispiel mit OneDrive, Google Drive oder Dropbox.",
             "safeMove": "Diesen ganzen Ordner verschieben oder umbenennen. Öffne ihn danach in yane erneut mit „{option}“.",
             "safeThemes": "Eigene Themes als CSS-Dateien in .yane/themes/ ablegen.",
+            "safeTemplates": "Eigene Templates in .yane/templates/ ablegen, jeweils als Kopie des Ordners einer Seite aus notes/.",
             "riskTitle": "Kann deinen Arbeitsbereich beschädigen:",
             "riskNoteFolders": "Ordner in notes/ umbenennen, verschieben oder löschen. Die App findet jede Seite über den Namen ihres Ordners.",
             "riskEditing": "Dateien in .yane/ oder notes/ von Hand bearbeiten. Schon ein kleiner Fehler kann eine Seite oder den ganzen Arbeitsbereich unlesbar machen.",
@@ -217,6 +219,20 @@
         "newCanvas": "Neue Leinwand",
         "newCanvasText": "Skizziere, füge Bilder ein und ordne Ideen auf einer endlosen Fläche an.",
         "recentTitle": "Weitermachen"
+    },
+    "templates": {
+        "title": "Templates",
+        "text": "Ein Template ist eine vorbereitete Seite, mit der du starten kannst. Wähle eines aus, um eine Kopie davon in deinen Arbeitsbereich einzufügen. Änderungen an der Kopie verändern das Template nicht.",
+        "createFailed": "Aus „{title}“ konnte keine Seite erstellt werden.",
+        "builtIn": {
+            "title": "Integrierte Templates"
+        },
+        "custom": {
+            "title": "Eigene Templates",
+            "text": "Füge eigene Templates hinzu. Kopiere hierzu Templates in den Template-Ordner dieses Arbeitsbereich.",
+            "openFolder": "Template-Ordner öffnen",
+            "openFolderFailed": "Der Template-Ordner konnte nicht geöffnet werden: {error}"
+        }
     },
     "graph": {
         "title": "Graphansicht",

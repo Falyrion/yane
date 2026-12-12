@@ -3,6 +3,7 @@ import PageWithSidebar from '@/app/layout/PageWithSidebar.vue';
 import { Home } from '@/features/home';
 import { Licenses, Settings } from '@/features/settings';
 import { GraphView } from '@/features/graph';
+import { Templates } from '@/features/templates';
 import EditorHost from '@/app/EditorHost.vue';
 import { Welcome } from '@/features/workspace';
 
@@ -43,6 +44,10 @@ export const router = createRouter({
         {
           path: '/graph',
           component: GraphView
+        },
+        {
+          path: '/templates',
+          component: Templates
         },
         {
           path: '/edit-file/:uuid',

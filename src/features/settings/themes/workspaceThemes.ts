@@ -1,7 +1,6 @@
-import { readDir, readTextFile, watch } from '@tauri-apps/plugin-fs'
+import { readDir, readTextFile } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
-import { invoke } from '@tauri-apps/api/core'
-import { getNotesRoot, WORKSPACE_DIRNAME } from '@/features/workspace'
+import { appFolderPath, openAppFolder, watchAppFolder } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
 import type { Theme } from '../model/types'
 import type { ThemeEntry } from './builtInThemes'
@@ -15,14 +14,12 @@ export interface WorkspaceTheme extends ThemeEntry {
   fileName: string
 }
 
-const themesFolder = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'themes')
-
 // Every theme in the folder, by name. Empty outside Tauri and when there's no folder yet.
 // A file that can't be read is left out.
 export async function readWorkspaceThemes(): Promise<WorkspaceTheme[]> {
   if (!isTauri()) return []
 
-  const folder = await themesFolder()
+  const folder = await appFolderPath('themes')
   let entries
   try {
     entries = await readDir(folder)
@@ -54,29 +51,12 @@ export async function readWorkspaceThemes(): Promise<WorkspaceTheme[]> {
     .sort((a, b) => a.name.localeCompare(b.name) || a.fileName.localeCompare(b.fileName))
 }
 
-// Calls back (debounced) when anything in the themes folder changes, also when the folder
-// itself is created or removed. Returns what stops it. Does nothing outside Tauri.
-//
-// Only an existing folder can be watched and the themes folder may not exist yet, so the
-// workspace's .yane folder (which always does) is watched, and only changes under
-// themes/ count.
-export async function watchWorkspaceThemes(callback: () => void): Promise<() => void> {
-  if (!isTauri()) return () => {}
-  const normalize = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-  const folder = normalize(await themesFolder())
-  const isThemesPath = (path: string) => {
-    const p = normalize(path)
-    return p === folder || p.startsWith(`${folder}/`)
-  }
-  return watch(
-    await join(getNotesRoot(), WORKSPACE_DIRNAME),
-    (event) => { if (event.paths.some(isThemesPath)) callback() },
-    { recursive: true, delayMs: 150 },
-  )
+// Calls back when anything in the themes folder changes. Returns what stops it.
+export function watchWorkspaceThemes(callback: () => void): Promise<() => void> {
+  return watchAppFolder('themes', callback)
 }
 
 // Opens the themes folder in Explorer / Finder, creating it first if needed.
-export async function openThemesFolder(): Promise<void> {
-  if (!isTauri()) return
-  await invoke('open_themes_folder', { path: await themesFolder() })
+export function openThemesFolder(): Promise<void> {
+  return openAppFolder('themes')
 }

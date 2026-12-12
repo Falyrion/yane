@@ -1,4 +1,5 @@
 export { default as WorkspaceSwitcher } from './components/WorkspaceSwitcher.vue'
 export { default as Welcome } from './views/Welcome.vue'
 export { useRootPathStore } from './stores/rootPathStore'
+export { appFolderPath, openAppFolder, watchAppFolder } from './appFolder'
 export { getNotesRoot, currentNotesRoot, onBeforeRootChange, currentLanguage, saveLanguage, WORKSPACE_DIRNAME } from './notesRoot'

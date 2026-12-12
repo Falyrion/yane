@@ -31,7 +31,21 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   }),
   exists: async (path: string) => fs.files.has(path) || fs.locked.has(path) || fs.dirs.has(path),
   mkdir: vi.fn(async (path: string) => { fs.dirs.add(path) }),
-  copyFile: async () => {},
+  copyFile: vi.fn(async (from: string, to: string) => {
+    const text = fs.files.get(from)
+    if (text === undefined) throw new Error('not found')
+    if (!fs.dirs.has(to.slice(0, to.lastIndexOf('/')))) throw new Error('no such directory')
+    fs.files.set(to, text)
+  }),
+  readDir: async (path: string) => {
+    if (!fs.dirs.has(path)) throw new Error('not found')
+    const within = (entry: string) => entry.startsWith(`${path}/`) && !entry.slice(path.length + 1).includes('/')
+    const entry = (full: string, isFile: boolean) => ({ name: full.slice(path.length + 1), isFile, isDirectory: !isFile, isSymlink: false })
+    return [
+      ...[...fs.dirs].filter(within).map((dir) => entry(dir, false)),
+      ...[...fs.files.keys()].filter(within).map((file) => entry(file, true)),
+    ]
+  },
   remove: vi.fn(async (path: string) => {
     fs.dirs.delete(path)
     for (const file of [...fs.files.keys()]) {
@@ -149,6 +163,31 @@ describe('createPageOnDisk', () => {
     await createPageOnDisk('page', createMeta('note'), '{"ok":true}')
     const renamed = vi.mocked(rename).mock.calls.map(([, to]) => to)
     expect(renamed).toEqual([CONTENT, META])
+  })
+
+  describe("with another folder's files", () => {
+    const FROM = 'root/.yane/templates/plan'
+    const meta = { ...createMeta('note'), banner: { file: 'banner.webp', offsetY: 50 } }
+
+    beforeEach(() => {
+      for (const dir of ['', '/images', '/images/nested', '/boards', '/other']) fs.dirs.add(FROM + dir)
+      for (const file of ['banner.webp', 'view.json', 'Plan.md', 'images/a.webp', 'images/b.gif', 'boards/c.json', 'other/d.txt']) {
+        fs.files.set(`${FROM}/${file}`, file)
+      }
+    })
+
+    it('copies the banner and the asset folders, and nothing else', async () => {
+      await createPageOnDisk('page', meta, '{"ok":true}', FROM)
+      const copied = [...fs.files.keys()].filter((path) => path.startsWith(`${DIR}/`)).map((path) => path.slice(DIR.length + 1))
+      expect(copied.sort()).toEqual(['banner.webp', 'boards/c.json', 'content.json', 'images/a.webp', 'images/b.gif', 'meta.json'])
+      expect(await load()).toEqual({ status: 'ok', meta, content: '{"ok":true}' })
+    })
+
+    it('writes no meta.json when a file could not be copied', async () => {
+      fs.files.delete(`${FROM}/banner.webp`)
+      await expect(createPageOnDisk('page', meta, '{"ok":true}', FROM)).rejects.toThrow()
+      expect(fs.files.has(META)).toBe(false)
+    })
   })
 })
 

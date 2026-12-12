@@ -7,7 +7,7 @@
   import { useRootPathStore } from '@/features/workspace'
   import { isTauri, isMacOS } from '@/shared/platform'
   import TitleBar from '@/app/layout/TitleBar.vue'
-  import { addWelcomePage } from '@/app/templates'
+  import { addWelcomePage } from '@/features/templates'
 
   // macOS uses the native decorated window (rounded corners + shadow drawn by the
   // OS, see tauri.macos.conf.json), so the CSS rounding/transparency that shapes
