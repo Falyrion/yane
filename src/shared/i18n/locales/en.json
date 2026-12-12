@@ -521,7 +521,8 @@
     "html": {
       "label": "HTML embed",
       "title": "Embed HTML",
-      "warning": "Embeded HTML-files can execute code. This runs whenever this page opens. Only embed files you wrote yourself or trust.",
+      "info": "Create fully custom blocks with HTML, CSS and JavaScript. Embeded HTML-files must be self-containing.",
+      "warning": "Attention: Embeded HTML-files can execute code. This runs whenever this page opens. Only embed files you wrote yourself or trust.",
       "selectFile": "Select HTML file",
       "missing": "The HTML file is missing. It may have been moved or deleted.",
       "notHtml": "Choose an HTML file (.html or .htm).",
@@ -555,6 +556,7 @@
         "callout": "Callout",
         "codeBlock": "Code block",
         "equation": "Equation",
+        "custom": "Custom block",
         "sketch": "Sketch",
         "timeline": "Timeline",
         "image": "Image",

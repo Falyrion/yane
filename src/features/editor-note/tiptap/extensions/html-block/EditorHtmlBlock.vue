@@ -216,7 +216,11 @@ onBeforeUnmount(() => {
         <p class="html-block__title">
           {{ status === 'missing' ? t('editorNote.html.missing') : t('editorNote.html.title') }}
         </p>
+
+        <p class="html-block__hint">{{ t('editorNote.html.info') }}</p>
+
         <p class="html-block__hint">{{ t('editorNote.html.warning') }}</p>
+      
       </div>
 
       <button

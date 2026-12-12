@@ -521,6 +521,7 @@
         "html": {
             "label": "HTML-Einbettung",
             "title": "HTML einbetten",
+            "info": "Erstellen Sie mithilfe von HTML, CSS und JavaScript vollständig benutzerdefinierte Blöcke. Eingebettete HTML-Dateien müssen in sich abgeschlossen sein.",
             "warning": "Achtung: Eingebettete HTML-Dateien können Code ausführen. Dieser läuft bei jedem Öffnen dieser Seite. Bette nur Code ein, den du selbst geschrieben hast oder dem du vertraust!",
             "selectFile": "HTML-Datei auswählen",
             "missing": "Die HTML-Datei fehlt. Sie wurde vielleicht verschoben oder gelöscht.",
@@ -555,6 +556,7 @@
                 "callout": "Hinweis",
                 "codeBlock": "Codeblock",
                 "equation": "Formel",
+                "custom": "Benutzerdefinierter Block",
                 "sketch": "Skizze",
                 "timeline": "Zeitleiste",
                 "image": "Bild",

@@ -1113,6 +1113,47 @@
         {
             "type": "heading",
             "attrs": {
+                "id": "95398a86-7a78-44ca-a229-8e8f29f8b414",
+                "data-toc-id": "95398a86-7a78-44ca-a229-8e8f29f8b414",
+                "level": 3
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "Custom Blocks"
+                }
+            ]
+        },
+        {
+            "type": "callout",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": "Still not enough blocks available in the app? You can create fully custom blocks with HTML, CSS and JavaScript. Simply embed your code file with "
+                        },
+                        {
+                            "type": "text",
+                            "marks": [
+                                {
+                                    "type": "code"
+                                }
+                            ],
+                            "text": "/custom block"
+                        },
+                        {
+                            "type": "text",
+                            "text": "."
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "heading",
+            "attrs": {
                 "id": "bde78c05-8e3f-4743-ab53-743b21e25b1a",
                 "data-toc-id": "bde78c05-8e3f-4743-ab53-743b21e25b1a"
             },

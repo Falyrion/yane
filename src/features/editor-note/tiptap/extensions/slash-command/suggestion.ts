@@ -345,6 +345,7 @@ const items: SlashCommandItem[] = [
   // Section 'Advanced & Technical'
   // -----------------------------------------------------------------------
 
+  // Code
   {
     title: 'editorNote.slashCommand.items.codeBlock',
     section: 'editorNote.slashCommand.sections.advanced',
@@ -361,6 +362,8 @@ const items: SlashCommandItem[] = [
         .toggleCodeBlock({ language: useCodeBlockLanguageStore().lastLanguage as string })
         .run(),
   },
+
+  // Equation
   {
     title: 'editorNote.slashCommand.items.equation',
     section: 'editorNote.slashCommand.sections.advanced',
@@ -375,6 +378,18 @@ const items: SlashCommandItem[] = [
     // chain, which is past the "/query" that deleteRange has just removed.
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).insertBlockMath({ latex: 'F = G \\frac{m_1 m_2}{r^2}', pos: range.from }).run(),
+  },
+
+  // Custom block
+  {
+    title: 'editorNote.slashCommand.items.custom',
+    section: 'editorNote.slashCommand.sections.advanced',
+    icon: 'M18.9,21l-5.48-5.48l2.1-2.1L21,18.9L18.9,21ZM5.1,21L3,18.9L9.9,12L8.2,10.3L7.5,11L6.23,9.73v2.05l-0.7,0.7L2.5,9.45l0.7-0.7H5.25L4,7.5L7.55,3.95q0.5-0.5 1.07-0.73T9.8,3t1.18,0.22t1.07,0.73l-2.3,2.3L11,7.5L10.3,8.2L12,9.9l2.25-2.25q-0.1-0.27-0.16-0.57t-0.06-0.6q0-1.47 1.01-2.49t2.49-1.01q0.38,0 0.71,0.07q0.34,0.08 0.69,0.23L16.45,5.75l1.8,1.8l2.48-2.48q0.18,0.35 0.24,0.69t0.06,0.71q0,1.48-1.01,2.49Q19,9.98 17.53,9.98q-0.3,0-0.6-0.05q-0.3-0.05-0.57-0.17L5.1,21Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['html', 'embed', 'iframe', 'custom', 'script', 'widget'],
+    // An empty HTML block, which asks for its file itself (see extensions/html-block).
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).insertHtmlBlock().run(),
   },
 
   // -----------------------------------------------------------------------
