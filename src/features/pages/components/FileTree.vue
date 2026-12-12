@@ -35,7 +35,7 @@ const { collapsed, toggle, expand, collapseAll } = useFileTreeCollapse()
 
 // Shared context menu (rendered once by <FileTreeContextMenu>). The kebab opens
 // it next to the button; right-clicking a row opens it at the cursor (and
-// suppresses the native WebView menu). `menu.state.node` tells us which row is
+// suppresses the native WebView menu). `menu.isOpenFor` tells us which row is
 // currently showing it.
 const menu = useFileTreeContextMenu()
 
@@ -206,13 +206,13 @@ function toggleSection() {
       <!-- Page row: disclosure/icon + name (opens) + more-actions. -->
       <div
         class="file-tree__row"
-        :class="[{ 'is-menu-open': menu.state.node?.uuid === node.uuid, 'is-active': isActive(node) }, dropClass(node)]"
+        :class="[{ 'is-menu-open': menu.isOpenFor(node, 'tree'), 'is-active': isActive(node) }, dropClass(node)]"
         draggable="true"
         @dragstart="onDragStart($event, node)"
         @dragover="onDragOver($event, node)"
         @drop="onDrop(node)"
         @dragend="drag.clear()"
-        @contextmenu.prevent.stop="menu.openAt($event, node)"
+        @contextmenu.prevent.stop="menu.openAt($event, node, 'tree')"
       >
         <button
           type="button"
@@ -243,7 +243,7 @@ function toggleSection() {
         >{{ node.title }}</RouterLink>
 
         <!-- More-actions button: appears on hover, pinned right, overlays text. -->
-        <span class="file-tree__actions" role="button" @click.stop.prevent="menu.open($event, node)">
+        <span class="file-tree__actions" role="button" @click.stop.prevent="menu.open($event, node, 'tree')">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z"/></svg>
         </span>
       </div>

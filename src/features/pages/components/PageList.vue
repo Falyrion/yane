@@ -1,23 +1,23 @@
 <!--
 A titled section of the sidebar that lists pages as links, hidden while there are
-none. Clicking the title shows or hides the rows. RecentPages and FavouritePages
-each pass in their own list.
+none. Clicking the title shows or hides the rows. The more-actions button of a row,
+or a right-click on it, opens the file tree's menu for its page. RecentPages and
+FavouritePages each pass in their own list.
 -->
 
 <script setup lang="ts">
   import PageIcon from '@/features/pages/components/PageIcon.vue';
+  import { useFileTreeContextMenu, type MenuList } from '@/features/pages/composables/useFileTreeContextMenu';
   import type { PageNode } from '@/features/pages/model/types';
   import { useI18n } from 'vue-i18n';
 
   const { t } = useI18n();
+  const menu = useFileTreeContextMenu()
 
   // The collapsed state is owned by the Sidebar (it saves it in settings.json), so
   // the title only asks for the change.
-  defineProps<{ title: string; pages: PageNode[]; sectionCollapsed: boolean }>()
-  const emit = defineEmits<{
-    'toggle-section': []
-    'row-contextmenu': [event: MouseEvent, page: PageNode]
-  }>()
+  defineProps<{ title: string; list: MenuList; pages: PageNode[]; sectionCollapsed: boolean }>()
+  const emit = defineEmits<{ 'toggle-section': [] }>()
 </script>
 
 <template>
@@ -47,12 +47,19 @@ each pass in their own list.
         :key="page.uuid"
         :to="`/edit-file/${page.uuid}`"
         class="page-list__row"
-        @contextmenu="emit('row-contextmenu', $event, page)"
+        :class="{ 'is-menu-open': menu.isOpenFor(page, list) }"
+        @contextmenu="menu.openAt($event, page, list)"
       >
         <i class="page-list__glyph">
           <PageIcon :type="page.type" :icon="page.icon" />
         </i>
-        <span>{{ page.title || t('common.untitled') }}</span>
+        <span class="page-list__label">{{ page.title || t('common.untitled') }}</span>
+
+        <!-- More-actions button: appears on hover, pinned right. Inside the link, so
+             it stops the click from opening the page. -->
+        <span class="page-list__actions" role="button" @click.stop.prevent="menu.open($event, page, list)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z"/></svg>
+        </span>
       </RouterLink>
     </template>
 
@@ -94,6 +101,7 @@ each pass in their own list.
   /* Shares the file-tree row geometry so the whole sidebar reads as one list
      (icon at 10px, label at 48px). */
   .page-list__row {
+    position: relative; /* positioning context for the hover actions button */
     display: flex;
     align-items: center;
     width: 100%;
@@ -118,7 +126,7 @@ each pass in their own list.
     transform: translateX(var(--sidebar-item-offset-hover));
   }
 
-  .page-list__row > span {
+  .page-list__label {
     min-width: 0;
     padding-left: 10px;
     overflow: hidden;
@@ -126,8 +134,40 @@ each pass in their own list.
     text-overflow: ellipsis;
   }
 
-  /* Leading glyph: Holds either the page's emoji or the fallback doc SVG. An <i>
-     (not a <span>) so it doesn't pick up the label styling above. */
+  /* Room for the actions button, so the label ends in an ellipsis instead of sliding
+     under it (as in the file tree). */
+  .page-list__row:hover .page-list__label,
+  .page-list__row.is-menu-open .page-list__label {
+    margin-right: 34px;
+  }
+
+  /* More-actions button, as in the file tree (.file-tree__actions). */
+  .page-list__actions {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    display: none; /* revealed on row hover */
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .page-list__row:hover .page-list__actions,
+  .page-list__row.is-menu-open .page-list__actions {
+    display: inline-flex;
+  }
+
+  .page-list__actions svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: var(--sidebar-item-icon-color-hover);
+  }
+
+  /* Leading glyph: Holds either the page's emoji or the fallback doc SVG. */
   .page-list__glyph {
     flex: none;
     display: inline-flex;

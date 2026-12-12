@@ -10,8 +10,12 @@ import type { PageNode } from '../model/types'
 
 interface Anchor { top: number, left: number, bottom: number, right: number }
 
+// The sidebar list a row belongs to. A page can be in all three at once.
+export type MenuList = 'tree' | 'favourites' | 'recents'
+
 interface ContextMenuState {
   node: PageNode | null            // node the menu is open for (null = closed, or root)
+  list: MenuList                   // list holding the row that opened it
   root: boolean                    // open for empty sidebar space rather than a node
   anchor: Anchor                   // viewport rect of the button that opened it
   top: number                      // resolved menu position (set by the component
@@ -20,16 +24,22 @@ interface ContextMenuState {
 
 const state = reactive<ContextMenuState>({
   node: null,
+  list: 'tree',
   root: false,
   anchor: { top: 0, left: 0, bottom: 0, right: 0 },
   top: 0,
   left: 0,
 })
 
+// Whether the menu is open for `node`'s row in `list`.
+function isOpenFor(node: PageNode, list: MenuList): boolean {
+  return state.node?.uuid === node.uuid && state.list === list
+}
+
 // Open the menu for `node`, anchored to the element that was clicked. Clicking
-// the same node's trigger again toggles it closed.
-function open(event: MouseEvent, node: PageNode) {
-  if (state.node?.uuid === node.uuid) {
+// the same row's trigger again toggles it closed.
+function open(event: MouseEvent, node: PageNode, list: MenuList) {
+  if (isOpenFor(node, list)) {
     state.node = null
     return
   }
@@ -39,6 +49,7 @@ function open(event: MouseEvent, node: PageNode) {
   state.top = r.top
   state.left = r.left
   state.root = false
+  state.list = list
   state.node = node
 }
 
@@ -46,13 +57,14 @@ function open(event: MouseEvent, node: PageNode) {
 // zero-size anchor at the cursor, so the menu opens down-right from it and flips
 // up/left at the screen edges. Unlike `open()` it never toggles: right-clicking
 // again (same row or another) just moves the menu to the new spot.
-function openAt(event: MouseEvent, node: PageNode) {
+function openAt(event: MouseEvent, node: PageNode, list: MenuList) {
   const x = event.clientX
   const y = event.clientY
   state.anchor = { top: y, left: x, bottom: y, right: x }
   state.top = y
   state.left = x
   state.root = false
+  state.list = list
   state.node = node
 }
 
@@ -74,5 +86,5 @@ function close() {
 }
 
 export function useFileTreeContextMenu() {
-  return { state, open, openAt, openRootAt, close }
+  return { state, isOpenFor, open, openAt, openRootAt, close }
 }
