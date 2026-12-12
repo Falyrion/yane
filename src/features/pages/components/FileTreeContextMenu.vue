@@ -7,7 +7,7 @@ space opens it without a page (the root menu): then it only holds "Add page" and
 "Add canvas", which add at the top of the tree.
 Holds structural/navigation actions only. Title and icon are edited in the
 editor header (meta.json is their source of truth). Rows in the sidebar's
-Favourites section open this menu too.
+Favourites and Recents sections open this menu too.
 -->
 
 <script setup lang="ts">

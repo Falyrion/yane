@@ -34,8 +34,8 @@
   // Right-click on empty space
   // -----------------------------------------------------------------------
   // Opens the file tree's menu with only "Add page" and "Add canvas", which add
-  // at the tree root. Page rows open their own menu and stop the event; other
-  // controls (quick actions, recent pages, the footer) keep no menu at all.
+  // at the tree root. Page rows (in the tree, Favourites and Recents) open the menu
+  // for their page; other controls (quick actions, the footer) keep no menu at all.
   function onContextMenu(event: MouseEvent) {
     // The rail has no file tree to add pages to.
     if (collapsed.value) return
