@@ -164,7 +164,7 @@
             "cantUndo": "Das kann nicht rückgängig gemacht werden."
         },
         "fileTree": {
-            "title": "Seiten",
+            "title": "Alle Seiten",
             "expand": "{title} aufklappen",
             "collapse": "{title} zuklappen",
             "open": "{title} öffnen"

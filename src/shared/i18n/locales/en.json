@@ -164,7 +164,7 @@
       "cantUndo": "This can't be undone."
     },
     "fileTree": {
-      "title": "Pages",
+      "title": "All pages",
       "expand": "Expand {title}",
       "collapse": "Collapse {title}",
       "open": "Open {title}"
