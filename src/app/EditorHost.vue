@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import { computed, watch, type Component } from 'vue'
+  import { computed, onUnmounted, watch, type Component } from 'vue'
+  import { useI18n } from 'vue-i18n'
   import { EditFile } from '@/features/editor-note'
   import { EditWhiteboard } from '@/features/editor-whiteboard'
   import { PageError, useFilesStore, useRecentsStore, type PageType } from '@/features/pages'
@@ -28,6 +29,14 @@
   // Immediate + on every uuid change, so both landing here and switching pages
   // count as an open.
   watch(() => node.value?.uuid, (uuid) => { if (uuid) recentsStore.recordOpen(uuid) }, { immediate: true })
+
+  // The browser tab shows the open page's title, following renames. Everywhere else
+  // (and for a page that isn't found) it shows the app's name, as in index.html.
+  const APP_TITLE = 'yane'
+  const { t } = useI18n()
+  const tabTitle = computed(() => (node.value ? node.value.title || t('common.untitled') : APP_TITLE))
+  watch(tabTitle, (title) => { document.title = title }, { immediate: true })
+  onUnmounted(() => { document.title = APP_TITLE })
 </script>
 
 <template>
