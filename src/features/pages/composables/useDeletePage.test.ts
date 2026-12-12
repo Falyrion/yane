@@ -8,6 +8,8 @@ const router = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRouter: () => router }))
 
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+
 vi.mock('@/features/pages/persistence', () => ({
   readIndex: vi.fn(async () => null),
   writeIndex: vi.fn(async () => true),

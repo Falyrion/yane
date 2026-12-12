@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+
 vi.mock('@/features/pages/persistence', () => ({
   readIndex: vi.fn(async () => null),
   writeIndex: vi.fn(async () => true),

@@ -41,7 +41,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 
 import { writeTextFile, rename, mkdir, remove } from '@tauri-apps/plugin-fs'
-import { createPageOnDisk, isPageRemoved, loadPage, readGraph, removePageFromDisk, writeGraph, writePageContent, writePageMeta } from './persistence'
+import { createPageOnDisk, isPageRemoved, loadPage, readFavourites, readGraph, removePageFromDisk, writeFavourites, writeGraph, writePageContent, writePageMeta } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 
@@ -194,6 +194,35 @@ describe('writes', () => {
     await expect(writePageContent('page', '{"v":1}')).rejects.toThrow('no such directory')
     expect(mkdir).not.toHaveBeenCalled()
     expect(fs.dirs.has(DIR)).toBe(false)
+  })
+})
+
+describe('favourites.json', () => {
+  const FAVOURITES = 'root/.yane/favourites.json'
+
+  beforeEach(() => fs.dirs.add('root/.yane'))
+
+  it('reads back what was written, and is written atomically', async () => {
+    await writeFavourites(['b', 'a'])
+    expect(await readFavourites()).toEqual(['b', 'a'])
+    expect(rename).toHaveBeenCalledWith(`${FAVOURITES}.tmp`, FAVOURITES)
+  })
+
+  it('reads as null when missing or damaged, and can be written over', async () => {
+    expect(await readFavourites()).toBeNull()
+
+    fs.files.set(FAVOURITES, '{ nope')
+    expect(await readFavourites()).toBeNull()
+
+    await writeFavourites(['a'])
+    expect(await readFavourites()).toEqual(['a'])
+  })
+
+  it('does nothing without a filesystem', async () => {
+    tauri = false
+    expect(await writeFavourites(['a'])).toBe(false)
+    expect(await readFavourites()).toBeNull()
+    expect(writeTextFile).not.toHaveBeenCalled()
   })
 })
 

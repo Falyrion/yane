@@ -15,6 +15,7 @@ import { INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/feat
 import type { PageBanner, PageNode, PageType } from '../model/types'
 import type { DropPosition } from '../composables/useFileTreeDrag'
 import { useFileTreeCollapse } from '../composables/useFileTreeCollapse'
+import { useFavouritesStore } from './useFavouritesStore'
 import { useLinksStore } from './useLinksStore'
 
 
@@ -291,7 +292,8 @@ export const useFilesStore = defineStore('files', () => {
     // ------------------------------------------------------------------------------
 
     // Deletes the page `uuid` and its entire subtree from the tree, removes every
-    // affected page directory from disk, and saves index.json and graph.json.
+    // affected page directory from disk, and saves index.json and graph.json. The pages
+    // are no longer favourites either.
     // Page-reference blocks elsewhere that pointed into the subtree become dead links
     // (rendered as a tombstone by the reference node view), which no longer count as
     // connections. No-op if the page doesn't exist.
@@ -310,6 +312,7 @@ export const useFilesStore = defineStore('files', () => {
         }
 
         saveIndex().catch((err) => console.error('Failed to save index.json on delete', err))
+        useFavouritesStore().removePages(removedUuids)
         useLinksStore().removePages(removedUuids).catch((err) => console.error('Failed to save graph.json on delete', err))
     }
 

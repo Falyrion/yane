@@ -37,7 +37,7 @@ import {
 
 // A workspace root holds two folders and a text file:
 //  - .yane/      the app's own files (index.json + .bak, graph.json, recents.json,
-//                settings.json, workspace.json). Its presence is what marks a folder
+//                favourites.json, settings.json, workspace.json). Its presence is what marks a folder
 //                as a workspace;
 //  - notes/      one folder per page;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).

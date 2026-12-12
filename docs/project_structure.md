@@ -41,18 +41,20 @@ src/
 │  │  │                           #   the generated token reference (docs/themes/)
 │  │  └─ views/                   # Settings
 │  │
-│  ├─ pages/                      # Page tree, page files, links between pages and recents
+│  ├─ pages/                      # Page tree, page files, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, graph.json
-│  │  │                           #   and page files
+│  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, favourites.json,
+│  │  │                           #   graph.json and page files
 │  │  ├─ syncPageLinks.ts         # Records what a page's content references
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
-│  │  │                           #   RecentPages, TopBar
+│  │  │                           #   PageList (the section RecentPages and FavouritePages
+│  │  │                           #   share), TopBar
 │  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
 │  │  │                           #   useFileTreeContextMenu, useFileTreeDrag
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
 │  │  │                           #   pageLinks (graph.json format)
-│  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore
+│  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore,
+│  │                              #   useFavouritesStore
 │  │
 │  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
 │  │  ├─ index.ts

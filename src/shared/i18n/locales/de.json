@@ -172,7 +172,8 @@
         "contextMenu": {
             "addPage": "Seite hinzufügen",
             "addCanvas": "Leinwand hinzufügen",
-            "pin": "Anheften",
+            "addFavourite": "Favorit hinzufügen",
+            "removeFavourite": "Favorit entfernen",
             "revealExplorer": "Im Datei-Explorer anzeigen",
             "revealFinder": "Im Finder anzeigen"
         },
@@ -189,6 +190,9 @@
         "picker": {
             "placeholder": "Mit Seite verknüpfen…",
             "noResults": "Keine Seiten gefunden"
+        },
+        "favourites": {
+            "title": "Favoriten"
         },
         "recents": {
             "title": "Zuletzt geöffnet"

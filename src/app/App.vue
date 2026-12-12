@@ -2,7 +2,7 @@
   import { ref, onMounted, onBeforeUnmount } from 'vue'
   import { useRouter } from 'vue-router'
   import { getCurrentWindow } from '@tauri-apps/api/window'
-  import { DeletePageDialog, SearchPagesDialog, useFilesStore, useLinksStore, useRecentsStore } from '@/features/pages'
+  import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore } from '@/features/pages'
   import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, DEFAULT_SETTINGS } from '@/features/settings'
   import { useRootPathStore } from '@/features/workspace'
   import { isTauri, isMacOS } from '@/shared/platform'
@@ -26,6 +26,7 @@
   const languageStore = useLanguageStore()
   const rootPathStore = useRootPathStore()
   const recentsStore = useRecentsStore()
+  const favouritesStore = useFavouritesStore()
   const linksStore = useLinksStore()
   const router = useRouter()
 
@@ -45,11 +46,11 @@
 
   rootPathStore.configure({
     seedFiles: { 'settings.json': JSON.stringify(DEFAULT_SETTINGS, null, 2) },
-    // The in-memory tree, "Recents" list, page links and settings came from the
-    // previous workspace; reload them from the new one. load() re-collapses every
+    // The in-memory tree, "Recents" and "Favourites" lists, page links and settings
+    // came from the previous workspace; reload them from the new one. load() re-collapses every
     // folder, so the new workspace opens fully collapsed.
     onRootChanged: async () => {
-      await Promise.all([filesStore.load(), recentsStore.load(), linksStore.load()])
+      await Promise.all([filesStore.load(), recentsStore.load(), favouritesStore.load(), linksStore.load()])
       await loadSettingsStores()
     },
     // A new workspace starts with the welcome note, opened.
@@ -140,6 +141,7 @@
     }
 
     await recentsStore.load()
+    await favouritesStore.load()
     // Before any route opens, as opening a page updates its links.
     await linksStore.load()
     // Before the routes show, so the home page doesn't flash first.

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { isReactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+
 vi.mock('@/features/pages/persistence', () => ({
   readIndex: vi.fn(async () => null),
   writeIndex: vi.fn(async () => true),
@@ -9,10 +11,13 @@ vi.mock('@/features/pages/persistence', () => ({
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
   writeGraph: vi.fn(async () => true),
+  readFavourites: vi.fn(async () => null),
+  writeFavourites: vi.fn(async () => true),
 }))
 
 import { createPageOnDisk, removePageFromDisk, writeGraph, writeIndex, writePageMeta } from '@/features/pages/persistence'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
+import { useFavouritesStore } from './useFavouritesStore'
 import { useFilesStore } from './useFileStore'
 import { useLinksStore } from './useLinksStore'
 
@@ -137,6 +142,20 @@ describe('deleteNode', () => {
     store.deleteNode(gone)
 
     expect(links.links).toEqual({ [a]: [b] })
+  })
+
+  it('removes the whole subtree from the favourites', async () => {
+    const store = useFilesStore()
+    const favourites = useFavouritesStore()
+    await favourites.load()
+    const parent = (await store.addPageAtRoot('note'))!.uuid
+    const child = (await store.addChildPage(parent, 'whiteboard'))!.uuid
+    const other = (await store.addPageAtRoot('note'))!.uuid
+    for (const uuid of [parent, other, child]) favourites.toggle(uuid)
+
+    store.deleteNode(parent)
+
+    expect(favourites.favourites).toEqual([other])
   })
 })
 

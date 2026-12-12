@@ -2,7 +2,7 @@
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
   import { useI18n } from 'vue-i18n';
-  import { FileTree, FileTreeContextMenu, RecentPages, useFilesStore, useFileTreeContextMenu, useSearchPages, type PageType } from '@/features/pages';
+  import { FavouritePages, FileTree, FileTreeContextMenu, RecentPages, useFilesStore, useFileTreeContextMenu, useSearchPages, type PageType } from '@/features/pages';
   import { WorkspaceSwitcher } from '@/features/workspace';
   import { useSidebarPrefsStore } from '@/features/settings';
 
@@ -13,7 +13,7 @@
   // at the top, and Home, Settings and the toggle at the bottom. Saved in
   // settings.json.
   const sidebarPrefs = useSidebarPrefsStore()
-  const { collapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
+  const { collapsed, favouritesCollapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
 
   const { t } = useI18n()
   const router = useRouter()
@@ -86,11 +86,17 @@
     </div>
 
     <!-- --------------------------------------------------------------------
-    Scroll area: the recently opened pages and the file tree share one
-    scrollbar, between the fixed buttons above and the fixed footer below.
+    Scroll area: the favourites, the recently opened pages and the file tree
+    share one scrollbar, between the fixed buttons above and the fixed footer below.
     --------------------------------------------------------------------- -->
 
     <div v-show="!collapsed" class="sidebar-scroll">
+
+      <!-- Favourite pages. Clicking its title collapses it (saved in settings.json). -->
+      <FavouritePages
+        :section-collapsed="favouritesCollapsed"
+        @toggle-section="sidebarPrefs.toggleFavouritesCollapsed()"
+      />
 
       <!-- Recently opened pages. Clicking its title collapses it (saved in settings.json). -->
       <RecentPages
@@ -178,7 +184,7 @@
   /* The quick-action buttons stay at the top while the area below scrolls. The
      gap below them belongs here too, so it stays put rather than scrolling away:
      it stands in for the top gap of the first section in the scroll area (see
-     below), which is "Recents" (25px margin) or, with no recent pages, "Notes". */
+     below), which is "Favourites" or "Recents" (25px margin) or, with neither, "Pages". */
   .sidebar-top {
     flex-shrink: 0;
     padding-bottom: 25px;
@@ -186,7 +192,7 @@
 
   /* The first section starts flush with the scroll area; the fixed gap above
      replaces its own. */
-  .sidebar-scroll > :first-child :deep(.recent-pages__title) {
+  .sidebar-scroll > :first-child :deep(.page-list__title) {
     margin-top: 0;
   }
 
@@ -194,7 +200,7 @@
     padding-top: 0;
   }
 
-  /* The recent pages and the file tree scroll together in the free height, so
+  /* The page lists and the file tree scroll together in the free height, so
      the buttons above and the footer below stay in place. */
   .sidebar-scroll {
     flex: 1 1 auto;

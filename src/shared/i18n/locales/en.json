@@ -172,7 +172,8 @@
     "contextMenu": {
       "addPage": "Add page",
       "addCanvas": "Add canvas",
-      "pin": "Pin",
+      "addFavourite": "Add favourite",
+      "removeFavourite": "Remove favourite",
       "revealExplorer": "Reveal in file explorer",
       "revealFinder": "Reveal in Finder"
     },
@@ -189,6 +190,9 @@
     "picker": {
       "placeholder": "Link to page…",
       "noResults": "No pages found"
+    },
+    "favourites": {
+      "title": "Favourites"
     },
     "recents": {
       "title": "Recents"

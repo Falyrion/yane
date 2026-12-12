@@ -6,8 +6,8 @@ it or at the cursor for a right-click on a row. A right-click on empty sidebar
 space opens it without a page (the root menu): then it only holds "Add page" and
 "Add canvas", which add at the top of the tree.
 Holds structural/navigation actions only. Title and icon are edited in the
-editor header (meta.json is their source of truth). Some actions (open in
-new tab, favourites) are placeholders not wired up yet.
+editor header (meta.json is their source of truth). Rows in the sidebar's
+Favourites section open this menu too.
 -->
 
 <script setup lang="ts">
@@ -16,6 +16,7 @@ import { useRouter } from 'vue-router'
 import { useFileTreeContextMenu } from '@/features/pages/composables/useFileTreeContextMenu'
 import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCollapse'
 import { useDeletePage } from '@/features/pages/composables/useDeletePage'
+import { useFavouritesStore } from '@/features/pages/stores/useFavouritesStore'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { revealPageInExplorer } from '@/features/pages/persistence'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
@@ -32,6 +33,7 @@ const { state, close } = useFileTreeContextMenu()
 const { expand } = useFileTreeCollapse()
 const deletePage = useDeletePage()
 const filesStore = useFilesStore()
+const favouritesStore = useFavouritesStore()
 const router = useRouter()
 
 // Title and icon are edited in the editor header (meta.json is their source of
@@ -63,6 +65,12 @@ function deleteNode() {
   close()
 }
 
+// Add the page to the sidebar's Favourites, or remove it when it's one already.
+function toggleFavourite() {
+  if (!state.node) return
+  favouritesStore.toggle(state.node.uuid)
+  close()
+}
 
 // Open the page's folder (notes/<uuid>/) in the OS file explorer, highlighting
 // its content.json. No-op outside Tauri; the reveal is best-effort, so we close
@@ -180,13 +188,17 @@ onBeforeUnmount(() => {
 
       <div class="file-tree-menu__divider"></div>
 
-      <!-- Add to favourites -->
-      <!-- <button type="button" class="file-tree-menu__item" @click.prevent>
+      <!-- Add to / remove from favourites -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="toggleFavourite">
         <span class="file-tree-menu__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16,12l2,2v2H13v6l-1,1l-1-1V16H6V14l2-2V5H7V3H17V5H16v7ZM8.85,14h6.3L14,12.85V5H10v7.85L8.85,14ZM12,14Z"/></svg>
+          <svg v-if="favouritesStore.isFavourite(state.node.uuid)" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17,3V5H16v8.17l-2-2V5H10V7.18L7.83,5L7,4.17V3H17ZM12,23l-1-1V16H6V14l2-2V10.85L1.4,4.2L2.8,2.8L21.2,21.2l-1.45,1.4L13.15,16H13v6l-1,1ZM8.85,14h2.3l-1.1-1.1L10,12.85L8.85,14ZM12,9.17ZM10.05,12.9Z"/></svg>
+          <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16,12l2,2v2H13v6l-1,1l-1-1V16H6V14l2-2V5H7V3H17V5H16v7ZM8.85,14h6.3L14,12.85V5H10v7.85L8.85,14ZM12,14Z"/></svg>
+          <!-- <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8.85,16.83L12,14.93l3.15,1.93l-0.82-3.6l2.78-2.4l-3.65-0.33L12,7.13L10.55,10.5L6.9,10.83l2.78,2.43L8.85,16.83ZM5.83,21l1.63-7.03L2,9.25L9.2,8.63L12,2l2.8,6.63L22,9.25l-5.45,4.72L18.18,21L12,17.27L5.83,21ZM12,12.25Z"/></svg> -->
         </span>
-        <span class="file-tree-menu__label">{{ t('pages.contextMenu.pin') }}</span>
-      </button> -->
+        <span class="file-tree-menu__label">{{ t(favouritesStore.isFavourite(state.node.uuid) ? 'pages.contextMenu.removeFavourite' : 'pages.contextMenu.addFavourite') }}</span>
+      </button>
+      
+      <div class="file-tree-menu__divider"></div>
 
       <!-- Open on disk -->
       <button type="button" class="file-tree-menu__item" @click.prevent="revealInExplorer">

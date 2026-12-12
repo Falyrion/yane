@@ -397,7 +397,7 @@ Icon
   font-size: var(--font-size-lg);  /* Size of emoji */
   line-height: 1;
   /* The label's own padding-left is the gap to the title, as in Recents
-     (RecentPages.vue), so both lists put the title at the same x. */
+     (PageList.vue), so both lists put the title at the same x. */
   margin-left: 10px;
 
   /* It's a button now (toggles children / opens the page). */

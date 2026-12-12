@@ -14,6 +14,7 @@ A workspace folder has the following structure:
 │  ├─ index.json.bak         # Backup of 'index.json'
 │  ├─ graph.json             # Holds the all connections that have been made between notes
 │  ├─ recents.json           # Holds references to the last 30 opened pages
+│  ├─ favourites.json        # Holds references to the pages marked as favourite
 │  ├─ settings.json          # General settings
 │  └─ themes/                # Folder for custom themes
 │     └─ <custom_theme>.css

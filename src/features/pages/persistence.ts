@@ -17,6 +17,7 @@ import type { NotesIndex, PageType } from '@/features/pages/model/types'
 const indexPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json')
 const indexBakPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json.bak')
 const recentsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'recents.json')
+const favouritesPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'favourites.json')
 const graphPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'graph.json')
 const pageDir = (uuid: string) => join(getNotesRoot(), 'notes', uuid)
 const metaPath = (uuid: string) => join(getNotesRoot(), 'notes', uuid, 'meta.json')
@@ -123,6 +124,34 @@ export async function writeRecents(recents: string[]): Promise<boolean> {
   if (!isTauri()) return false
 
   await writeTextFile(await recentsPath(), JSON.stringify({ recents }, null, 2))
+  return true
+}
+
+// -----------------------------------------------------------------------------------------------------
+// Read and write favourites.json
+// -----------------------------------------------------------------------------------------------------
+
+// Reads favourites.json (the per-workspace list of favourite page uuids, in the order
+// they were added). Returns null outside Tauri, or when the file is missing or can't
+// be parsed, so callers fall back to an empty list. The stored shape is
+// { favourites: [...] }; anything else yields an empty list.
+export async function readFavourites(): Promise<string[] | null> {
+  if (!isTauri()) return null
+
+  try {
+    const parsed = JSON.parse(await readTextFile(await favouritesPath())) as { favourites?: unknown }
+    const list = parsed?.favourites
+    return Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : []
+  } catch {
+    return null
+  }
+}
+
+// Writes the whole list back to favourites.json. Returns false outside Tauri.
+export async function writeFavourites(favourites: string[]): Promise<boolean> {
+  if (!isTauri()) return false
+
+  await atomicWrite(await favouritesPath(), JSON.stringify({ favourites }, null, 2))
   return true
 }
 
