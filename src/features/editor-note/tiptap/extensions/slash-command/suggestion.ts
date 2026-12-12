@@ -25,6 +25,7 @@ import { i18n } from '@/shared/i18n'
 import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/tiptap/events'
 import { insertFiles } from '@/features/editor-note/tiptap/extensions/file-handler/fileHandler'
 import { useCodeBlockLanguageStore } from '@/features/editor-note/tiptap/extensions/code-block/codeBlockLanguageStore'
+import { formatDate, formatDateTime, formatTime } from '@/features/editor-note/tiptap/extensions//time/dateTime.js'
 import { useFilesStore, useFileTreeCollapse } from '@/features/pages'
 import type { PageType } from '@/features/pages'
 import { currentPageUuid, openPage } from '@/features/editor-note/tiptap/extensions/page-context/PageContext'
@@ -467,6 +468,43 @@ const items: SlashCommandItem[] = [
     // An empty HTML block, which asks for its file itself (see extensions/html-block).
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).insertHtmlBlock().run(),
+  },
+
+  // -----------------------------------------------------------------------
+  // Section 'Time & Dates'
+  // -----------------------------------------------------------------------
+
+  // Time
+  {
+    title: 'editorNote.slashCommand.items.time',
+    section: 'editorNote.slashCommand.sections.time',
+    icon: 'M15.3,16.7l1.4-1.4L13,11.6V7H11v5.4l4.3,4.3ZM12,22q-2.07,0-3.9-0.79q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22Zm0-10Zm0,8q3.33,0 5.66-2.34T20,12q0-3.33-2.34-5.66T12,4Q8.68,4 6.34,6.34T4,12t2.34,5.66T12,20Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['time'],
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).insertContent(formatTime(new Date())).run(),
+  },
+
+  // Date
+  {
+    title: 'editorNote.slashCommand.items.date',
+    section: 'editorNote.slashCommand.sections.time',
+    icon: 'M5,22q-0.83,0-1.41-0.59T3,20V6Q3,5.18 3.59,4.59T5,4H6V2H8V4h8V2h2V4h1q0.83,0 1.41,0.59Q21,5.18 21,6V20q0,0.82-0.59,1.41T19,22H5Zm0-2H19V10H5V20ZM5,8H19V6H5V8ZM5,8V6V8Zm7,6q-0.42,0-0.71-0.29Q11,13.43 11,13t0.29-0.71T12,12t0.71,0.29T13,13t-0.29,0.71T12,14ZM7.29,13.71Q7,13.43 7,13t0.29-0.71T8,12t0.71,0.29T9,13T8.71,13.71T8,14q-0.42,0-0.71-0.29ZM16,14q-0.42,0-0.71-0.29Q15,13.43 15,13t0.29-0.71T16,12q0.43,0 0.71,0.29T17,13t-0.29,0.71T16,14Zm-4,4q-0.42,0-0.71-0.29Q11,17.43 11,17t0.29-0.71T12,16t0.71,0.29T13,17t-0.29,0.71T12,18ZM7.29,17.71Q7,17.43 7,17t0.29-0.71T8,16t0.71,0.29T9,17T8.71,17.71T8,18q-0.42,0-0.71-0.29ZM16,18q-0.42,0-0.71-0.29Q15,17.43 15,17t0.29-0.71T16,16q0.43,0 0.71,0.29T17,17t-0.29,0.71T16,18Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['date'],
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).insertContent(formatDate(new Date())).run(),
+  },
+
+  // Datetime
+  {
+    title: 'editorNote.slashCommand.items.dateTime',
+    section: 'editorNote.slashCommand.sections.time',
+    icon: 'M5,22q-0.83,0-1.41-0.59T3,20V6Q3,5.18 3.59,4.59T5,4H6V2H8V4h8V2h2V4h1q0.83,0 1.41,0.59Q21,5.18 21,6V20q0,0.82-0.59,1.41T19,22H5Zm0-2H19V10H5V20ZM5,8H19V6H5V8ZM5,8V6V8Zm7,6q-0.42,0-0.71-0.29Q11,13.43 11,13t0.29-0.71T12,12t0.71,0.29T13,13t-0.29,0.71T12,14ZM7.29,13.71Q7,13.43 7,13t0.29-0.71T8,12t0.71,0.29T9,13T8.71,13.71T8,14q-0.42,0-0.71-0.29ZM16,14q-0.42,0-0.71-0.29Q15,13.43 15,13t0.29-0.71T16,12q0.43,0 0.71,0.29T17,13t-0.29,0.71T16,14Zm-4,4q-0.42,0-0.71-0.29Q11,17.43 11,17t0.29-0.71T12,16t0.71,0.29T13,17t-0.29,0.71T12,18ZM7.29,17.71Q7,17.43 7,17t0.29-0.71T8,16t0.71,0.29T9,17T8.71,17.71T8,18q-0.42,0-0.71-0.29ZM16,18q-0.42,0-0.71-0.29Q15,17.43 15,17t0.29-0.71T16,16q0.43,0 0.71,0.29T17,17t-0.29,0.71T16,18Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['time', 'date'],
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).insertContent(formatDateTime(new Date())).run(),
   },
 
 ]

@@ -563,7 +563,10 @@
         "video": "Video",
         "audio": "Audio",
         "pdf": "PDF",
-        "html": "Embed HTML"
+        "html": "Embed HTML",
+        "time": "Current time",
+        "date": "Current date",
+        "dateTime": "Current date and time"
       },
       "sections": {
         "pages": "Pages",
@@ -572,7 +575,8 @@
         "references": "Callouts & References",
         "advanced": "Advanced & Technical",
         "visualizations": "Visualizations",
-        "media": "Media & Files"
+        "media": "Media & Files",
+        "time": "Time & Date"
       }
     },
     "toc": {
