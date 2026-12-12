@@ -170,8 +170,8 @@ function toggleSection() {
        recursive call still falls through to one node. -->
   <div class="file-tree-wrapper">
 
-  <!-- Header (top-level instance only): title + add-page button. -->
-  <div v-if="root" class="file-tree-header">
+  <!-- Header (top-level instance only): title. Hidden while there are no pages. -->
+  <div v-if="root && nodes.length" class="file-tree-header">
 
     <!-- Click to show or hide the whole tree. The chevron points down when
          expanded and right when collapsed, as on the page rows. -->
