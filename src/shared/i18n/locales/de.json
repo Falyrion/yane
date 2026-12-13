@@ -20,6 +20,11 @@
     },
     "settings": {
         "title": "Einstellungen",
+        "tabs": {
+            "label": "Bereiche der Einstellungen",
+            "app": "App-Einstellungen",
+            "info": "Info"
+        },
         "theme": {
             "title": "Theme",
             "openFolder": "Theme-Ordner öffnen",

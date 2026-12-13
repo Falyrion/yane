@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { storeToRefs } from 'pinia'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { SUPPORTED_LOCALES } from '@/shared/i18n'
   import { useThemeStore } from '@/features/settings/stores/themeStore'
@@ -13,11 +14,32 @@
   import ThemeCard from '@/features/settings/components/ThemeCard.vue'
   import { isTauri } from '@/shared/platform'
   import { REPOSITORY_URL } from '@/shared/repository'
+  import { RubberSegment } from '@/shared/ui/rubber-segment'
   // The app's version. package.json is the one place it's set: tauri.conf.json reads
   // it from there too. Only this field ends up in the build.
   import { version as appVersion } from '../../../../package.json'
 
   const { t } = useI18n()
+
+  // -----------------------------------------------------------------------
+  // Tabs
+  // -----------------------------------------------------------------------
+  // The page's two parts. The one shown is in the address (?tab=info), so the license
+  // pages can lead back to Info and a reload stays on it.
+  type SettingsTab = 'app' | 'info'
+
+  const route = useRoute()
+  const router = useRouter()
+
+  const tabs = computed<{ value: SettingsTab; label: string }[]>(() => [
+    { value: 'app', label: t('settings.tabs.app') },
+    { value: 'info', label: t('settings.tabs.info') },
+  ])
+
+  const activeTab = computed<SettingsTab>({
+    get: () => (route.query.tab === 'info' ? 'info' : 'app'),
+    set: (tab) => void router.replace({ query: tab === 'info' ? { tab } : {} }),
+  })
 
   // -----------------------------------------------------------------------
   // Theme
@@ -71,7 +93,15 @@
   }
 
   const languageStore = useLanguageStore()
-  const { active: activeLanguage } = storeToRefs(languageStore)
+
+  // Each language by its own name ("Deutsch"), so it can be found whatever language the
+  // app is in now.
+  const languages = SUPPORTED_LOCALES.map(({ code, name }) => ({ value: code, label: name, lang: code }))
+
+  const activeLanguage = computed({
+    get: () => languageStore.active,
+    set: (code) => void languageStore.setLanguage(code),
+  })
 
   const imagePrefsStore = useImagePrefsStore()
   const { optimizeImages } = storeToRefs(imagePrefsStore)
@@ -117,9 +147,17 @@
 
 <template>
   <!-- Laid out like the home page (Home.vue): a centred column of sections, each
-       with a divider line, a title and its content. -->
+       with a title, a divider line below it and its content. -->
   <main class="settings">
-    <div class="settings__inner">
+
+    <!-- Switches between the two parts. Stays at the top while the page scrolls. -->
+    <div class="settings__tabs">
+      <div class="settings__tabs-inner">
+        <RubberSegment v-model="activeTab" :items="tabs" :label="t('settings.tabs.label')" block />
+      </div>
+    </div>
+
+    <div v-if="activeTab === 'app'" class="settings__inner">
 
       <!-- ------------------------------------------------------------------
       Title
@@ -130,10 +168,10 @@
       </header>
 
       <!-- ------------------------------------------------------------------
-      Theme (right under the title, so no divider)
+      Theme
       ------------------------------------------------------------------- -->
 
-      <section class="settings__section settings__section--plain">
+      <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.theme.title') }}</h2>
 
         <!-- The built-in themes, then the workspace's own (from .yane/themes/), each
@@ -192,22 +230,12 @@
       <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.language.title') }}</h2>
 
-        <!-- Each language by its own name ("Deutsch"), so it can be found whatever
-             language the app is in now. -->
-        <div class="theme-buttons">
-          <button
-            v-for="locale in SUPPORTED_LOCALES"
-            :key="locale.code"
-            type="button"
-            class="theme-button"
-            :class="{ 'is-active': activeLanguage === locale.code }"
-            :aria-pressed="activeLanguage === locale.code"
-            :lang="locale.code"
-            @click="languageStore.setLanguage(locale.code)"
-          >
-            {{ locale.name }}
-          </button>
-        </div>
+        <RubberSegment
+          v-model="activeLanguage"
+          class="settings__language"
+          :items="languages"
+          :label="t('settings.language.title')"
+        />
 
         <p class="settings__info-text">{{ t('settings.language.info') }}</p>
       </section>
@@ -270,13 +298,19 @@
 
       </section>
 
-      <!-- ------------------------------------------------------------------
-      Info
-      ------------------------------------------------------------------- -->
+    </div>
+
+    <!-- --------------------------------------------------------------------
+    Info
+    --------------------------------------------------------------------- -->
+
+    <div v-else class="settings__inner">
+
+      <header class="settings__header">
+        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
+      </header>
 
       <section class="settings__section">
-        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
-
         <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
         
         <div class="settings__info-links">
@@ -327,7 +361,7 @@ Layout (the same as the home page, see Home.vue)
   min-height: 100%;
   flex-shrink: 0;
 
-  padding: 50px 3rem 80px;
+  padding: 0 3rem 80px;
 
   /* The editors' page color. The rounded top-left corner comes from .main-content
      (PageWithSidebar.vue), which clips this background to it. */
@@ -335,18 +369,40 @@ Layout (the same as the home page, see Home.vue)
   color: var(--app-text-color);
 }
 
+/* Keep the scrollbar's space on the short Info tab too. Without it the centred column,
+   and the tabs with it, would jump sideways on every switch. */
+:global(.main-content:has(> .settings)) {
+  scrollbar-gutter: stable;
+}
+
+/* Across the whole page, over its side padding, so nothing shows beside the tabs while
+   the page scrolls under them. */
+.settings__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -3rem;
+  padding: 14px 3rem 10px;
+  background: var(--app-page-background);
+}
+
+/* In line with the column below. */
+.settings__tabs-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
 .settings__inner {
   max-width: 760px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 48px;
 }
 
-/* Sits where the home page's first title does: its section has no divider, but
-   the same top padding. */
+/* With the tabs above, the title sits about where the home page's first title does. */
 .settings__header {
-  padding-top: 24px;
+  padding-top: 14px;
 }
 
 .settings__title {
@@ -405,25 +461,20 @@ Layout (the same as the home page, see Home.vue)
 }
 
 /* ------------------------------------------------------------------------------------
-Sections: a divider line, a title and the section's content
+Sections: a title with a divider line below it, and the section's content (the same as
+the templates page, see Templates.vue)
 ------------------------------------------------------------------------------------ */
 
 .settings__section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 24px;
-  border-top: var(--page-section-divider-border);
-}
-
-/* A section right under the page title: no divider, and no space kept for one. */
-.settings__section--plain {
-  padding-top: 0;
-  border-top: none;
 }
 
 .settings__section-title {
-  margin: 0 0 4px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: var(--page-section-divider-border);
   font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--app-text-color);
@@ -432,6 +483,11 @@ Sections: a divider line, a title and the section's content
 /* ------------------------------------------------------------------------------------
 Controls
 ------------------------------------------------------------------------------------ */
+
+/* The language switcher: as wide as the languages need, not the whole column. */
+.settings__language {
+  align-self: flex-start;
+}
 
 /* The theme buttons, in a row. */
 .theme-buttons {
@@ -464,12 +520,6 @@ Controls
   color: var(--settings-theme-button-text-color-hover);
   box-shadow: var(--settings-theme-button-shadow-hover);
   transform: translateY(calc(-1 * var(--settings-theme-button-offset-hover)));
-}
-
-/* The theme in use, highlighted like an active item in the bubble menu. */
-.theme-button.is-active {
-  background: var(--settings-theme-button-background-selected);
-  color: var(--settings-theme-button-text-color-selected);
 }
 
 /* Fills the 2px gap the lift opens under the button, so a cursor on its bottom

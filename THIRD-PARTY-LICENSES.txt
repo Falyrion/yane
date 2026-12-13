@@ -10,11 +10,12 @@ CONTENTS
 ================================================================================
 
 Added by hand: copied into the source, the Rust standard library, the installer
-  Material Symbols       Apache-2.0
-  Font Awesome Free      CC-BY-4.0
-  Vue Bits ClickSpark    MIT + Commons Clause
-  Rust standard library  MIT OR Apache-2.0
-  nsis_tauri_utils       MIT OR Apache-2.0
+  Material Symbols        Apache-2.0
+  Font Awesome Free       CC-BY-4.0
+  Vue Bits ClickSpark     MIT + Commons Clause
+  Vue Bits RubberSegment  MIT + Commons Clause
+  Rust standard library   MIT OR Apache-2.0
+  nsis_tauri_utils        MIT OR Apache-2.0
 
 npm packages, used by the app's interface (142)
   @babel/helper-string-parser 7.29.11           MIT
@@ -591,6 +592,10 @@ Vue Bits ClickSpark (copied into the source)
   Source: https://github.com/DavidHDev/vue-bits
   The sparks when the whiteboard's Select tool clicks on empty space
   (src/shared/ui/click-spark).
+Vue Bits RubberSegment (copied into the source)
+  License: MIT + Commons Clause
+  Source: https://github.com/DavidHDev/vue-bits
+  The segmented control (src/shared/ui/rubber-segment).
 --------------------------------------------------------------------------------
 
 MIT + Commons Clause License Condition v1.0

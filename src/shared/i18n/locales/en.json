@@ -20,6 +20,11 @@
   },
   "settings": {
     "title": "Settings",
+    "tabs": {
+      "label": "Settings section switcher",
+      "app": "App-Settings",
+      "info": "Info"
+    },
     "theme": {
       "title": "Theme",
       "openFolder": "Open themes folder",

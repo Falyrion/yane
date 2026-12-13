@@ -246,6 +246,15 @@ theme is active.
     --slider-fill-background: var(--color-accent);
     --slider-thumb-background: #fff;
 
+    /* Segmented controls: a row of options with a thumb on the chosen one, in the
+       colors of the sidebar and a hovered row in it */
+    --segment-radius: var(--radius-lg);
+    --segment-track-background: var(--sidebar-background);
+    --segment-thumb-background: var(--sidebar-item-background-hover);
+    --segment-text-color: var(--color-icon);
+    --segment-text-color-hover: var(--color-text-emphasis);
+    --segment-text-color-selected: var(--color-text-bright);
+
     /* Color swatches in pickers and flyouts */
     --swatch-border-color: var(--color-border-strong);
     --swatch-button-background-hover: var(--color-background-hover);
@@ -653,8 +662,6 @@ theme is active.
     --settings-theme-card-preview-border-color: var(--color-border);  /* Drawn in the previewed theme's own color */
 
     --settings-theme-button-offset-hover: 2px;      /* How far a button lifts on hover */
-    --settings-theme-button-background-selected: var(--color-accent);
-    --settings-theme-button-text-color-selected: var(--color-text-on-accent);
 
     /* Licenses: the license of the app itself and the third-party licenses, both opened from Settings → Info */
     --licenses-back-button-background-hover: color-mix(in srgb, var(--color-tint) 5%, transparent);  /* The "Back" button */

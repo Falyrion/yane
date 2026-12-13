@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 465 of them, with the value the Dark theme gives them
+Every token a theme can set: 469 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -287,6 +287,19 @@ Icon buttons, linked rows, the "more" button.
 | `--slider-track-background` | `var(--color-background-hover)` |  |
 | `--slider-fill-background` | `var(--color-accent)` |  |
 | `--slider-thumb-background` | `#fff` |  |
+
+#### Segmented controls
+
+A row of options with a thumb on the chosen one, in the colors of the sidebar and a hovered row in it.
+
+| Token | Default | Used for |
+|---|---|---|
+| `--segment-radius` | `var(--radius-lg)` |  |
+| `--segment-track-background` | `var(--sidebar-background)` |  |
+| `--segment-thumb-background` | `var(--sidebar-item-background-hover)` |  |
+| `--segment-text-color` | `var(--color-icon)` |  |
+| `--segment-text-color-hover` | `var(--color-text-emphasis)` |  |
+| `--segment-text-color-selected` | `var(--color-text-bright)` |  |
 
 #### Color swatches in pickers and flyouts
 
@@ -768,8 +781,6 @@ A small drawing of the app in each theme, and its name.
 | `--settings-theme-card-offset-hover` | `2px` | How far a card lifts on hover |
 | `--settings-theme-card-preview-border-color` | `var(--color-border)` | Drawn in the previewed theme's own color |
 | `--settings-theme-button-offset-hover` | `2px` | How far a button lifts on hover |
-| `--settings-theme-button-background-selected` | `var(--color-accent)` |  |
-| `--settings-theme-button-text-color-selected` | `var(--color-text-on-accent)` |  |
 
 ### Licenses
 
