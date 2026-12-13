@@ -285,8 +285,9 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-      Updates (saved in config.json for the whole app, see rootPathStore). The browser
-      demo is always the newest version, so there's nothing to check there.
+      Updates (saved in config.json for the whole app, see rootPathStore). The button to
+      check right away is in Info. The browser demo is always the newest version, so
+      there's nothing to check there.
       ------------------------------------------------------------------- -->
 
       <section class="settings__section">
@@ -301,7 +302,49 @@
         </Checkbox>
 
         <p class="settings__info-text">{{ t('updates.info') }}</p>
+      </section>
 
+    </div>
+
+    <!-- --------------------------------------------------------------------
+    Info
+    --------------------------------------------------------------------- -->
+
+    <div v-else class="settings__inner">
+
+      <header class="settings__header">
+        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
+      </header>
+
+      <section class="settings__section">
+        
+        <div class="settings__info-links">
+        
+          <!-- Link to github repository -->
+          <p class="settings__info-text">
+            <a
+              class="settings__info-inline-link"
+              :href="REPOSITORY_URL"
+              :title="REPOSITORY_URL"
+              @click.prevent="openExternalUrl(REPOSITORY_URL)"
+            >
+              {{ t('settings.info.github') }}
+              <svg class="settings__info-link-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3h7V5H5V19H19V12h2v7q0,0.82-0.59,1.41T19,21H5Zm4.7-5.3L8.3,14.3L17.6,5H14V3h7v7H19V6.4L9.7,15.7Z"/>
+              </svg>
+            </a>
+          </p>
+
+          <!-- yane's own license, and the third-party licenses, which have to come with the
+             app (see Licenses.vue). -->
+          <RouterLink to="/preferences/license" class="settings__info-link">{{ t('settings.info.license') }}</RouterLink>
+          <RouterLink to="/preferences/licenses" class="settings__info-link">{{ t('settings.info.licenses') }}</RouterLink>
+        </div>
+
+        <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
+
+        <!-- Looks for a newer release now, also while the check at startup is off (in
+             App-Settings). -->
         <div class="settings__update-check">
           <button
             type="button"
@@ -333,45 +376,7 @@
             </template>
           </p>
         </div>
-      </section>
-
-    </div>
-
-    <!-- --------------------------------------------------------------------
-    Info
-    --------------------------------------------------------------------- -->
-
-    <div v-else class="settings__inner">
-
-      <header class="settings__header">
-        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
-      </header>
-
-      <section class="settings__section">
-        <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
         
-        <div class="settings__info-links">
-        
-          <!-- Link to github repository -->
-          <p class="settings__info-text">
-            <a
-              class="settings__info-inline-link"
-              :href="REPOSITORY_URL"
-              :title="REPOSITORY_URL"
-              @click.prevent="openExternalUrl(REPOSITORY_URL)"
-            >
-              {{ t('settings.info.github') }}
-              <svg class="settings__info-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3h7V5H5V19H19V12h2v7q0,0.82-0.59,1.41T19,21H5Zm4.7-5.3L8.3,14.3L17.6,5H14V3h7v7H19V6.4L9.7,15.7Z"/>
-              </svg>
-            </a>
-          </p>
-
-          <!-- yane's own license, and the third-party licenses, which have to come with the
-             app (see Licenses.vue). -->
-          <RouterLink to="/preferences/license" class="settings__info-link">{{ t('settings.info.license') }}</RouterLink>
-          <RouterLink to="/preferences/licenses" class="settings__info-link">{{ t('settings.info.licenses') }}</RouterLink>
-        </div>
       </section>
 
     </div>
