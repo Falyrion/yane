@@ -240,6 +240,11 @@ theme is active.
     --switch-track-background-checked: var(--color-accent);
     --switch-thumb-background: #fff;
 
+    --checkbox-radius: var(--radius-xs);
+    --checkbox-border-color: var(--color-icon);
+    --checkbox-background-checked: var(--color-accent);
+    --checkbox-check-color: var(--color-text-on-accent);
+
     --slider-label-text-color: var(--color-text-subtle);
     --slider-value-text-color: var(--color-text-bright);
     --slider-track-background: var(--color-background-hover);
@@ -435,7 +440,6 @@ theme is active.
     --note-list-marker-color: #696969;
     --note-task-list-checkbox-border-color: var(--note-list-marker-color);
     --note-task-list-checkbox-background-checked: var(--color-accent);
-    --note-task-list-checkbox-border-color-checked: var(--note-task-list-checkbox-background-checked);
     --note-task-list-checkbox-check-color: var(--color-text-on-accent);
     --note-task-list-checked-item-text-color: var(--note-muted-text-color);
 

@@ -15,6 +15,7 @@
   import { isTauri } from '@/shared/platform'
   import { REPOSITORY_URL } from '@/shared/repository'
   import { RubberSegment } from '@/shared/ui/rubber-segment'
+  import { Checkbox } from '@/shared/ui/checkbox'
   // The app's version. package.json is the one place it's set: tauri.conf.json reads
   // it from there too. Only this field ends up in the build.
   import { version as appVersion } from '../../../../package.json'
@@ -247,14 +248,9 @@
       <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.images.title') }}</h2>
 
-        <label class="toggle">
-          <input
-            type="checkbox"
-            :checked="optimizeImages"
-            @change="imagePrefsStore.setOptimizeImages(($event.target as HTMLInputElement).checked)"
-          />
-          <span>{{ t('settings.images.optimize') }}</span>
-        </label>
+        <Checkbox :model-value="optimizeImages" @update:model-value="imagePrefsStore.setOptimizeImages">
+          {{ t('settings.images.optimize') }}
+        </Checkbox>
 
         <p class="settings__info-text">{{ t('settings.images.info') }}</p>
 
@@ -649,17 +645,5 @@ Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
 
 .field__error {
   color: var(--input-error-text-color);
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--app-text-color);
-  cursor: pointer;
-}
-
-.toggle input {
-  cursor: pointer;
 }
 </style>
