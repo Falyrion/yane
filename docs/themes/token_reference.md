@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 469 of them, with the value the Dark theme gives them
+Every token a theme can set: 473 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -282,6 +282,10 @@ Icon buttons, linked rows, the "more" button.
 | `--switch-track-background` | `color-mix(in srgb, var(--color-tint) 15%, transparent)` |  |
 | `--switch-track-background-checked` | `var(--color-accent)` |  |
 | `--switch-thumb-background` | `#fff` |  |
+| `--checkbox-radius` | `var(--radius-xs)` |  |
+| `--checkbox-border-color` | `var(--color-icon)` |  |
+| `--checkbox-background-checked` | `var(--color-accent)` |  |
+| `--checkbox-check-color` | `var(--color-text-on-accent)` |  |
 | `--slider-label-text-color` | `var(--color-text-subtle)` |  |
 | `--slider-value-text-color` | `var(--color-text-bright)` |  |
 | `--slider-track-background` | `var(--color-background-hover)` |  |

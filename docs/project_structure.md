@@ -120,8 +120,8 @@ src/
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files
-   └─ ui/                         # LoadingSpinner, click-spark, emoji-picker, rubber-segment,
-                                  #   special-character-picker
+   └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker,
+                                  #   rubber-segment, special-character-picker
 ```
 
 Imports only point in one direction, which `npm run lint` enforces:
