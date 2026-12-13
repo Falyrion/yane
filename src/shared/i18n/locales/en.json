@@ -18,6 +18,12 @@
       "close": "Close"
     }
   },
+  "updates": {
+    "checkOnStart": "Check for updates on app start",
+    "info": "The app asks GitHub for the newest version.",
+    "available": "A new version is available.",
+    "openRelease": "Open release"
+  },
   "settings": {
     "title": "Settings",
     "tabs": {
@@ -48,6 +54,13 @@
       "info": "This will not rename the folder on disk. This workspace is saved at \"{path}\".",
       "pathUnavailable": "Not available",
       "saveFailed": "The name couldn't be saved: {error}"
+    },
+    "updates": {
+      "title": "Updates",
+      "checkNow": "Check for updates",
+      "checking": "Checking…",
+      "current": "You have the newest version.",
+      "failed": "Couldn't check for updates. Try again later."
     },
     "info": {
       "title": "Info",
@@ -259,6 +272,9 @@
   "shared": {
     "spinner": {
       "label": "Loading"
+    },
+    "toast": {
+      "close": "Close"
     },
     "emojiPicker": {
       "search": "Search emoji",

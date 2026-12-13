@@ -8,11 +8,13 @@
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
   import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
   import { useRootPathStore } from '@/features/workspace'
+  import { LATEST_RELEASE_URL, useUpdatesStore } from '@/features/updates'
   import { BUILT_IN_THEMES } from '@/features/settings/themes/builtInThemes'
   import { openThemesFolder } from '@/features/settings/themes/workspaceThemes'
   import { useThemePreviews } from '@/features/settings/themes/themePreviews'
   import ThemeCard from '@/features/settings/components/ThemeCard.vue'
   import { isTauri } from '@/shared/platform'
+  import { openExternalUrl } from '@/shared/openExternalUrl'
   import { REPOSITORY_URL } from '@/shared/repository'
   import { RubberSegment } from '@/shared/ui/rubber-segment'
   import { Checkbox } from '@/shared/ui/checkbox'
@@ -68,21 +70,6 @@
     return url.replace(/^https?:\/\//i, '').replace(/\/$/, '')
   }
 
-  // Opens an http(s) link in the system's browser: a theme's @url (themeFile only
-  // accepts http(s) ones) or the repository link in Info.
-  async function openExternalUrl(url: string) {
-    if (!isTauri()) {
-      window.open(url, '_blank', 'noopener')
-      return
-    }
-    try {
-      const { openUrl } = await import('@tauri-apps/plugin-opener')
-      await openUrl(url)
-    } catch (err) {
-      console.error('[settings] failed to open the link:', err)
-    }
-  }
-
   async function openFolder() {
     themesFolderError.value = null
     try {
@@ -109,7 +96,10 @@
 
 
   const rootPathStore = useRootPathStore()
-  const { path, activeName } = storeToRefs(rootPathStore)
+  const { path, activeName, checkForUpdates } = storeToRefs(rootPathStore)
+
+  const updatesStore = useUpdatesStore()
+  const { result: updateResult, checking: checkingForUpdates } = storeToRefs(updatesStore)
 
   // -----------------------------------------------------------------------
   // Workspace name
@@ -294,6 +284,57 @@
 
       </section>
 
+      <!-- ------------------------------------------------------------------
+      Updates (saved in config.json for the whole app, see rootPathStore). The browser
+      demo is always the newest version, so there's nothing to check there.
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.updates.title') }}</h2>
+
+        <Checkbox
+          :model-value="checkForUpdates"
+          :disabled="!isTauri()"
+          @update:model-value="rootPathStore.setCheckForUpdates"
+        >
+          {{ t('updates.checkOnStart') }}
+        </Checkbox>
+
+        <p class="settings__info-text">{{ t('updates.info') }}</p>
+
+        <div class="settings__update-check">
+          <button
+            type="button"
+            class="theme-button"
+            :disabled="!isTauri() || checkingForUpdates"
+            @click="updatesStore.checkNow"
+          >
+            {{ t('settings.updates.checkNow') }}
+          </button>
+
+          <!-- Always there, so screen readers read out the result when it appears. -->
+          <p class="settings__info-text" role="status">
+            <template v-if="checkingForUpdates">{{ t('settings.updates.checking') }}</template>
+            <template v-else-if="updateResult?.kind === 'current'">{{ t('settings.updates.current') }}</template>
+            <template v-else-if="updateResult?.kind === 'failed'">{{ t('settings.updates.failed') }}</template>
+            <template v-else-if="updateResult?.kind === 'available'">
+              {{ t('updates.available') }}
+              <a
+                class="settings__info-inline-link"
+                :href="LATEST_RELEASE_URL"
+                :title="LATEST_RELEASE_URL"
+                @click.prevent="openExternalUrl(LATEST_RELEASE_URL)"
+              >
+                {{ t('updates.openRelease') }}
+                <svg class="settings__info-link-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3h7V5H5V19H19V12h2v7q0,0.82-0.59,1.41T19,21H5Zm4.7-5.3L8.3,14.3L17.6,5H14V3h7v7H19V6.4L9.7,15.7Z"/>
+                </svg>
+              </a>
+            </template>
+          </p>
+        </div>
+      </section>
+
     </div>
 
     <!-- --------------------------------------------------------------------
@@ -435,8 +476,8 @@ Layout (the same as the home page, see Home.vue)
   text-decoration: underline;
 }
 
-/* "GitHub" in Info, a link to the repository, with an "opens outside the app" icon
-   after the text. */
+/* "GitHub" in Info and "Open release" in Updates: links with an "opens outside the app"
+   icon after the text. */
 .settings__info-inline-link {
   display: inline-flex;
   align-items: center;
@@ -483,6 +524,14 @@ Controls
 /* The language switcher: as wide as the languages need, not the whole column. */
 .settings__language {
   align-self: flex-start;
+}
+
+/* "Check for updates", with what the check found next to it. */
+.settings__update-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 
 /* The theme buttons, in a row. */

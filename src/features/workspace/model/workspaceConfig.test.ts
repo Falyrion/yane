@@ -27,11 +27,12 @@ describe('parseAppConfig', () => {
         { path: 'D:\\Private', name: 'Private' },
       ],
       language: null,
+      checkForUpdates: true,
     })
   })
 
   it('reads the language', () => {
-    expect(parseAppConfig('{"language": "de"}')).toEqual({ appVersion: null, activePath: null, workspaces: [], language: 'de' })
+    expect(parseAppConfig('{"language": "de"}')).toEqual({ appVersion: null, activePath: null, workspaces: [], language: 'de', checkForUpdates: true })
   })
 
   it('reads the version that last wrote the file', () => {
@@ -43,13 +44,20 @@ describe('parseAppConfig', () => {
     expect(parseAppConfig('{"appVersion": 1}').appVersion).toBeNull()
   })
 
+  it('checks for updates unless that was turned off', () => {
+    expect(parseAppConfig('{"checkForUpdates": false}').checkForUpdates).toBe(false)
+    expect(parseAppConfig('{"checkForUpdates": true}').checkForUpdates).toBe(true)
+    expect(parseAppConfig('{}').checkForUpdates).toBe(true)
+    expect(parseAppConfig('{"checkForUpdates": "no"}').checkForUpdates).toBe(true)
+  })
+
   it('treats a language that is empty or not a string as none', () => {
     expect(parseAppConfig('{"language": ""}').language).toBeNull()
     expect(parseAppConfig('{"language": 7}').language).toBeNull()
   })
 
   it('treats text that is not a config object as no config', () => {
-    const empty = { appVersion: null, activePath: null, workspaces: [], language: null }
+    const empty = { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true }
     expect(parseAppConfig('not json')).toEqual(empty)
     expect(parseAppConfig('[]')).toEqual(empty)
     expect(parseAppConfig('null')).toEqual(empty)
@@ -66,7 +74,7 @@ describe('parseAppConfig', () => {
         'nope',
       ],
     })
-    expect(parseAppConfig(raw)).toEqual({ appVersion: null, activePath: null, workspaces: [{ path: '/a', name: 'A' }], language: null })
+    expect(parseAppConfig(raw)).toEqual({ appVersion: null, activePath: null, workspaces: [{ path: '/a', name: 'A' }], language: null, checkForUpdates: true })
   })
 })
 

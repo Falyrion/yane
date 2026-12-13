@@ -62,6 +62,10 @@ let workspaces: WorkspaceEntry[] = []
 // feature decides what it means.
 let language: string | null = null
 
+// Whether the app looks for updates when it starts, as saved in config.json. Kept here
+// for the same reason as the language; the updates feature does the checking.
+let checkForUpdates = true
+
 // Extra files a new workspace starts with, as { fileName: contents }. Other features
 // own these formats, so the app provides them through setSeedFiles() at startup.
 let seedFiles: Record<string, string> = {}
@@ -132,15 +136,16 @@ async function writeConfigFile(config: Omit<AppConfig, 'appVersion'>): Promise<v
     activePath: config.activePath,
     workspaces: config.workspaces,
     language: config.language,
+    checkForUpdates: config.checkForUpdates,
   }
   const dir = await appConfigDir()
   await mkdir(dir, { recursive: true })
   await writeTextFile(await join(dir, 'config.json'), JSON.stringify(file, null, 2))
 }
 
-// Persist the active workspace, the list and the language.
+// Persist the active workspace, the list, the language and the update setting.
 async function writeConfig(): Promise<void> {
-  await writeConfigFile({ activePath: rootAbs, workspaces, language })
+  await writeConfigFile({ activePath: rootAbs, workspaces, language, checkForUpdates })
 }
 
 // Add `entry` to the list, or update the name of the entry with its path.
@@ -169,6 +174,25 @@ export async function saveLanguage(code: string): Promise<void> {
   if (!isTauri()) return
   const config = await readConfig()
   await writeConfigFile({ ...config, language })
+}
+
+// ---------------------------------------------------------------------------
+// Update checks
+// ---------------------------------------------------------------------------
+
+// Whether the app looks for updates when it starts, as saved in config.json (read by
+// initNotesRoot).
+export function currentCheckForUpdates(): boolean {
+  return checkForUpdates
+}
+
+// Save whether the app looks for updates when it starts. Merged into config.json as
+// the file is, like the language, since the welcome page changes this too.
+export async function saveCheckForUpdates(value: boolean): Promise<void> {
+  checkForUpdates = value
+  if (!isTauri()) return
+  const config = await readConfig()
+  await writeConfigFile({ ...config, checkForUpdates })
 }
 
 // ---------------------------------------------------------------------------
@@ -316,6 +340,7 @@ export async function initNotesRoot(): Promise<StartupResult> {
   const config = await readConfig()
   workspaces = config.workspaces
   language = config.language
+  checkForUpdates = config.checkForUpdates
 
   const active = config.activePath
   if (active === null) return { kind: 'none' }

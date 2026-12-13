@@ -1,5 +1,6 @@
 <script setup>
   import Sidebar from '@/app/layout/Sidebar.vue';
+  import { UpdateToast } from '@/features/updates';
 </script>
 
 <template>
@@ -8,6 +9,7 @@
 
     <main class="main-content">
       <router-view />
+      <UpdateToast />
     </main>
     
   </div>

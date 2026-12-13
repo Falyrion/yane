@@ -79,6 +79,7 @@ html.note-printing :is(
   .titlebar,
   .sidebar,
   .top-bar,
+  .toast-region,
   .note-loading,
   #__vue-devtools-container__, /* dev builds only */
 

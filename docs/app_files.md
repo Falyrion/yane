@@ -96,7 +96,7 @@ Note documents are saved as JSON-files. The structure and functionality is the s
 
 ## Syncronization of note files
 
-The app does not currently have an integrated synchronization feature, as it functions entirely offline and does not require a user account. A synchronization option will be added at a later date.
+The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
 
 However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
 
@@ -119,14 +119,15 @@ A page reference in a template works when the page it points at is in the same w
 
 # General app files (Configs)
 
-The App creates a main config file that is independent of workspaces. It remembers every workspace the user has opened, with a copy of its name, and which one opens on startup. It also holds the app's language (until one is picked in Settings, the system's is used), since that applies to the whole app and is needed before a workspace is open. `appVersion` is the version of the app (from `tauri.conf.json`) that last wrote the file; it's updated whenever the file is saved, not on every start:
+The App creates a main config file that is independent of workspaces. It remembers every workspace the user has opened, with a copy of its name, and which one opens on startup. It also holds the app's language (until one is picked in Settings, the system's is used), since that applies to the whole app and is needed before a workspace is open. `checkForUpdates` says whether the app looks for a newer release on GitHub when it starts; it counts as on when it's missing. `appVersion` is the version of the app (from `tauri.conf.json`) that last wrote the file; it's updated whenever the file is saved, not on every start:
 
 ```json
 {
   "appVersion": "0.1.0",
   "activePath": "C:\\Users\\<username>\\Documents\\My notes",
   "workspaces": [{ "path": "C:\\Users\\<username>\\Documents\\My notes", "name": "My notes" }],
-  "language": "de"
+  "language": "de",
+  "checkForUpdates": true
 }
 ```
 The "$APPCONFIG/config.json" will be saved at:

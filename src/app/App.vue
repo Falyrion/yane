@@ -5,6 +5,7 @@
   import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore } from '@/features/pages'
   import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, DEFAULT_SETTINGS } from '@/features/settings'
   import { useRootPathStore } from '@/features/workspace'
+  import { useUpdatesStore } from '@/features/updates'
   import { isTauri, isMacOS } from '@/shared/platform'
   import TitleBar from '@/app/layout/TitleBar.vue'
   import { addWelcomePage } from '@/features/templates'
@@ -28,6 +29,7 @@
   const recentsStore = useRecentsStore()
   const favouritesStore = useFavouritesStore()
   const linksStore = useLinksStore()
+  const updatesStore = useUpdatesStore()
   const router = useRouter()
 
   // Each workspace has its own settings.json. Every store reloads the shared settings
@@ -52,6 +54,9 @@
     onRootChanged: async () => {
       await Promise.all([filesStore.load(), recentsStore.load(), favouritesStore.load(), linksStore.load()])
       await loadSettingsStores()
+      // For a start without a workspace (the welcome page). After any other start this
+      // does nothing, as the check has run already.
+      void updatesStore.checkOnStart()
     },
     // A new workspace starts with the welcome note, opened.
     onCreated: async () => {
@@ -133,6 +138,9 @@
       workspaceReady.value = true
       return
     }
+
+    // In the background, so a slow connection never holds up the start.
+    void updatesStore.checkOnStart()
 
     try {
       await filesStore.load()

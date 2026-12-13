@@ -30,6 +30,12 @@ src/
 │  │  ├─ stores/                  # rootPathStore
 │  │  └─ views/                   # Welcome (create or open a workspace)
 │  │
+│  ├─ updates/                    # Tells the user when a newer release is on GitHub
+│  │  ├─ index.ts
+│  │  ├─ components/              # UpdateToast
+│  │  ├─ model/                   # release (asks GitHub, compares versions)
+│  │  └─ stores/                  # updatesStore (the check at startup and from Settings)
+│  │
 │  ├─ settings/                   # User preferences
 │  │  ├─ index.ts
 │  │  ├─ persistence.ts           # Reads and writes settings.json
@@ -116,12 +122,13 @@ src/
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
+   ├─ openExternalUrl.ts          # Opens a link in the system's browser
    ├─ platform.ts                 # isTauri, isMacOS, isWindows
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files
    └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker,
-                                  #   rubber-segment, special-character-picker
+                                  #   rubber-segment, special-character-picker, toast
 ```
 
 Imports only point in one direction, which `npm run lint` enforces:
@@ -138,7 +145,8 @@ main.ts, app       ──> every feature's index.ts, shared
 editor-note        ──> workspace, settings, pages, media, shared
 editor-whiteboard  ──> pages, media, shared
 graph              ──> workspace, settings, pages, shared
-settings           ──> workspace, shared
+settings           ──> workspace, updates, shared
+updates            ──> workspace, shared
 pages              ──> workspace, shared
 media              ──> workspace, settings, shared
 workspace          ──> shared

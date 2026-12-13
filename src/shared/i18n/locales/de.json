@@ -18,6 +18,12 @@
             "close": "Schließen"
         }
     },
+    "updates": {
+        "checkOnStart": "Beim Start der App nach Updates suchen",
+        "info": "Die App fragt bei GitHub nach der neuesten Version.",
+        "available": "Eine neue Version ist verfügbar.",
+        "openRelease": "Release öffnen"
+    },
     "settings": {
         "title": "Einstellungen",
         "tabs": {
@@ -48,6 +54,13 @@
             "info": "Der Ordner auf der Festplatte wird dabei nicht umbenannt. Dieser Arbeitsbereich ist unter „{path}“ gespeichert.",
             "pathUnavailable": "Nicht verfügbar",
             "saveFailed": "Der Name konnte nicht gespeichert werden: {error}"
+        },
+        "updates": {
+            "title": "Updates",
+            "checkNow": "Nach Updates suchen",
+            "checking": "Suche läuft…",
+            "current": "Du hast die neueste Version.",
+            "failed": "Es konnte nicht nach Updates gesucht werden. Versuche es später noch einmal."
         },
         "info": {
             "title": "Info",
@@ -259,6 +272,9 @@
     "shared": {
         "spinner": {
             "label": "Wird geladen"
+        },
+        "toast": {
+            "close": "Schließen"
         },
         "emojiPicker": {
             "search": "Emoji suchen",

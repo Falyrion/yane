@@ -11,6 +11,8 @@ import {
   defaultWorkspaceParent,
   currentNotesRoot,
   currentWorkspaces,
+  currentCheckForUpdates,
+  saveCheckForUpdates,
   setSeedFiles,
 } from '@/features/workspace/notesRoot'
 import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
@@ -65,6 +67,11 @@ export const useRootPathStore = defineStore('rootPath', () => {
   // another workspace is opened.
   const missing = ref<WorkspaceEntry | null>(null)
 
+  // Whether the app looks for updates when it starts. Here because it's saved in
+  // config.json with the workspaces and the welcome page offers it; the updates
+  // feature does the checking.
+  const checkForUpdates = ref(true)
+
   // The active workspace's name, or null when none is active. The browser build is a
   // demo without workspaces, so it always shows the demo's name.
   const activeName = computed(() => {
@@ -99,6 +106,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
   function sync() {
     path.value = currentNotesRoot()
     workspaces.value = currentWorkspaces()
+    checkForUpdates.value = currentCheckForUpdates()
   }
 
   // Resolve and activate the saved workspace. Must run at startup BEFORE any file IO
@@ -196,6 +204,16 @@ export const useRootPathStore = defineStore('rootPath', () => {
     return error
   }
 
+  // User action: turn the update check at startup on or off.
+  async function setCheckForUpdates(value: boolean): Promise<void> {
+    checkForUpdates.value = value
+    try {
+      await saveCheckForUpdates(value)
+    } catch (err) {
+      console.error('[config.json] failed to save the update setting:', err)
+    }
+  }
+
   // Forget the missing-workspace notice, so the welcome page opens on its start view
   // ("Add workspace").
   function clearMissing() {
@@ -215,6 +233,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     path,
     workspaces,
     missing,
+    checkForUpdates,
     activeName,
     configure,
     startRoute,
@@ -226,6 +245,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     findMissing,
     switchTo,
     rename,
+    setCheckForUpdates,
     clearMissing,
     remove,
   }
