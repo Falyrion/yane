@@ -101,6 +101,11 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .titlebar {
+  /* Above the editor's fixed overlays (the table controls, z-index 20), which follow
+     a note's content as it scrolls up behind the bar. The same layer as TopBar, so
+     menus (30 and up) still open over both. */
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
   flex-shrink: 0;

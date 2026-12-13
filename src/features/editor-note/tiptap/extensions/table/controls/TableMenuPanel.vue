@@ -6,7 +6,8 @@
 // A floating menu panel for the table controls, placed next to an anchor
 // rectangle with Floating UI: it flips to the other side and shifts along the
 // edge to stay in the window, and caps its height to the room available
-// (scrolling beyond it).
+// (scrolling beyond it). The room starts below the note's top bar: the bar and the
+// title bar above it are drawn over the table controls, this panel included.
 //
 // The anchor is either a rectangle in viewport coordinates (`anchorRect`) or an
 // element (`anchorEl`, used by submenus for their trigger row). The panel is
@@ -35,6 +36,14 @@ const props = withDefaults(
 
 const panel = ref<HTMLElement | null>(null)
 
+// Least room kept to the window's edges and to the top bar, in px.
+const EDGE = 8
+
+function edgePadding() {
+  const bar = document.querySelector('.top-bar')
+  return { top: (bar?.getBoundingClientRect().bottom ?? 0) + EDGE, right: EDGE, bottom: EDGE, left: EDGE }
+}
+
 async function place() {
   const el = panel.value
   if (!el) return
@@ -45,15 +54,16 @@ async function place() {
       return { x: r.left, y: r.top, left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height }
     },
   }
+  const padding = edgePadding()
   const { x, y } = await computePosition(reference, el, {
     strategy: 'fixed',
     placement: props.placement,
     middleware: [
       offset({ mainAxis: props.offset, crossAxis: props.crossOffset }),
-      flip({ padding: 8 }),
-      shift({ padding: 8 }),
+      flip({ padding }),
+      shift({ padding }),
       size({
-        padding: 8,
+        padding,
         apply({ availableHeight, elements }) {
           elements.floating.style.maxHeight = `${Math.max(120, availableHeight)}px`
         },
