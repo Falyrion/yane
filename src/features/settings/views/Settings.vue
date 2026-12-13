@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { storeToRefs } from 'pinia'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { SUPPORTED_LOCALES } from '@/shared/i18n'
   import { useThemeStore } from '@/features/settings/stores/themeStore'
@@ -13,11 +14,32 @@
   import ThemeCard from '@/features/settings/components/ThemeCard.vue'
   import { isTauri } from '@/shared/platform'
   import { REPOSITORY_URL } from '@/shared/repository'
+  import { RubberSegment } from '@/shared/ui/rubber-segment'
   // The app's version. package.json is the one place it's set: tauri.conf.json reads
   // it from there too. Only this field ends up in the build.
   import { version as appVersion } from '../../../../package.json'
 
   const { t } = useI18n()
+
+  // -----------------------------------------------------------------------
+  // Tabs
+  // -----------------------------------------------------------------------
+  // The page's two parts. The one shown is in the address (?tab=info), so the license
+  // pages can lead back to Info and a reload stays on it.
+  type SettingsTab = 'app' | 'info'
+
+  const route = useRoute()
+  const router = useRouter()
+
+  const tabs = computed<{ value: SettingsTab; label: string }[]>(() => [
+    { value: 'app', label: t('settings.tabs.app') },
+    { value: 'info', label: t('settings.tabs.info') },
+  ])
+
+  const activeTab = computed<SettingsTab>({
+    get: () => (route.query.tab === 'info' ? 'info' : 'app'),
+    set: (tab) => void router.replace({ query: tab === 'info' ? { tab } : {} }),
+  })
 
   // -----------------------------------------------------------------------
   // Theme
@@ -119,7 +141,15 @@
   <!-- Laid out like the home page (Home.vue): a centred column of sections, each
        with a divider line, a title and its content. -->
   <main class="settings">
-    <div class="settings__inner">
+
+    <!-- Switches between the two parts. Stays at the top while the page scrolls. -->
+    <div class="settings__tabs">
+      <div class="settings__tabs-inner">
+        <RubberSegment v-model="activeTab" :items="tabs" :label="t('settings.tabs.label')" block />
+      </div>
+    </div>
+
+    <div v-if="activeTab === 'app'" class="settings__inner">
 
       <!-- ------------------------------------------------------------------
       Title
@@ -270,13 +300,19 @@
 
       </section>
 
-      <!-- ------------------------------------------------------------------
-      Info
-      ------------------------------------------------------------------- -->
+    </div>
 
-      <section class="settings__section">
+    <!-- --------------------------------------------------------------------
+    Info
+    --------------------------------------------------------------------- -->
+
+    <div v-else class="settings__inner">
+
+      <header class="settings__header">
         <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
+      </header>
 
+      <section class="settings__section settings__section--plain">
         <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
         
         <div class="settings__info-links">
@@ -327,12 +363,35 @@ Layout (the same as the home page, see Home.vue)
   min-height: 100%;
   flex-shrink: 0;
 
-  padding: 50px 3rem 80px;
+  padding: 0 3rem 80px;
 
   /* The editors' page color. The rounded top-left corner comes from .main-content
      (PageWithSidebar.vue), which clips this background to it. */
   background: var(--app-page-background);
   color: var(--app-text-color);
+}
+
+/* Keep the scrollbar's space on the short Info tab too. Without it the centred column,
+   and the tabs with it, would jump sideways on every switch. */
+:global(.main-content:has(> .settings)) {
+  scrollbar-gutter: stable;
+}
+
+/* Across the whole page, over its side padding, so nothing shows beside the tabs while
+   the page scrolls under them. */
+.settings__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -3rem;
+  padding: 14px 3rem 10px;
+  background: var(--app-page-background);
+}
+
+/* In line with the column below. */
+.settings__tabs-inner {
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 .settings__inner {
@@ -343,10 +402,9 @@ Layout (the same as the home page, see Home.vue)
   gap: 40px;
 }
 
-/* Sits where the home page's first title does: its section has no divider, but
-   the same top padding. */
+/* With the tabs above, the title sits about where the home page's first title does. */
 .settings__header {
-  padding-top: 24px;
+  padding-top: 14px;
 }
 
 .settings__title {

@@ -290,13 +290,13 @@ Icon buttons, linked rows, the "more" button.
 
 #### Segmented controls
 
-A row of options with a thumb on the chosen one.
+A row of options with a thumb on the chosen one, in the colors of the sidebar and a hovered row in it.
 
 | Token | Default | Used for |
 |---|---|---|
 | `--segment-radius` | `var(--radius-lg)` |  |
-| `--segment-track-background` | `transparent` |  |
-| `--segment-thumb-background` | `var(--color-background-hover)` |  |
+| `--segment-track-background` | `var(--sidebar-background)` |  |
+| `--segment-thumb-background` | `var(--sidebar-item-background-hover)` |  |
 | `--segment-text-color` | `var(--color-icon)` |  |
 | `--segment-text-color-hover` | `var(--color-text-emphasis)` |  |
 | `--segment-text-color-selected` | `var(--color-text-bright)` |  |

@@ -18,8 +18,8 @@
   Changed for yane: plain scoped CSS in place of the Tailwind classes, motion.ts in
   place of the motion-v package, v-model, icons through a slot, the `iconOnly` and
   `block` props, colors from the theme (the segment tokens) instead of props, the
-  settings for the movement as constants below, and clicks without a pointer (screen
-  readers).
+  settings for the movement as constants below, no gap between the track and the thumb,
+  and clicks without a pointer (screen readers).
 -->
 <script lang="ts">
 export interface RubberSegmentItem {
@@ -96,8 +96,7 @@ const index = computed(() => Math.max(0, props.items.findIndex((item) => item.va
 const trackRef = useTemplateRef<HTMLDivElement>('trackRef')
 const thumbRef = useTemplateRef<HTMLDivElement>('thumbRef')
 
-// Left and right edge of each option and the width of the row, measured inside the
-// track's padding.
+// Left and right edge of each option and the width of the row.
 let slots: { left: number; right: number }[] = []
 let rowWidth = 0
 // The option the thumb is on or on its way to. Can be ahead of `index` until the
@@ -419,14 +418,11 @@ function onKeydown(event: KeyboardEvent) {
   }
 
   .segment {
-    --_segment-inset: 3px;
-
     position: relative;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: auto;
-    padding: var(--_segment-inset);
-    border-radius: calc(var(--segment-radius) + var(--_segment-inset));
+    border-radius: var(--segment-radius);
     background: var(--segment-track-background);
     font-size: var(--_segment-font-size);
     vertical-align: middle;
@@ -476,7 +472,7 @@ function onKeydown(event: KeyboardEvent) {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: calc(var(--_segment-height) - 2 * var(--_segment-inset));
+    height: var(--_segment-height);
     margin: 0;
     padding: 0 var(--_segment-padding);
     border: none;
@@ -528,7 +524,7 @@ function onKeydown(event: KeyboardEvent) {
 
   .segment__thumb {
     position: absolute;
-    inset: var(--_segment-inset);
+    inset: 0;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: auto;
