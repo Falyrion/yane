@@ -139,7 +139,7 @@
 
 <template>
   <!-- Laid out like the home page (Home.vue): a centred column of sections, each
-       with a divider line, a title and its content. -->
+       with a title, a divider line below it and its content. -->
   <main class="settings">
 
     <!-- Switches between the two parts. Stays at the top while the page scrolls. -->
@@ -160,10 +160,10 @@
       </header>
 
       <!-- ------------------------------------------------------------------
-      Theme (right under the title, so no divider)
+      Theme
       ------------------------------------------------------------------- -->
 
-      <section class="settings__section settings__section--plain">
+      <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.theme.title') }}</h2>
 
         <!-- The built-in themes, then the workspace's own (from .yane/themes/), each
@@ -312,7 +312,7 @@
         <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
       </header>
 
-      <section class="settings__section settings__section--plain">
+      <section class="settings__section">
         <p class="settings__info-text">{{ t('settings.info.version', { version: appVersion }) }}</p>
         
         <div class="settings__info-links">
@@ -399,7 +399,7 @@ Layout (the same as the home page, see Home.vue)
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 48px;
 }
 
 /* With the tabs above, the title sits about where the home page's first title does. */
@@ -463,25 +463,20 @@ Layout (the same as the home page, see Home.vue)
 }
 
 /* ------------------------------------------------------------------------------------
-Sections: a divider line, a title and the section's content
+Sections: a title with a divider line below it, and the section's content (the same as
+the templates page, see Templates.vue)
 ------------------------------------------------------------------------------------ */
 
 .settings__section {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 24px;
-  border-top: var(--page-section-divider-border);
-}
-
-/* A section right under the page title: no divider, and no space kept for one. */
-.settings__section--plain {
-  padding-top: 0;
-  border-top: none;
 }
 
 .settings__section-title {
-  margin: 0 0 4px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: var(--page-section-divider-border);
   font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--app-text-color);
