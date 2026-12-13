@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 465 of them, with the value the Dark theme gives them
+Every token a theme can set: 471 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -287,6 +287,19 @@ Icon buttons, linked rows, the "more" button.
 | `--slider-track-background` | `var(--color-background-hover)` |  |
 | `--slider-fill-background` | `var(--color-accent)` |  |
 | `--slider-thumb-background` | `#fff` |  |
+
+#### Segmented controls
+
+A row of options with a thumb on the chosen one.
+
+| Token | Default | Used for |
+|---|---|---|
+| `--segment-radius` | `var(--radius-lg)` |  |
+| `--segment-track-background` | `transparent` |  |
+| `--segment-thumb-background` | `var(--color-background-hover)` |  |
+| `--segment-text-color` | `var(--color-icon)` |  |
+| `--segment-text-color-hover` | `var(--color-text-emphasis)` |  |
+| `--segment-text-color-selected` | `var(--color-text-bright)` |  |
 
 #### Color swatches in pickers and flyouts
 

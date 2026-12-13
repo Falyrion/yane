@@ -104,6 +104,14 @@ const MANUAL = [
     text: fs.readFileSync(path.join(ROOT, 'src/shared/ui/click-spark/LICENSE.md'), 'utf8').replace(/\r\n?/g, '\n').trim(),
   },
   {
+    name: 'Vue Bits RubberSegment',
+    kind: 'copied into the source',
+    note: 'The segmented control (src/shared/ui/rubber-segment).',
+    source: 'https://github.com/DavidHDev/vue-bits',
+    license: 'MIT + Commons Clause',
+    text: fs.readFileSync(path.join(ROOT, 'src/shared/ui/rubber-segment/LICENSE.md'), 'utf8').replace(/\r\n?/g, '\n').trim(),
+  },
+  {
     name: 'Rust standard library',
     kind: 'compiled into the app',
     note: 'Parts of it come under other licenses, listed in COPYRIGHT-library.html of the\nRust toolchain: https://github.com/rust-lang/rust/blob/master/COPYRIGHT',

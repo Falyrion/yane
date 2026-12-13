@@ -246,6 +246,14 @@ theme is active.
     --slider-fill-background: var(--color-accent);
     --slider-thumb-background: #fff;
 
+    /* Segmented controls: a row of options with a thumb on the chosen one */
+    --segment-radius: var(--radius-lg);
+    --segment-track-background: transparent;
+    --segment-thumb-background: var(--color-background-hover);
+    --segment-text-color: var(--color-icon);
+    --segment-text-color-hover: var(--color-text-emphasis);
+    --segment-text-color-selected: var(--color-text-bright);
+
     /* Color swatches in pickers and flyouts */
     --swatch-border-color: var(--color-border-strong);
     --swatch-button-background-hover: var(--color-background-hover);
