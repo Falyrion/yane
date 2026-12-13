@@ -23,6 +23,7 @@
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
   import { DragAutoScroll } from './extensions/drag-blocks/DragAutoScroll'
+  import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
   import { SelectionRing } from './extensions/selection-ring/SelectionRing'
   import { SlashCommand } from './extensions/slash-command/SlashCommand'
@@ -178,6 +179,8 @@
       DropCursorAnimation,
       // Scrolls the note while a drag is near its top or bottom edge.
       DragAutoScroll,
+      // Keeps the block drag handle visible while the pointer is on a table's controls.
+      KeepHandleOverTable,
       // A colour swatch in front of colour codes like #A975FF.
       ColorHighlight,
       SelectionRing,

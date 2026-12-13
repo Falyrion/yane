@@ -52,14 +52,14 @@ const { t } = useI18n()
 // disables that left-edge bias, so the deepest node under the cursor wins and
 // nested items are targeted reliably (per TipTap's nested drag-handle example).
 //
-// We also add a custom rule to keep the handle out of tables. With nested drag,
-// the deepest node under the cursor wins (see edge detection above), so hovering
-// a table would otherwise surface a handle for the paragraph inside a cell. This
-// rule excludes (score deduction >= 1000) the table's structural nodes and any
-// content living inside a cell. With the cells gone as targets (and the default
-// rules already deprioritising the table container itself) no handle is
-// surfaced anywhere over a table; hovering one leaves the handle parked on the
-// last ordinary block until the pointer moves back onto editable content.
+// We also add a custom rule so a table only has one handle, for the whole table.
+// With nested drag, the deepest node under the cursor wins (see edge detection
+// above), so hovering a table would otherwise surface a handle for the paragraph
+// inside a cell. This rule excludes (score deduction >= 1000) the table's
+// structural nodes and any content living inside a cell, which leaves the table
+// itself as the target anywhere over it and in the gutter beside it.
+// (KeepHandleOverTable keeps the handle up while the pointer is on the table's
+// row/column handles.)
 //
 // Custom rules run after TipTap's default rules, which NESTED_DRAG lists itself
 // (all but listWrapperDeprioritize). A second custom rule
@@ -67,11 +67,13 @@ const { t } = useI18n()
 // the whole callout.
 const NO_TABLE_CELL_HANDLE = {
   id: 'exclude-table-cells',
-  evaluate: ({ node, $pos }) => {
+  evaluate: ({ node, $pos, depth }) => {
     const name = node.type.name
     if (name === 'tableRow' || name === 'tableCell' || name === 'tableHeader') return 1000
     // Content nodes (e.g. the cell's paragraphs): exclude if any ancestor is a cell.
-    for (let d = $pos.depth; d > 0; d--) {
+    // Only the node's own ancestors count: $pos is the spot under the pointer, so
+    // for the table itself the hovered cell is on that path too, below the table.
+    for (let d = depth - 1; d > 0; d--) {
       const ancestor = $pos.node(d).type.name
       if (ancestor === 'tableCell' || ancestor === 'tableHeader') return 1000
     }
