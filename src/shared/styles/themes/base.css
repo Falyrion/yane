@@ -662,8 +662,6 @@ theme is active.
     --settings-theme-card-preview-border-color: var(--color-border);  /* Drawn in the previewed theme's own color */
 
     --settings-theme-button-offset-hover: 2px;      /* How far a button lifts on hover */
-    --settings-theme-button-background-selected: var(--color-accent);
-    --settings-theme-button-text-color-selected: var(--color-text-on-accent);
 
     /* Licenses: the license of the app itself and the third-party licenses, both opened from Settings → Info */
     --licenses-back-button-background-hover: color-mix(in srgb, var(--color-tint) 5%, transparent);  /* The "Back" button */

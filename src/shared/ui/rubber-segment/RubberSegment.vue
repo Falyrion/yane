@@ -19,12 +19,14 @@
   place of the motion-v package, v-model, icons through a slot, the `iconOnly` and
   `block` props, colors from the theme (the segment tokens) instead of props, the
   settings for the movement as constants below, no gap between the track and the thumb,
-  and clicks without a pointer (screen readers).
+  the items' `lang`, and clicks without a pointer (screen readers).
 -->
 <script lang="ts">
 export interface RubberSegmentItem {
   value: string
   label: string
+  // The label's language, when it isn't the app's, so screen readers pronounce it right.
+  lang?: string
 }
 </script>
 
@@ -387,6 +389,7 @@ function onKeydown(event: KeyboardEvent) {
       role="radio"
       class="segment__cell segment__option"
       :class="{ 'is-pressed': pressed === i }"
+      :lang="item.lang"
       :aria-checked="i === index"
       :aria-label="iconOnly ? item.label : undefined"
       :title="iconOnly ? item.label : undefined"

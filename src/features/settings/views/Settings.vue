@@ -93,7 +93,15 @@
   }
 
   const languageStore = useLanguageStore()
-  const { active: activeLanguage } = storeToRefs(languageStore)
+
+  // Each language by its own name ("Deutsch"), so it can be found whatever language the
+  // app is in now.
+  const languages = SUPPORTED_LOCALES.map(({ code, name }) => ({ value: code, label: name, lang: code }))
+
+  const activeLanguage = computed({
+    get: () => languageStore.active,
+    set: (code) => void languageStore.setLanguage(code),
+  })
 
   const imagePrefsStore = useImagePrefsStore()
   const { optimizeImages } = storeToRefs(imagePrefsStore)
@@ -222,22 +230,12 @@
       <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.language.title') }}</h2>
 
-        <!-- Each language by its own name ("Deutsch"), so it can be found whatever
-             language the app is in now. -->
-        <div class="theme-buttons">
-          <button
-            v-for="locale in SUPPORTED_LOCALES"
-            :key="locale.code"
-            type="button"
-            class="theme-button"
-            :class="{ 'is-active': activeLanguage === locale.code }"
-            :aria-pressed="activeLanguage === locale.code"
-            :lang="locale.code"
-            @click="languageStore.setLanguage(locale.code)"
-          >
-            {{ locale.name }}
-          </button>
-        </div>
+        <RubberSegment
+          v-model="activeLanguage"
+          class="settings__language"
+          :items="languages"
+          :label="t('settings.language.title')"
+        />
 
         <p class="settings__info-text">{{ t('settings.language.info') }}</p>
       </section>
@@ -486,6 +484,11 @@ the templates page, see Templates.vue)
 Controls
 ------------------------------------------------------------------------------------ */
 
+/* The language switcher: as wide as the languages need, not the whole column. */
+.settings__language {
+  align-self: flex-start;
+}
+
 /* The theme buttons, in a row. */
 .theme-buttons {
   display: flex;
@@ -517,12 +520,6 @@ Controls
   color: var(--settings-theme-button-text-color-hover);
   box-shadow: var(--settings-theme-button-shadow-hover);
   transform: translateY(calc(-1 * var(--settings-theme-button-offset-hover)));
-}
-
-/* The theme in use, highlighted like an active item in the bubble menu. */
-.theme-button.is-active {
-  background: var(--settings-theme-button-background-selected);
-  color: var(--settings-theme-button-text-color-selected);
 }
 
 /* Fills the 2px gap the lift opens under the button, so a cursor on its bottom
