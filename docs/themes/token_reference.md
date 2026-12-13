@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 473 of them, with the value the Dark theme gives them
+Every token a theme can set: 472 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -518,7 +518,6 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-list-marker-color` | `#696969` |  |
 | `--note-task-list-checkbox-border-color` | `var(--note-list-marker-color)` |  |
 | `--note-task-list-checkbox-background-checked` | `var(--color-accent)` |  |
-| `--note-task-list-checkbox-border-color-checked` | `var(--note-task-list-checkbox-background-checked)` |  |
 | `--note-task-list-checkbox-check-color` | `var(--color-text-on-accent)` |  |
 | `--note-task-list-checked-item-text-color` | `var(--note-muted-text-color)` |  |
 

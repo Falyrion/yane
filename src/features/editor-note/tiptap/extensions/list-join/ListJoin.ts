@@ -70,4 +70,18 @@ export const TaskItem = BaseTaskItem.extend({
   addInputRules() {
     return joiningListBelow(this.parent?.() ?? [], this.editor.schema.nodes.taskList)
   },
+
+  // Nothing to do with joining: gives Tiptap's checkbox the look of the app's own (see
+  // shared/ui/checkbox/checkbox.css).
+  addNodeView() {
+    const createView = this.parent?.()
+    if (!createView) return null
+    return (props) => {
+      const view = createView(props)
+      if (view.dom instanceof HTMLElement) {
+        view.dom.querySelector('input[type="checkbox"]')?.classList.add('checkbox')
+      }
+      return view
+    }
+  },
 })

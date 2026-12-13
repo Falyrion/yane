@@ -45,6 +45,7 @@
   import EditorContextMenu from './extensions/context-menu/EditorContextMenu.vue'
   import EditorEmojiPicker from './extensions/emoji/EditorEmojiPicker.vue'
 
+  import '@/shared/ui/checkbox/checkbox.css'
   import './style/main.css'
 
   // KaTeX glyph styling for the math nodes (extensions/math). Required for equations

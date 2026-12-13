@@ -440,7 +440,6 @@ theme is active.
     --note-list-marker-color: #696969;
     --note-task-list-checkbox-border-color: var(--note-list-marker-color);
     --note-task-list-checkbox-background-checked: var(--color-accent);
-    --note-task-list-checkbox-border-color-checked: var(--note-task-list-checkbox-background-checked);
     --note-task-list-checkbox-check-color: var(--color-text-on-accent);
     --note-task-list-checked-item-text-color: var(--note-muted-text-color);
 

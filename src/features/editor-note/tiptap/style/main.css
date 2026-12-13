@@ -139,7 +139,7 @@ Task lists (checkbox to-dos)
 /*
 TaskItem renders as:
   <li data-checked="…">   (no data-type on the item itself)
-    <label><input type="checkbox"><span></span></label>
+    <label><input type="checkbox" class="checkbox"><span></span></label>
     <div><p>…</p></div>
   </li>
 The checkbox sits in the gutter (no bullet marker), and the content <div>
@@ -173,46 +173,36 @@ rule above, so to-dos line up with bullet/numbered items at every indent.
   min-width: 0;
 }
 
-/* The checkbox is drawn from scratch (appearance: none) so its unchecked
-   background can be themed. A native checkbox ignores background-color and
-   only exposes its checked fill via accent-color. Removing the native look
-   means the checkmark has to be redrawn too (see :checked::after). */
-.ProseMirror ul[data-type='taskList'] input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
+/* The checkbox is the app's own (shared/ui/checkbox/checkbox.css, on the class TaskItem
+   gives it), a little smaller and in the note's colors. */
+.ProseMirror ul[data-type='taskList'] input.checkbox {
+  --checkbox-border-color: var(--note-task-list-checkbox-border-color);
+  --checkbox-background-checked: var(--note-task-list-checkbox-background-checked);
+  --checkbox-check-color: var(--note-task-list-checkbox-check-color);
+
   width: 16px;
   height: 16px;
-  margin: 0;
-  cursor: pointer;
-
-  background-color: transparent;      /* unchecked box background */
-  border: 1px solid var(--note-task-list-checkbox-border-color);         /* unchecked box border */
-  border-radius: var(--radius-xs);
-}
-
-/* Checked: fill + border + a drawn checkmark. */
-.ProseMirror ul[data-type='taskList'] input[type='checkbox']:checked {
-  background-color: var(--note-task-list-checkbox-background-checked);      /* fill when checked */
-  border-color: var(--note-task-list-checkbox-border-color-checked);
-}
-
-.ProseMirror ul[data-type='taskList'] input[type='checkbox']:checked::after {
-  content: '';
-  display: block;
-  width: 4px;
-  height: 8px;
-  margin: 1px auto;
-  border: solid var(--note-task-list-checkbox-check-color);             /* checkmark color */
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
 }
 
 /* Completed to-dos read as done: dim + strike the item's own line only.
    Targeting the paragraph (not the whole content <div>) keeps a checked
-   parent from striking through its still-unchecked nested to-dos. */
+   parent from striking through its still-unchecked nested to-dos.
+   The line is always there, but see-through until the to-do is checked, so it can fade
+   in on every row of a long one. */
+.ProseMirror ul[data-type='taskList'] li > div > p {
+  text-decoration: line-through transparent;
+  transition: color 0.25s ease, text-decoration-color 0.25s ease;
+}
+
 .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div > p {
   color: var(--note-task-list-checked-item-text-color);
-  text-decoration: line-through;
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ProseMirror ul[data-type='taskList'] li > div > p {
+    transition: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
