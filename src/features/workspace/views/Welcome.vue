@@ -8,7 +8,6 @@
   import WorkspaceAlert from '@/features/workspace/components/WorkspaceAlert.vue';
   import type { WorkspaceEntry } from '@/features/workspace/model/workspaceConfig';
   import { isTauri } from '@/shared/platform';
-  import { Checkbox } from '@/shared/ui/checkbox';
   import { useI18n } from 'vue-i18n';
 
   const { t } = useI18n();
@@ -24,13 +23,8 @@
 
   const router = useRouter()
   const rootPathStore = useRootPathStore()
-  const { path, workspaces, missing, activeName, checkForUpdates } = storeToRefs(rootPathStore)
+  const { path, workspaces, missing, activeName } = storeToRefs(rootPathStore)
   const tauri = isTauri()
-
-  // On the first start the page also asks whether to look for updates, before the app
-  // does so for the first time (once a workspace is open). Later it's in Settings. Read
-  // once, so it doesn't disappear when the new workspace joins the list.
-  const firstStart = workspaces.value.length === 0
 
   // The view is picked once, when the page opens, so it can't change under the user
   // while a workspace is being created or opened (creating one adds it to the list).
@@ -251,21 +245,6 @@
         </section>
       </template>
 
-      <!-- ------------------------------------------------------------------
-      Whether to look for updates, on the first start only
-      ------------------------------------------------------------------- -->
-
-      <div v-if="firstStart" class="welcome__updates">
-        <Checkbox
-          :model-value="checkForUpdates"
-          :disabled="!tauri"
-          @update:model-value="rootPathStore.setCheckForUpdates"
-        >
-          {{ t('updates.checkOnStart') }}
-        </Checkbox>
-        <p class="welcome__updates-hint">{{ t('updates.info') }}</p>
-      </div>
-
     </div>
   </main>
 </template>
@@ -370,18 +349,6 @@
     max-width: 560px;
     font-size: var(--font-size-lg);
     line-height: 1.6;
-    color: var(--app-hint-text-color);
-  }
-
-  .welcome__updates {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .welcome__updates-hint {
-    margin: 0;
-    font-size: var(--font-size-sm);
     color: var(--app-hint-text-color);
   }
 

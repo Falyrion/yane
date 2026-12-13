@@ -12,6 +12,7 @@ import {
   currentNotesRoot,
   currentWorkspaces,
   currentCheckForUpdates,
+  isFirstStart,
   saveCheckForUpdates,
   setSeedFiles,
 } from '@/features/workspace/notesRoot'
@@ -68,9 +69,12 @@ export const useRootPathStore = defineStore('rootPath', () => {
   const missing = ref<WorkspaceEntry | null>(null)
 
   // Whether the app looks for updates when it starts. Here because it's saved in
-  // config.json with the workspaces and the welcome page offers it; the updates
-  // feature does the checking.
+  // config.json with the workspaces; the updates feature does the checking.
   const checkForUpdates = ref(true)
+
+  // Whether the app was started for the first time: nothing was saved by it yet. Set by
+  // load() and the same for the whole session.
+  const firstStart = ref(false)
 
   // The active workspace's name, or null when none is active. The browser build is a
   // demo without workspaces, so it always shows the demo's name.
@@ -115,6 +119,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
   async function load(): Promise<boolean> {
     const result = await initNotesRoot()
     sync()
+    firstStart.value = isFirstStart()
     missing.value = result.kind === 'missing' ? result.workspace : null
     return result.kind === 'ready'
   }
@@ -234,6 +239,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     workspaces,
     missing,
     checkForUpdates,
+    firstStart,
     activeName,
     configure,
     startRoute,

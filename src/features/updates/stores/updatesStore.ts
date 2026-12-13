@@ -6,8 +6,8 @@ import { isTauri } from '@/shared/platform'
 // The app's version, set in package.json (see Settings.vue).
 import { version as appVersion } from '../../../../package.json'
 
-// Looks for a newer release on GitHub: once when the app starts, unless the user
-// turned that off (checkForUpdates in the workspace store), and from the button in
+// Looks for a newer release on GitHub: once on each start but the first, unless the
+// user turned that off (checkForUpdates in the workspace store), and from the button in
 // Settings. The app only says there is one; the user downloads it themselves.
 export const useUpdatesStore = defineStore('updates', () => {
   // What the last check found, for Settings. Null before one has something to say.
@@ -19,16 +19,12 @@ export const useUpdatesStore = defineStore('updates', () => {
   // Whether the toast about a newer release is shown.
   const toastOpen = ref(false)
 
-  let startCheckDone = false
-
-  // The check at startup. The app calls this whenever a workspace opens, so on the
-  // first start nothing is sent before the user has seen the checkbox on the welcome
-  // page; only the first call counts. Only a newer release is reported: being offline
-  // is nothing to bother the user with.
+  // The check at startup, after the workspace store has read config.json. The first
+  // start sends nothing, which leaves the user time to turn this off in Settings. Only
+  // a newer release is reported: being offline is nothing to bother the user with.
   async function checkOnStart(): Promise<void> {
-    if (startCheckDone || !isTauri()) return
-    startCheckDone = true
-    if (!useRootPathStore().checkForUpdates) return
+    const { checkForUpdates, firstStart } = useRootPathStore()
+    if (!isTauri() || firstStart || !checkForUpdates) return
 
     const found = await checkLatestRelease(appVersion)
     if (found.kind !== 'available') return

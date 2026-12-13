@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-const workspace = vi.hoisted(() => ({ checkForUpdates: true }))
+const workspace = vi.hoisted(() => ({ checkForUpdates: true, firstStart: false }))
 const platform = vi.hoisted(() => ({ tauri: true }))
 const check = vi.hoisted(() => vi.fn())
 
@@ -14,6 +14,7 @@ import { useUpdatesStore } from './updatesStore'
 beforeEach(() => {
   setActivePinia(createPinia())
   workspace.checkForUpdates = true
+  workspace.firstStart = false
   platform.tauri = true
   check.mockReset()
   check.mockResolvedValue({ kind: 'available', version: '99.1.0' })
@@ -26,12 +27,11 @@ describe('checkOnStart', () => {
     expect(store.toastOpen).toBe(true)
   })
 
-  it('checks only once, so switching workspaces does not check again', async () => {
+  it('sends nothing on the first start', async () => {
+    workspace.firstStart = true
     const store = useUpdatesStore()
     await store.checkOnStart()
-    store.closeToast()
-    await store.checkOnStart()
-    expect(check).toHaveBeenCalledTimes(1)
+    expect(check).not.toHaveBeenCalled()
     expect(store.toastOpen).toBe(false)
   })
 

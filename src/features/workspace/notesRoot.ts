@@ -66,6 +66,10 @@ let language: string | null = null
 // for the same reason as the language; the updates feature does the checking.
 let checkForUpdates = true
 
+// Whether this is the app's first start: there was no config.json yet when it started.
+// Stays as it is for the session, also once the file is written.
+let firstStart = false
+
 // Extra files a new workspace starts with, as { fileName: contents }. Other features
 // own these formats, so the app provides them through setSeedFiles() at startup.
 let seedFiles: Record<string, string> = {}
@@ -117,13 +121,19 @@ async function configFilePath(): Promise<string> {
   return join(await appConfigDir(), 'config.json')
 }
 
+// config.json's text, or null when there is none (first start) or it can't be read.
+async function readConfigText(): Promise<string | null> {
+  try {
+    return await readTextFile(await configFilePath())
+  } catch {
+    return null
+  }
+}
+
 // Missing (first start) or unreadable config both mean: no workspaces yet.
 async function readConfig(): Promise<AppConfig> {
-  try {
-    return parseAppConfig(await readTextFile(await configFilePath()))
-  } catch {
-    return emptyAppConfig()
-  }
+  const text = await readConfigText()
+  return text === null ? emptyAppConfig() : parseAppConfig(text)
 }
 
 // Write `config` to config.json, creating $APPCONFIG on first write. The file is
@@ -186,8 +196,13 @@ export function currentCheckForUpdates(): boolean {
   return checkForUpdates
 }
 
+// Whether the app was started for the first time (see firstStart above).
+export function isFirstStart(): boolean {
+  return firstStart
+}
+
 // Save whether the app looks for updates when it starts. Merged into config.json as
-// the file is, like the language, since the welcome page changes this too.
+// the file is, like the language.
 export async function saveCheckForUpdates(value: boolean): Promise<void> {
   checkForUpdates = value
   if (!isTauri()) return
@@ -337,7 +352,9 @@ export type StartupResult =
 export async function initNotesRoot(): Promise<StartupResult> {
   if (!isTauri()) return { kind: 'ready' }
 
-  const config = await readConfig()
+  const text = await readConfigText()
+  firstStart = text === null
+  const config = text === null ? emptyAppConfig() : parseAppConfig(text)
   workspaces = config.workspaces
   language = config.language
   checkForUpdates = config.checkForUpdates

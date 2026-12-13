@@ -54,9 +54,6 @@
     onRootChanged: async () => {
       await Promise.all([filesStore.load(), recentsStore.load(), favouritesStore.load(), linksStore.load()])
       await loadSettingsStores()
-      // For a start without a workspace (the welcome page). After any other start this
-      // does nothing, as the check has run already.
-      void updatesStore.checkOnStart()
     },
     // A new workspace starts with the welcome note, opened.
     onCreated: async () => {
@@ -121,8 +118,13 @@
     // applied before any route shows, the welcome page included, so no page first
     // renders in the wrong language.
     let ready = false
+    
     try {
       ready = await rootPathStore.load()
+
+      // Needs config.json, read by now. In the background, so a slow connection never
+      // holds up the start.
+      void updatesStore.checkOnStart()
     } catch (err) {
       console.error('[notes root] failed to initialise:', err)
     }
@@ -138,9 +140,6 @@
       workspaceReady.value = true
       return
     }
-
-    // In the background, so a slow connection never holds up the start.
-    void updatesStore.checkOnStart()
 
     try {
       await filesStore.load()

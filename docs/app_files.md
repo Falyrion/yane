@@ -119,20 +119,30 @@ A page reference in a template works when the page it points at is in the same w
 
 # General app files (Configs)
 
-The App creates a main config file that is independent of workspaces. It remembers every workspace the user has opened, with a copy of its name, and which one opens on startup. It also holds the app's language (until one is picked in Settings, the system's is used), since that applies to the whole app and is needed before a workspace is open. `checkForUpdates` says whether the app looks for a newer release on GitHub when it starts; it counts as on when it's missing. `appVersion` is the version of the app (from `tauri.conf.json`) that last wrote the file; it's updated whenever the file is saved, not on every start:
-
-```json
-{
-  "appVersion": "0.1.0",
-  "activePath": "C:\\Users\\<username>\\Documents\\My notes",
-  "workspaces": [{ "path": "C:\\Users\\<username>\\Documents\\My notes", "name": "My notes" }],
-  "language": "de",
-  "checkForUpdates": true
-}
-```
-The "$APPCONFIG/config.json" will be saved at:
+The App creates a main config file `$APPCONFIG/config.json` that is independent of workspaces. The config will be saved at:
 - Windows: `C:\Users\<username>\AppData\Roaming\io.github.falyrion.yane\config.json`
 - macOS: `~/Library/Application Support/io.github.falyrion.yane/config.json`
 - Linux: `$XDG_CONFIG_HOME/io.github.falyrion.yane/config.json` (usually `~/.config/io.github.falyrion.yane/config.json`)
 
-If the config or the field `activePath` is not available, or when that `activePath` folder is no longer a workspace, the app starts on the welcome page to create or open one.
+The config file has the following structure:
+
+```json
+{
+  "appVersion": "1.0.0",
+  "activePath": "C:\\Users\\<username>\\Documents\\My notes",
+  "workspaces": [
+    { 
+      "path": "C:\\Users\\<username>\\Documents\\My notes", 
+      "name": "My notes" 
+    }
+  ],
+  "language": "de",
+  "checkForUpdates": true
+}
+```
+
+- `appVersion` is the version of the app (from `tauri.conf.json`) that last wrote the file. It's updated whenever the file is saved, not on every start.
+- `activePath` contains the path to the currently active workspace. This workspace will open on startup. If the config or the field `activePath` is not available, or when that `activePath` folder is no longer a workspace, the app starts on the welcome page to create or open one.
+- `workspaces` contains every workspace the user has opened, with a copy of its name.
+- `language` holds the app's language. Until one is picked in Settings, the system's is used.
+- `checkForUpdates` defines whether the app looks for a newer release on GitHub when it starts. It counts as on when it's missing. On the first start, when this file doesn't exist yet, the app doesn't check.
