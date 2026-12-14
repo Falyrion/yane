@@ -35,6 +35,10 @@ const showTabs = computed(() => props.tabs && route.path !== '/welcome')
 // The tabs start above the page, next to the sidebar.
 const sidebarPrefs = useSidebarPrefsStore()
 
+// The empty part of the bar, up to the window controls. A tab can be dragged over it.
+const emptyEl = ref<HTMLElement | null>(null)
+const emptyRight = () => emptyEl.value?.getBoundingClientRect().right ?? 0
+
 // On macOS the OS draws the window controls (traffic lights); everywhere else we
 // render our own set.
 const mac = isMacOS()
@@ -84,10 +88,11 @@ onBeforeUnmount(() => {
       v-if="showTabs"
       class="titlebar__tabs"
       :class="{ 'titlebar__tabs--rail': sidebarPrefs.collapsed }"
+      :right-edge="emptyRight"
     />
 
     <!-- <span class="titlebar__title" data-tauri-drag-region>yane</span> -->
-    <span class="titlebar__title" data-tauri-drag-region></span>
+    <span ref="emptyEl" class="titlebar__title" data-tauri-drag-region></span>
 
     <!-- Native traffic lights handle the controls on macOS, so only render our own
          buttons off macOS, and only in the desktop app. -->

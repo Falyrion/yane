@@ -22,6 +22,7 @@ export interface Slot {
 interface Drag {
   id: string
   slots: Slot[]
+  end: number // how far right the tab can go, in the list's px
   from: number
   to: number
   offset: number // how far the tab is from its slot
@@ -32,14 +33,14 @@ const THRESHOLD = 5
 // Near an end of the list, the pointer scrolls it, faster the further it goes.
 const SCROLL_EDGE = 40
 const SCROLL_SPEED = 0.8 // px per ms at most
-const SETTLE_MS = 150
+const SETTLE_MS = 200
 
 const rightOf = (slot: Slot) => slot.left + slot.width
 
-// Keeps the tab between the first and the last slot.
-export function clampOffset(slots: Slot[], from: number, offset: number): number {
+// Keeps the tab between the first slot and `end`, or the last slot if that is further.
+export function clampOffset(slots: Slot[], from: number, offset: number, end: number): number {
   const min = slots[0].left - slots[from].left
-  const max = rightOf(slots[slots.length - 1]) - rightOf(slots[from])
+  const max = Math.max(end, rightOf(slots[slots.length - 1])) - rightOf(slots[from])
   return Math.min(Math.max(offset, min), max)
 }
 
@@ -53,14 +54,23 @@ export function dropIndex(slots: Slot[], from: number, offset: number): number {
   return to
 }
 
+// `rightEdge` is where in the window the empty part of the title bar ends. A tab can be
+// dragged past the last one up to there, and slides back to the row when dropped. It
+// pushes `newButton` along, which comes after all tabs.
 export function useTabDrag(
   list: Ref<HTMLElement | null>,
+  newButton: Ref<HTMLElement | null>,
   ids: () => string[],
   move: (id: string, to: number) => void,
+  rightEdge: () => number,
 ) {
   const drag = shallowRef<Drag | null>(null)
   // The tab above the others: the dragged one, until it has settled in its place.
   const raisedId = ref<string | null>(null)
+  // Whether there are more tabs than fit. The list then scrolls and cuts off what is
+  // outside it, so the tab stays in the row.
+  const scrolls = ref(false)
+  const canLeaveRow = computed(() => raisedId.value !== null && !scrolls.value)
 
   let press: { id: string, pointerId: number, clientX: number, grabX: number, dragged: boolean } | null = null
   let pointerX = 0
@@ -96,6 +106,14 @@ export function useTabDrag(
     return undefined
   }
 
+  // The transform that keeps the new-tab button behind a tab dragged past the last one.
+  const newButtonTransform = computed(() => {
+    if (!drag.value) return undefined
+    const { slots, from, offset } = drag.value
+    const past = rightOf(slots[from]) + offset - rightOf(slots[slots.length - 1])
+    return past > 0 ? `translateX(${past}px)` : undefined
+  })
+
   // ----------------------------------------------------------------------------
   // The drag
   // ----------------------------------------------------------------------------
@@ -112,8 +130,13 @@ export function useTabDrag(
       return { left: toListX(left), width }
     })
 
+    scrolls.value = el.scrollWidth > el.clientWidth + 1
+    // What comes after the last tab: the list's own space at its end and the button.
+    const room = parseFloat(getComputedStyle(el).paddingRight) + (newButton.value?.offsetWidth ?? 0)
+    const end = scrolls.value ? 0 : toListX(rightEdge()) - room
+
     press!.dragged = true
-    drag.value = { id: press!.id, slots, from, to: from, offset: 0 }
+    drag.value = { id: press!.id, slots, end, from, to: from, offset: 0 }
     raisedId.value = press!.id
     // Other elements don't react to the pointer while it has a tab.
     el.setPointerCapture(press!.pointerId)
@@ -129,8 +152,8 @@ export function useTabDrag(
 
   function place() {
     if (!drag.value || !press) return
-    const { slots, from } = drag.value
-    const offset = clampOffset(slots, from, toListX(pointerX) - press.grabX)
+    const { slots, from, end } = drag.value
+    const offset = clampOffset(slots, from, toListX(pointerX) - press.grabX, end)
     if (offset === drag.value.offset) return
     drag.value = { ...drag.value, offset, to: dropIndex(slots, from, offset) }
   }
@@ -148,7 +171,8 @@ export function useTabDrag(
   async function finish(drop: boolean) {
     if (!drag.value || !list.value) return
     const { id, from, to } = drag.value
-    const seen = [...list.value.children].map((tab) => ({ tab, left: tab.getBoundingClientRect().left }))
+    const moved = [...list.value.children, ...(newButton.value ? [newButton.value] : [])]
+    const seen = moved.map((el) => ({ el, left: el.getBoundingClientRect().left }))
 
     cancelAnimationFrame(frame)
     drag.value = null
@@ -156,10 +180,10 @@ export function useTabDrag(
     await nextTick()
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    settling = still ? [] : seen.flatMap(({ tab, left }) => {
-      const distance = left - tab.getBoundingClientRect().left
-      if (!tab.isConnected || Math.abs(distance) < 0.5) return []
-      return tab.animate(
+    settling = still ? [] : seen.flatMap(({ el, left }) => {
+      const distance = left - el.getBoundingClientRect().left
+      if (!el.isConnected || Math.abs(distance) < 0.5) return []
+      return el.animate(
         [{ transform: `translateX(${distance}px)` }, { transform: 'none' }],
         { duration: SETTLE_MS, easing: 'ease' },
       )
@@ -235,5 +259,5 @@ export function useTabDrag(
     release()
   })
 
-  return { drag, raisedId, order, transformOf, onPointerDown }
+  return { drag, raisedId, canLeaveRow, order, transformOf, newButtonTransform, onPointerDown }
 }

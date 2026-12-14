@@ -16,6 +16,9 @@ import { PageIcon, pageOfPath, useFilesStore, useTabsStore, type PageNode, type 
 import { isMacOS } from '@/shared/platform'
 import { useTabDrag } from './useTabDrag'
 
+// Where in the window the part of the title bar ends that a tab can be dragged over.
+const props = defineProps<{ rightEdge: () => number }>()
+
 const { t } = useI18n()
 const router = useRouter()
 const filesStore = useFilesStore()
@@ -66,6 +69,7 @@ const items = computed(() => tabs.value.map(describe))
 // -----------------------------------------------------------------------
 
 const listEl = ref<HTMLElement | null>(null)
+const newButtonEl = ref<HTMLElement | null>(null)
 
 function revealActive() {
   listEl.value?.querySelector('.tab.is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -81,10 +85,12 @@ function onWheel(event: WheelEvent) {
 // Reordering
 // -----------------------------------------------------------------------
 
-const { drag, raisedId, order, transformOf, onPointerDown } = useTabDrag(
+const { drag, raisedId, canLeaveRow, order, transformOf, newButtonTransform, onPointerDown } = useTabDrag(
   listEl,
+  newButtonEl,
   () => tabs.value.map((tab) => tab.id),
   tabsStore.move,
+  () => props.rightEdge(),
 )
 
 // The tabs with a line before them: those next to another inactive tab. The active and the
@@ -179,7 +185,7 @@ onBeforeUnmount(() => {
     <div
       ref="listEl"
       class="tab-strip__list"
-      :class="{ 'is-dragging': drag }"
+      :class="{ 'is-dragging': drag, 'is-unclipped': canLeaveRow }"
       @wheel.passive="onWheel"
       @dragstart.prevent
     >
@@ -223,7 +229,15 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <button type="button" class="tab-strip__new" :aria-label="t('app.tabs.new')" :title="t('app.tabs.new')" @click="tabsStore.open()">
+    <button
+      ref="newButtonEl"
+      type="button"
+      class="tab-strip__new"
+      :style="{ transform: newButtonTransform }"
+      :aria-label="t('app.tabs.new')"
+      :title="t('app.tabs.new')"
+      @click="tabsStore.open()"
+    >
       <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0.5v9M0.5 5h9" /></svg>
     </button>
   </nav>
@@ -262,6 +276,11 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* A dragged tab can leave the row, over the empty title bar. */
+.tab-strip__list.is-unclipped {
+  overflow: visible;
 }
 
 /* Reaches the bottom of the title bar, with its content centred in the bar. */
