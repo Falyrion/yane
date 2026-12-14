@@ -373,6 +373,13 @@
     opacity: 1;
   }
 
+  /* No hover to show it on, and it would still take a tap. */
+  @media (hover: none) {
+    .workspace-menu__remove {
+      opacity: 1;
+    }
+  }
+
   .workspace-menu__remove:hover {
     color: var(--menu-item-danger-text-color);
   }

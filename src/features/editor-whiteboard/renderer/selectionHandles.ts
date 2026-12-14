@@ -64,6 +64,7 @@ export class SelectionHandles {
   }
   private startMatrix: Konva.Transform | null = null
   private dragging = false
+  private cancelling = false
 
   constructor(host: HTMLElement, private readonly events: HandleEvents) {
     this.container.style.cssText = 'position:absolute;inset:0'
@@ -100,7 +101,7 @@ export class SelectionHandles {
     this.transformer.on('transformend', () => {
       const matrix = this.currentMatrix()
       this.dragging = false
-      this.events.transformEnd(matrix)
+      if (!this.cancelling) this.events.transformEnd(matrix)
     })
 
     for (const type of ['pointermove', 'pointerdown', 'keydown', 'keyup'] as const) {
@@ -131,7 +132,7 @@ export class SelectionHandles {
     circle.on('dragmove', () => circle.position(this.events.endDragMove(end, circle.x(), circle.y())))
     circle.on('dragend', () => {
       this.dragging = false
-      this.events.endDragEnd(end, circle.x(), circle.y())
+      if (!this.cancelling) this.events.endDragEnd(end, circle.x(), circle.y())
     })
     return circle
   }
@@ -225,6 +226,16 @@ export class SelectionHandles {
   // panning with space held.
   setInteractive(interactive: boolean): void {
     this.layer.listening(interactive)
+  }
+
+  // Lets go of a handle without reporting where it ended up. Where the handles belong is
+  // for the next show() to say.
+  cancelDrag(): void {
+    this.cancelling = true
+    this.transformer.stopTransform()
+    this.startEnd.stopDrag()
+    this.endEnd.stopDrag()
+    this.cancelling = false
   }
 
   show(target: HandleTarget | null): void {

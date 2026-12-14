@@ -837,10 +837,32 @@ Title
     opacity: 1;
   }
 
+  /* Touch screens: there is no hover to show them on. */
+  @media (hover: none) {
+    .note-add-btn {
+      opacity: 1;
+    }
+  }
+
   .note-add-btn:hover,
   .note-add-btn.is-open {
     background: var(--control-background-hover);
     color: var(--control-text-color-hover);
+  }
+
+  /* Narrow screens: in line with the text again (see ".ProseMirror" in
+     "tiptap/style/main.css"), and with less space above. */
+  @media (max-width: 719.98px) {
+    :where(html:not(.note-printing)) .note-title-wrap {
+      padding-top: 48px;
+      padding-left: var(--page-gutter);
+      padding-right: var(--page-gutter);
+    }
+
+    .note-add-actions {
+      top: 12px;
+      left: var(--page-gutter);
+    }
   }
 
 /*  --------------------------------------------------------------------------
@@ -908,6 +930,13 @@ Title icon
     left: 0;
     z-index: 1000;
     margin-top: 6px;
+  }
+
+  /* As wide as the note, for the picker to shrink to on a phone. */
+  @media (max-width: 719.98px) {
+    .note-icon__popover {
+      width: calc(100vw - 40px);
+    }
   }
 
   .note-icon__remove {

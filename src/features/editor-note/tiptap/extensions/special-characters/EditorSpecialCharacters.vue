@@ -19,6 +19,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { SpecialCharacterPicker } from '@/shared/ui/special-character-picker'
 import { OPEN_SPECIAL_CHARACTERS } from '../../events'
+import { useCaretPopover } from '../../useCaretPopover'
 
 const props = defineProps({
   editor: {
@@ -27,25 +28,12 @@ const props = defineProps({
   },
 })
 
-// Picker width (must match the component's own width, for right-edge clamping).
-const PICKER_WIDTH = 400
-
 const open = ref(false)
-const pos = ref({ left: 0, top: 0 })
 const rootEl = ref(null)
+const popoverStyle = useCaretPopover(rootEl, () => props.editor)
 
 function openPicker() {
-  const editor = props.editor
-  if (!editor) return
-
-  // Anchor just below the caret. coordsAtPos returns viewport-relative pixels,
-  // which pair with the popover's `position: fixed`. Clamp to the viewport so a
-  // caret near the right/bottom edge doesn't push the panel off-screen.
-  const coords = editor.view.coordsAtPos(editor.state.selection.from)
-  const left = Math.max(8, Math.min(coords.left, window.innerWidth - PICKER_WIDTH - 8))
-  const top = coords.bottom + 6
-  pos.value = { left, top }
-  open.value = true
+  if (props.editor) open.value = true
 }
 
 function closePicker() {
@@ -94,19 +82,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    v-if="open"
-    ref="rootEl"
-    class="special-characters-popover"
-    :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
-  >
-    <SpecialCharacterPicker @select="insertChar" />
-  </div>
+  <Teleport to="body">
+    <div v-if="open" ref="rootEl" class="special-characters-popover" :style="popoverStyle">
+      <SpecialCharacterPicker @select="insertChar" />
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
+/* A flex box, so the picker in it shrinks along and scrolls inside. */
 .special-characters-popover {
   position: fixed;
   z-index: 1000;
+  display: flex;
+  max-width: calc(100vw - 16px);
+  max-height: var(--menu-room, 100vh);
 }
 </style>

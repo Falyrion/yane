@@ -12,14 +12,24 @@ The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
 moved by dragging it. The open tabs sit in it (see TabStrip.vue), and the rest of it
 stays free for dragging. Outside Tauri (the browser demo) there is no window to
 control, so the controls are hidden and the bar only holds the tabs.
+
+On a narrow screen it is the only bar: the button that opens the sidebar (see
+useSidebarDrawer), the page's own title and menu (see TopBar.vue and pageBar.ts), and the
+button that lists the tabs (see TabList.vue).
 -->
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { pageBarTarget } from '@/shared/pageBar'
 import { isTauri, isMacOS } from '@/shared/platform'
-import TabStrip from '@/app/layout/TabStrip.vue'
+import TabList from '@/app/layout/tabs/TabList.vue'
+import TabStrip from '@/app/layout/tabs/TabStrip.vue'
+import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer'
+import { useTabItems } from '@/app/layout/tabs/useTabItems'
+import { useTabShortcuts } from '@/app/layout/tabs/useTabShortcuts'
+import { useTabsStore } from '@/features/pages'
 import { useSidebarPrefsStore } from '@/features/settings'
 import { useI18n } from 'vue-i18n'
 
@@ -31,17 +41,45 @@ const props = defineProps<{ tabs: boolean }>()
 // The welcome page is outside any workspace, so it has no tabs.
 const route = useRoute()
 const showTabs = computed(() => props.tabs && route.path !== '/welcome')
+useTabShortcuts(() => showTabs.value)
 
 // The tabs start above the page, next to the sidebar.
 const sidebarPrefs = useSidebarPrefsStore()
+
+// On a narrow screen the sidebar is a drawer over the whole app, opened from here. Escape
+// closes it. Not while a dialog is open, as Escape is meant for that.
+const { isNarrow, isOpen: drawerOpen, open: openDrawer, close: closeDrawer } = useSidebarDrawer()
+const menuButton = ref<HTMLButtonElement | null>(null)
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !drawerOpen.value || document.querySelector('dialog[open]')) return
+  closeDrawer()
+}
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+// Closing it gives the focus back to the button, unless it has gone somewhere else already.
+watch(drawerOpen, (open) => {
+  const focused = document.activeElement
+  if (!open && (!focused || focused === document.body || focused.closest('#app-sidebar'))) menuButton.value?.focus()
+}, { flush: 'post' })
+
+// On a narrow screen, where an open page's bar goes. A view without one, such as the home
+// page, has its name shown there instead.
+const pageBarEl = ref<HTMLElement | null>(null)
+watch(pageBarEl, (el) => { pageBarTarget.value = el }, { flush: 'sync' })
+
+const tabsStore = useTabsStore()
+const tabItems = useTabItems()
+const viewTitle = computed(() => tabItems.value.find(({ id }) => id === tabsStore.activeId)?.title)
 
 // The empty part of the bar, up to the window controls. A tab can be dragged over it.
 const emptyEl = ref<HTMLElement | null>(null)
 const emptyRight = () => emptyEl.value?.getBoundingClientRect().right ?? 0
 
 // On macOS the OS draws the window controls (traffic lights); everywhere else we
-// render our own set.
-const mac = isMacOS()
+// render our own set. A browser on a Mac has neither.
+const mac = isTauri() && isMacOS()
 
 // Reflects the window's maximized state so the middle button can swap between the
 // "maximize" and "restore" glyphs.
@@ -83,9 +121,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
+  <!-- The open drawer covers the bar, so nothing in it can be focused meanwhile. -->
+  <div class="titlebar" :class="{ 'titlebar--macos': mac }" :inert="drawerOpen" data-tauri-drag-region>
+    <template v-if="showTabs && isNarrow">
+      <button
+        ref="menuButton"
+        type="button"
+        class="titlebar__menu"
+        :aria-label="t('app.sidebar.expand')"
+        :aria-expanded="drawerOpen"
+        aria-controls="app-sidebar"
+        @click="openDrawer"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+      </button>
+
+      <div ref="pageBarEl" class="titlebar__page" />
+      <span class="titlebar__view">{{ viewTitle }}</span>
+      <TabList class="titlebar__tab-list" />
+    </template>
+
     <TabStrip
-      v-if="showTabs"
+      v-else-if="showTabs"
       class="titlebar__tabs"
       :class="{ 'titlebar__tabs--rail': sidebarPrefs.collapsed }"
       :right-edge="emptyRight"
@@ -226,5 +283,68 @@ onBeforeUnmount(() => {
   fill: none;
   stroke: currentColor;
   stroke-width: 1;
+}
+
+/* Opens the sidebar on a narrow screen. */
+.titlebar__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--titlebar-icon-color);
+  cursor: pointer;
+}
+
+.titlebar__menu svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Takes no part in the layout itself: the page's title and menu are laid out with the
+   bar's own buttons, which come between the two. */
+.titlebar__page {
+  display: contents;
+}
+
+.titlebar__view {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--top-bar-breadcrumb-text-color-selected);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.titlebar__page:has(.top-bar) + .titlebar__view {
+  display: none;
+}
+
+/* Before the page's menu, which TopBar puts at 2. */
+.titlebar__tab-list {
+  order: 1;
+}
+
+/* ------------------------------------------------------------------------------------
+Narrow screens: one bar, in the colour of the page below it, and no window to drag
+------------------------------------------------------------------------------------ */
+
+@media (max-width: 719.98px) {
+  .titlebar {
+    height: 44px;
+    padding-left: 0;
+    background: var(--top-bar-background);
+  }
+
+  .titlebar__title {
+    display: none;
+  }
 }
 </style>

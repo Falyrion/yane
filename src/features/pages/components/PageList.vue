@@ -191,4 +191,31 @@ FavouritePages each pass in their own list.
   .page-list__row:hover .page-list__glyph svg {
     fill: var(--sidebar-item-icon-color-hover);
   }
+
+  /* Touch screens: there is no hover to show the actions on, so they always show. Larger,
+     for fingers. */
+  @media (hover: none) {
+    .page-list__row {
+      padding: 12px 0;
+    }
+
+    .page-list__row .page-list__label,
+    .page-list__row:hover .page-list__label,
+    .page-list__row.is-menu-open .page-list__label {
+      margin-right: 44px;
+    }
+
+    .page-list__actions {
+      display: inline-flex;
+      right: 0;
+      width: 44px;
+      height: 100%;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    .page-list__actions svg {
+      fill: var(--sidebar-item-icon-color);
+    }
+  }
 </style>

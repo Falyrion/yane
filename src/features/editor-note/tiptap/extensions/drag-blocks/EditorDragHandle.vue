@@ -20,6 +20,8 @@
 // dragging the whole list. A list's first item is the exception: its handle is
 // the whole list's (see LIST_FIRST_ITEM_HANDLE).
 //
+// Not on touch and narrow screens, which have the block bar instead (see EditorBlockBar).
+//
 // The `editor` prop may be null on first render (useEditor's ref starts
 // null), so the handle is guarded with v-if.
 //
@@ -31,9 +33,8 @@
 import { ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
 import { DragHandle } from '@tiptap/extension-drag-handle-vue-3'
 import { defaultRules } from '@tiptap/extension-drag-handle'
-import { currentPageUuid } from '../page-context/PageContext'
 import { alignToFirstLine } from './handleAnchor'
-import { withCopiedBoards } from '../whiteboard-block/whiteboardBlockStore'
+import { deleteBlock, duplicateBlock, insertBelow } from './blockActions'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -290,73 +291,18 @@ function onMenuKeydown(event) {
   }
 }
 
-function deleteBlock() {
-  const editor = props.editor
-  const node = menuNode
-  const pos = menuPos
+// Runs one of the blockActions on the menu's block.
+function runOnBlock(action) {
+  const block = { node: menuNode, pos: menuPos }
   closeMenu()
-  if (!editor || node === null || pos === null || pos < 0) return
-
-  editor
-    .chain()
-    .focus()
-    .deleteRange({ from: pos, to: pos + node.nodeSize })
-    .run()
-}
-
-// Insert a copy of the block right below it. "The block" is whatever Delete would
-// remove: a paragraph, a whole list (from its first item), a single list item, etc.
-// Whiteboards in it get their own copy of the board file under a new id (see
-// withCopiedBoards), since two blocks sharing one file would overwrite each other.
-// That copy is async, so the original is checked to still be in place before the
-// insert; if the note changed in the meantime, nothing is inserted.
-async function duplicateBlock() {
-  const editor = props.editor
-  const node = menuNode
-  const pos = menuPos
-  closeMenu()
-  if (!editor || node === null || pos === null || pos < 0) return
-
-  const pageUuid = currentPageUuid(editor)
-  if (!pageUuid) return
-
-  let copy
-  try {
-    copy = await withCopiedBoards(node.toJSON(), pageUuid)
-  } catch (err) {
-    console.error('[drag handle] failed to duplicate a whiteboard:', err)
-    return
-  }
-  if (editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return
-
-  editor.chain().focus().insertContentAt(pos + node.nodeSize, copy).run()
+  if (props.editor && block.node !== null && block.pos !== null && block.pos >= 0) void action(props.editor, block)
 }
 
 onBeforeUnmount(closeMenu)
 
 function openSlashMenu() {
-  const editor = props.editor
-  const node = currentNode.value
-  const pos = currentPos.value
-  if (!editor || node === null || pos === null || pos < 0) return
-
-  // Inserting "/" programmatically triggers the slash suggestion, exactly as
-  // typing it would. Reuse the current line if it's already an empty text
-  // block, otherwise add a fresh paragraph right below.
-  const isEmptyTextblock = node.isTextblock && node.content.size === 0
-
-  if (isEmptyTextblock) {
-    editor.chain().focus().setTextSelection(pos + 1).insertContent('/').run()
-  } else {
-    const insertAt = pos + node.nodeSize
-    editor
-      .chain()
-      .focus()
-      .insertContentAt(insertAt, { type: 'paragraph' })
-      .setTextSelection(insertAt + 1)
-      .insertContent('/')
-      .run()
-  }
+  const block = { node: currentNode.value, pos: currentPos.value }
+  if (props.editor && block.node !== null && block.pos !== null && block.pos >= 0) insertBelow(props.editor, block)
 }
 </script>
 
@@ -413,7 +359,7 @@ function openSlashMenu() {
       class="drag-handle-menu"
       :style="{ left: menuX + 'px', top: menuY + 'px' }"
     >
-      <button type="button" class="drag-handle-menu__item" @click="duplicateBlock">
+      <button type="button" class="drag-handle-menu__item" @click="runOnBlock(duplicateBlock)">
 
         <span class="drag-handle-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
@@ -427,7 +373,7 @@ function openSlashMenu() {
 
       </button>
 
-      <button type="button" class="drag-handle-menu__item" @click="deleteBlock">
+      <button type="button" class="drag-handle-menu__item" @click="runOnBlock(deleteBlock)">
 
         <span class="drag-handle-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor">
@@ -487,6 +433,14 @@ function openSlashMenu() {
 
 .drag-handle:active {
   cursor: grabbing;
+}
+
+/* It needs a mouse, and room beside the text (see ".ProseMirror" in
+   "tiptap/style/main.css"). EditorBlockBar takes its place on the same screens. */
+@media (max-width: 719.98px), (pointer: coarse) {
+  .drag-handle {
+    display: none;
+  }
 }
 
 .drag-handle__add,

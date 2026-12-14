@@ -20,7 +20,8 @@
     "tabs": {
       "label": "Open tabs",
       "new": "New tab",
-      "close": "Close tab"
+      "close": "Close tab",
+      "show": "Show open tabs ({count})"
     }
   },
   "updates": {
@@ -229,6 +230,7 @@
     },
     "topBar": {
       "path": "Page path",
+      "parents": "Parent pages",
       "changeIcon": "Change icon",
       "addIcon": "Add icon",
       "title": "Page title",
@@ -529,6 +531,8 @@
     },
     "dragHandle": {
       "insertBelow": "Insert block below",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
       "options": "Block options",
       "duplicate": "Duplicate"
     },

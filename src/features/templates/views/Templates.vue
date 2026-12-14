@@ -150,7 +150,7 @@
     min-height: 100%;
     flex-shrink: 0;
 
-    padding: 50px 3rem 80px;
+    padding: 50px var(--page-gutter) 80px;
 
     background: var(--app-page-background);
     color: var(--app-text-color);

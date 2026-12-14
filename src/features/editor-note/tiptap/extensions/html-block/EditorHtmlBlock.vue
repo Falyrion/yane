@@ -433,4 +433,23 @@ onBeforeUnmount(() => {
 .html-block.is-resizing .html-block__handle {
   opacity: 1;
 }
+
+/* Touch screens: there is no hover to show the tools on. */
+@media (hover: none) {
+  .html-block:not(.is-resizing) .html-block__toolbar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .html-block__handle {
+    opacity: 1;
+  }
+
+  /* Larger than it looks, for fingers. */
+  .html-block__handle::after {
+    content: '';
+    position: absolute;
+    inset: -14px;
+  }
+}
 </style>

@@ -8,14 +8,16 @@ useFileTreeContextMenu store.
 -->
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import type { PageNode } from '@/features/pages/model/types'
 import { useFileTreeContextMenu } from '@/features/pages/composables/useFileTreeContextMenu'
 import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCollapse'
-import { useFileTreeDrag } from '@/features/pages/composables/useFileTreeDrag'
+import { dropPositionAt, useFileTreeDrag } from '@/features/pages/composables/useFileTreeDrag'
+import { useFileTreeTouchDrag } from '@/features/pages/composables/useFileTreeTouchDrag'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
+import { isTouchEvent, isTouchScreen } from '@/shared/screen'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -88,8 +90,18 @@ function onIconClick(node: PageNode) {
 
 const drag = useFileTreeDrag()
 
+// The same with a finger. The root instance draws the page that follows it.
+const touchDrag = useFileTreeTouchDrag()
+if (props.root) onBeforeUnmount(touchDrag.cancel)
+
+// A long press sends this too, but a held row opens the menu by itself, on release.
+function onContextMenu(event: MouseEvent, node: PageNode) {
+  if (!isTouchEvent(event) && !touchDrag.isPressed()) menu.openAt(event, node, 'tree')
+}
+
 // Start dragging a row. setData is required for the drag to fire in Firefox.
 function onDragStart(event: DragEvent, node: PageNode) {
+  if (touchDrag.isPressed()) return event.preventDefault()
   drag.start(node.uuid)
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move'
@@ -105,10 +117,7 @@ function onDragOver(event: DragEvent, node: PageNode) {
   const source = drag.state.sourceUuid
   if (!source) return
 
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const ratio = (event.clientY - rect.top) / rect.height
-
-  const position = ratio < 0.25 ? 'before' : ratio > 0.75 ? 'after' : 'inside'
+  const position = dropPositionAt(event.currentTarget as HTMLElement, event.clientY)
 
   if (!filesStore.canMoveNode(source, node.uuid, position)) {
     if (drag.state.targetUuid === node.uuid) drag.clearTarget()
@@ -206,13 +215,22 @@ function toggleSection() {
       <!-- Page row: disclosure/icon + name (opens) + more-actions. -->
       <div
         class="file-tree__row"
-        :class="[{ 'is-menu-open': menu.isOpenFor(node, 'tree'), 'is-active': isActive(node) }, dropClass(node)]"
-        draggable="true"
+        :class="[{
+          'is-menu-open': menu.isOpenFor(node, 'tree'),
+          'is-active': isActive(node),
+          'is-lifted': touchDrag.state.node?.uuid === node.uuid,
+        }, dropClass(node)]"
+        :data-file-tree-page="node.uuid"
+        :draggable="!isTouchScreen"
         @dragstart="onDragStart($event, node)"
         @dragover="onDragOver($event, node)"
         @drop="onDrop(node)"
         @dragend="drag.clear()"
-        @contextmenu.prevent.stop="menu.openAt($event, node, 'tree')"
+        @touchstart.passive="touchDrag.onStart($event, node)"
+        @touchmove="touchDrag.onMove"
+        @touchend="touchDrag.onEnd"
+        @touchcancel="touchDrag.cancel"
+        @contextmenu.prevent.stop="onContextMenu($event, node)"
       >
         <button
           type="button"
@@ -257,6 +275,15 @@ function toggleSection() {
 
     </li>
   </ul>
+
+  <!-- The page being moved with a finger, above it. A mouse gets its picture of the row
+       from the browser. -->
+  <Teleport v-if="root && touchDrag.state.node" to="body">
+    <div class="file-tree-lifted" :style="{ '--_x': `${touchDrag.state.x}px`, '--_y': `${touchDrag.state.y}px` }">
+      <PageIcon :type="touchDrag.state.node.type" :icon="touchDrag.state.node.icon" />
+      <span class="file-tree-lifted__title">{{ touchDrag.state.node.title }}</span>
+    </div>
+  </Teleport>
 
   </div>
 </template>
@@ -515,5 +542,95 @@ Drag-and-drop drop indicators
 .file-tree__row.is-drop-inside {
   box-shadow: inset 0 0 0 2px var(--sidebar-file-tree-drop-indicator-color);
   background: var(--sidebar-file-tree-drop-target-background);
+}
+
+/* The page a finger moves: its row fades, and a copy floats above the finger. */
+.file-tree__row.is-lifted {
+  opacity: 0.4;
+}
+
+.file-tree-lifted {
+  --_width: min(240px, 100vw - 16px);
+
+  position: fixed;
+  top: calc(var(--_y) - 24px);
+  left: clamp(8px, var(--_x) - 40px, 100vw - var(--_width) - 8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  max-width: var(--_width);
+  padding: 10px 14px;
+  transform: translateY(-100%);
+  border-radius: var(--menu-radius);
+  background: var(--menu-background);
+  box-shadow: var(--menu-shadow);
+  color: var(--menu-text-color);
+  font-size: var(--font-size-md);
+  pointer-events: none; /* the row below it is the target */
+}
+
+.file-tree-lifted :deep(svg) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: var(--menu-icon-color);
+}
+
+.file-tree-lifted__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Touch screens: there is no hover to show the actions on, so they always show. Larger,
+   for fingers. */
+@media (hover: none) {
+  .file-tree__row {
+    padding: 12px 0;
+    /* Holding a row lifts it: no selected text, and no preview of the link on iOS. */
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .file-tree__row .file-tree__label,
+  .file-tree__row:hover .file-tree__label,
+  .file-tree__row.is-menu-open .file-tree__label {
+    margin-right: 44px;
+  }
+
+  .file-tree__actions {
+    display: inline-flex;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  .file-tree__actions svg {
+    fill: var(--sidebar-item-icon-color);
+  }
+
+  /* A parent page shows its chevron instead of its icon, as that is what a tap on it does. */
+  .file-tree__icon--toggle .file-tree__icon-main {
+    opacity: 0;
+  }
+
+  .file-tree__icon--toggle .file-tree__icon-hover {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The icon's tap area: the whole height of the row, up to the title. */
+  .file-tree__icon::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 38px;
+  }
 }
 </style>

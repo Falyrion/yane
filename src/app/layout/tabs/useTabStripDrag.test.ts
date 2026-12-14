@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampOffset, dropIndex, type Slot } from './useTabDrag'
+import { clampOffset, dropIndex, type Slot } from './useTabStripDrag'
 
 // Four tabs of 100px, 4px apart.
 const slots: Slot[] = [0, 104, 208, 312].map((left) => ({ left, width: 100 }))

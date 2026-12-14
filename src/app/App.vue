@@ -216,7 +216,12 @@
   .app-shell {
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     height: 100vh;
+    height: 100dvh;  /* on phones, without the part behind the browser's address bar */
+    /* Clear of a phone's notch and rounded corners (viewport-fit=cover in index.html).
+       0 everywhere else. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--app-background);

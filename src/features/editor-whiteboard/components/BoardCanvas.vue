@@ -15,6 +15,7 @@ import { BoardImages } from '@/features/editor-whiteboard/renderer/boardImages'
 import { onDefaultFontChange } from '@/shared/defaultFont'
 import { ClickSpark } from '@/shared/ui/click-spark'
 import type { ClickSparkHandle } from '@/shared/ui/click-spark'
+import { PinchGesture } from '@/shared/pinchGesture'
 import { onThemeChange } from '@/shared/themeTokens'
 import { GifPlayer } from '@/features/editor-whiteboard/renderer/gifPlayer'
 import { imageFileSize, isGifSrc, pageGifLoader, pageImageLoader } from '@/features/editor-whiteboard/renderer/loadImage'
@@ -68,6 +69,7 @@ const BOARD_ITEMS_TYPE = 'application/x-notes-board-items'
 const host = ref<HTMLElement | null>(null)
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const panning = ref(false)
+const pinching = ref(false) // two fingers are zooming the view
 const spaceHeld = ref(false)
 const camera = shallowRef<Camera>({ x: 0, y: 0, zoom: 1 })
 const uiRevision = ref(0) // the session lives outside Vue, so this says when it changed
@@ -334,10 +336,10 @@ const textEdit = computed(() => {
 
 // Where the selection is on screen, for the popup beside it. Null hides the popup: with
 // nothing selected, while the selection is being pressed, moved, resized or written in,
-// and while it's out of view.
+// while the view is being pinched, and while it's out of view.
 const selectionMenuAnchor = computed(() => {
   void uiRevision.value
-  if (session.toolName !== 'select' || session.selection.size === 0 || busy.value) return null
+  if (session.toolName !== 'select' || session.selection.size === 0 || busy.value || pinching.value) return null
   const bounds = session.selectionBounds()
   if (!bounds) return null
   const { x, y, zoom } = camera.value
@@ -466,7 +468,37 @@ function blockPageZoom(event: WheelEvent) {
   if (event.ctrlKey || event.metaKey) event.preventDefault()
 }
 
+// A finger draws or selects like the mouse does, until a second one joins it.
+let pinchCamera: Camera = camera.value // the view the pinch began with
+let selectionBeforePress: string[] = []
+
+const pinch = new PinchGesture({
+  start() {
+    // The first finger's press has been undone already if this carries on a pinch.
+    if (!pinching.value) {
+      pinching.value = true
+      handles?.cancelDrag()
+      session.cancelHandleDrag()
+      session.cancelPress()
+      session.setSelection(selectionBeforePress) // a press can change it right away
+      syncBusy()
+      handles?.setInteractive(false) // or the second finger could grab one
+    }
+    pinchCamera = camera.value
+  },
+  move({ clientX, clientY, dx, dy, scale }) {
+    const rect = host.value!.getBoundingClientRect()
+    setCamera(zoomAt(panBy(pinchCamera, dx, dy), clientX - rect.left, clientY - rect.top, scale))
+  },
+  end() {
+    pinching.value = false
+    handles?.setInteractive(!spaceHeld.value)
+  },
+})
+
 function onPointerDown(event: PointerEvent) {
+  if (pinch.down(event)) return
+  selectionBeforePress = [...session.selection]
   lastPointer = { x: event.clientX, y: event.clientY }
 
   if (event.button === 1 || (event.button === 0 && spaceHeld.value)) {
@@ -487,6 +519,7 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onPointerMove(event: PointerEvent) {
+  if (pinch.move(event)) return
   if (panning.value) {
     setCamera(panBy(camera.value, event.clientX - lastPointer.x, event.clientY - lastPointer.y))
     lastPointer = { x: event.clientX, y: event.clientY }
@@ -500,6 +533,7 @@ function onPointerMove(event: PointerEvent) {
 }
 
 function onPointerUp(event: PointerEvent) {
+  if (pinch.up(event)) return
   if (panning.value) {
     panning.value = false
     return
@@ -508,7 +542,8 @@ function onPointerUp(event: PointerEvent) {
   syncBusy()
 }
 
-function onPointerCancel() {
+function onPointerCancel(event: PointerEvent) {
+  if (pinch.up(event)) return
   panning.value = false
   session.cancelPress()
   syncBusy()

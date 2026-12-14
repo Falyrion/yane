@@ -20,7 +20,8 @@
         "tabs": {
             "label": "Offene Tabs",
             "new": "Neuer Tab",
-            "close": "Tab schließen"
+            "close": "Tab schließen",
+            "show": "Offene Tabs anzeigen ({count})"
         }
     },
     "updates": {
@@ -229,6 +230,7 @@
         },
         "topBar": {
             "path": "Seitenpfad",
+            "parents": "Übergeordnete Seiten",
             "changeIcon": "Icon ändern",
             "addIcon": "Icon hinzufügen",
             "title": "Seitentitel",
@@ -529,6 +531,8 @@
         },
         "dragHandle": {
             "insertBelow": "Block darunter einfügen",
+            "moveUp": "Nach oben verschieben",
+            "moveDown": "Nach unten verschieben",
             "options": "Blockoptionen",
             "duplicate": "Duplizieren"
         },

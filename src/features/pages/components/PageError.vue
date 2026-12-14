@@ -60,6 +60,14 @@ const canRetry = computed(() => ['unreadable', 'missing', 'corrupt'].includes(pr
     color: var(--page-error-text-color);
   }
 
+  @media (max-width: 719.98px) {
+    .page-error__body {
+      padding-top: 48px;
+      padding-left: var(--page-gutter);
+      padding-right: var(--page-gutter);
+    }
+  }
+
   .page-error__title {
     margin: 0 0 8px;
     font-size: var(--font-size-xl);

@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------
-// The open tabs, shown in the title bar (see TabStrip.vue).
+// The open tabs, shown in the title bar (see TabStrip.vue and TabList.vue).
 //
 // A tab is only a remembered route: one view is on screen at a time, and switching
 // tabs goes to the other tab's route, just as a click in the sidebar would. The active

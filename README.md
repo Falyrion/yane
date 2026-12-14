@@ -63,13 +63,15 @@ A feature-rich, all-in-one workspace that combines writing and visual thinking i
 
 ## Compatibility
 
-| OS      | Status                                                                           |
-|---------|----------------------------------------------------------------------------------|
-| Windows | ✅ Fully working (Windows 11)                                                    |
-| MacOS   | ✅ Fully working (MacOS 26.0+)                                                                  |
-| Linux   | ✔️ Should be working, not tested yet. Fully dedicated implementation will follow. |
-| Android | ❌ Not yet implemented                                                            |
-| iOS     | ❌ Not yet implemented                                                            |
+| OS               | Status                                                                           |
+|------------------|----------------------------------------------------------------------------------|
+| Windows          | ✅ Fully working (Windows 11)                                                     |
+| MacOS            | ✅ Fully working (MacOS 26.0+)                                                    |
+| Linux            | ✔️ Should be working, not tested yet. Fully dedicated implementation will follow. |
+| Browser          | ✅ Working (Demo Mode only as files need to be saved on the device)               |
+| Browser (Mobile) | ✔️ Working, but not completely optimized                                          |
+| Android          | ❌ Not yet implemented                                                            |
+| iOS              | ❌ Not yet implemented                                                            |
 
 # ✨ Project architecture
 

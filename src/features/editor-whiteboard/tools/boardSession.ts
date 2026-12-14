@@ -807,6 +807,17 @@ export class BoardSession {
     this.host.uiChanged()
   }
 
+  // Puts back what a handle was changing.
+  cancelHandleDrag(): void {
+    if (!this.handleDragging) return
+    this.handleDragging = false
+    this.endDragPreview = null
+    this.showAnchors(null)
+    this.dropSelectionDrag()
+    this.setPreview(null)
+    this.refreshSelection()
+  }
+
   // ---------------------------------------------------------------------
   // Commands
   // ---------------------------------------------------------------------

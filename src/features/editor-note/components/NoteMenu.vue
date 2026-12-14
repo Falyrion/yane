@@ -223,4 +223,11 @@ const emit = defineEmits<{
   background: var(--menu-separator-color);
   opacity: 0.35;
 }
+
+/* Larger, for fingers. */
+@media (pointer: coarse) {
+  .note-menu__item {
+    padding: 12px 10px;
+  }
+}
 </style>

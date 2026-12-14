@@ -329,4 +329,10 @@ Button
   color: var(--menu-item-danger-text-color);
 }
 
+/* Larger, for fingers. */
+@media (pointer: coarse) {
+  .file-tree-menu__item {
+    padding: 12px 10px;
+  }
+}
 </style>

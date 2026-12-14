@@ -1,10 +1,12 @@
 <script setup lang="ts">
+  import { computed, ref, watch } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
   import { useI18n } from 'vue-i18n';
   import { FavouritePages, FileTree, FileTreeContextMenu, RecentPages, useFilesStore, useFileTreeContextMenu, useSearchPages, type PageType } from '@/features/pages';
   import { WorkspaceSwitcher } from '@/features/workspace';
   import { useSidebarPrefsStore } from '@/features/settings';
+  import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
 
   const filesStore = useFilesStore()
   const { pages } = storeToRefs(filesStore)
@@ -13,7 +15,20 @@
   // at the top, and Home, Settings and the toggle at the bottom. Saved in
   // settings.json.
   const sidebarPrefs = useSidebarPrefsStore()
-  const { collapsed, favouritesCollapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
+  const { favouritesCollapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
+
+  // On a narrow screen the sidebar is a drawer over the whole app, never the rail. The
+  // title bar with the button that opened it is out of reach then, so the focus moves to
+  // the button that closes it.
+  const { isNarrow, isOpen: drawerOpen, close: closeDrawer } = useSidebarDrawer()
+  const toggleButton = ref<HTMLButtonElement | null>(null)
+  watch(drawerOpen, (open) => { if (open) toggleButton.value?.focus() }, { flush: 'post' })
+  const collapsed = computed(() => sidebarPrefs.collapsed && !isNarrow.value)
+
+  function toggleSidebar() {
+    if (isNarrow.value) closeDrawer()
+    else sidebarPrefs.toggleCollapsed()
+  }
 
   const { t } = useI18n()
   const router = useRouter()
@@ -28,6 +43,12 @@
   async function createPage(type: PageType) {
     const node = await filesStore.addPageAtRoot(type)
     if (node) router.push(`/edit-file/${node.uuid}`)
+  }
+
+  // The search opens over the page, not over the drawer.
+  function search() {
+    closeDrawer()
+    openSearch()
   }
 
   // -----------------------------------------------------------------------
@@ -46,7 +67,7 @@
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" @contextmenu="onContextMenu">
+  <aside id="app-sidebar" class="sidebar" :class="{ 'sidebar--collapsed': collapsed, 'sidebar--open': drawerOpen }" @contextmenu="onContextMenu">
 
     <!-- --------------------------------------------------------------------
     Quick actions at the top
@@ -73,7 +94,7 @@
       <span>{{ t('app.sidebar.newCanvas') }}</span>
     </button>
 
-    <button type="button" class="sidebar-quick" :aria-label="t('app.sidebar.search')" @click="openSearch()">
+    <button type="button" class="sidebar-quick" :aria-label="t('app.sidebar.search')" @click="search">
       <svg class="sidebar-quick__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>
       <span>{{ t('app.sidebar.search') }}</span>
     </button>
@@ -143,11 +164,12 @@
       <!-- Button for toggling the sidebar. The arrow points left to collapse and
            is mirrored to point right when collapsed. -->
       <button
+        ref="toggleButton"
         type="button"
         class="sidebar-footer__btn sidebar-footer__toggle"
         :aria-label="collapsed ? t('app.sidebar.expand') : t('app.sidebar.collapse')"
         :aria-expanded="!collapsed"
-        @click="sidebarPrefs.toggleCollapsed()"
+        @click="toggleSidebar"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11.5,16V8l-4,4l4,4ZM5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3H19q0.83,0 1.41,0.59T21,5V19q0,0.82-0.59,1.41T19,21H5Zm11-2h3V5H16V19Zm-2,0V5H5V19h9Zm2,0h3H16Z"/></svg>
       </button>
@@ -254,6 +276,20 @@
   .sidebar-scroll:hover::-webkit-scrollbar-thumb:hover {
     background: var(--scrollbar-thumb-background-hover);
     background-clip: content-box;
+  }
+
+  /* Touch screens draw their scrollbar over the content and keep no gutter for it, so
+     the rows would run to the sidebar's edge. They end at its padding instead, which is
+     where the gutter ends them elsewhere. */
+  @media (pointer: coarse) {
+    .sidebar-scroll {
+      margin-right: 0;
+      scrollbar-gutter: auto;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 0;
+    }
   }
 
   /* ------------------------------------------------------------------------------------
@@ -397,5 +433,54 @@
 
   .sidebar--collapsed .sidebar-footer__toggle svg {
     transform: scaleX(-1);
+  }
+
+  /* ------------------------------------------------------------------------------------
+  Narrow screens: a drawer over the whole app, title bar included, which is where it is
+  opened from (see useSidebarDrawer).
+  ------------------------------------------------------------------------------------ */
+
+  @media (max-width: 719.98px) {
+    .sidebar {
+      position: fixed;
+      inset: 0;
+      z-index: 60; /* above everything in the page (its loading overlay is at 50) */
+      width: auto;
+      min-width: 0;
+      height: auto;
+      /* Clear of a phone's notch and rounded corners, as the app behind it is (App.vue). */
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(10px + env(safe-area-inset-right))
+        env(safe-area-inset-bottom)
+        calc(10px + env(safe-area-inset-left));
+      /* Hidden and not only moved away, so that nothing in it can be focused. */
+      visibility: hidden;
+      transform: translateX(-100%);
+      transition-property: transform, visibility;
+      transition-duration: var(--transition-duration);
+      transition-timing-function: var(--transition-timing-function);
+    }
+
+    .sidebar--open {
+      visibility: visible;
+      transform: none;
+      transition-property: transform; /* visible at once, so it can take the focus */
+    }
+
+    /* Large enough for a finger. */
+    .sidebar-quick {
+      padding: 12px 0;
+    }
+
+    .sidebar-footer__btn {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 719.98px) and (prefers-reduced-motion: reduce) {
+    .sidebar {
+      transition: none;
+    }
   }
 </style>

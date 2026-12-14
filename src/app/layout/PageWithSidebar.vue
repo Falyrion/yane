@@ -1,7 +1,8 @@
 <script setup>
-  import { ref, watch } from 'vue';
-  import { useRoute } from 'vue-router';
+  import { onBeforeUnmount, ref, watch } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import Sidebar from '@/app/layout/Sidebar.vue';
+  import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
   import { UpdateToast } from '@/features/updates';
 
   // Every view scrolls in the same pane, so a different one starts at its top. Pages
@@ -9,13 +10,18 @@
   const route = useRoute()
   const pane = ref(null)
   watch(() => route.matched.at(-1), () => { if (pane.value) pane.value.scrollTop = 0 }, { flush: 'post' })
+
+  // On a narrow screen the sidebar covers the app, so it closes once something was picked
+  // in it. A guard rather than a watcher, as it also runs for the page that is already open.
+  const { isOpen: drawerOpen, close: closeDrawer } = useSidebarDrawer()
+  onBeforeUnmount(useRouter().afterEach(closeDrawer))
 </script>
 
 <template>
   <div class="layout">
     <Sidebar />
 
-    <main ref="pane" class="main-content">
+    <main ref="pane" class="main-content" :inert="drawerOpen">
       <router-view />
       <UpdateToast />
     </main>
@@ -50,6 +56,13 @@
     /* border-top-left-radius: 0px; */
   }
 
+  /* Narrow screens: no sidebar beside the page for its corner to curve away from. */
+  @media (max-width: 719.98px) {
+    .main-content {
+      border-top-left-radius: 0;
+    }
+  }
+
   /* ------------------------------------------------------------------------------------
   Scrollbar (WebKit / Chromium / Tauri WebView)
   ------------------------------------------------------------------------------------ */
@@ -73,5 +86,17 @@
   .main-content::-webkit-scrollbar-thumb:hover {
     background: var(--scrollbar-thumb-background-hover);
     background-clip: content-box;
+  }
+
+  /* Touch screens scroll by swiping, so the bar only shows the position. */
+  @media (pointer: coarse) {
+    .main-content::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    .main-content::-webkit-scrollbar-thumb {
+      border: 0;
+    }
   }
 </style>

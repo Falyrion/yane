@@ -403,7 +403,7 @@ Layout (the same as the home page, see Home.vue)
   min-height: 100%;
   flex-shrink: 0;
 
-  padding: 0 3rem 80px;
+  padding: 0 var(--page-gutter) 80px;
 
   /* The editors' page color. The rounded top-left corner comes from .main-content
      (PageWithSidebar.vue), which clips this background to it. */
@@ -423,8 +423,8 @@ Layout (the same as the home page, see Home.vue)
   position: sticky;
   top: 0;
   z-index: 1;
-  margin: 0 -3rem;
-  padding: 14px 3rem 10px;
+  margin: 0 calc(-1 * var(--page-gutter));
+  padding: 14px var(--page-gutter) 10px;
   background: var(--app-page-background);
 }
 

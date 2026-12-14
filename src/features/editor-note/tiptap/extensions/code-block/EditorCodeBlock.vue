@@ -961,4 +961,11 @@ pre.has-line-numbers :deep(.code-block__line-number) {
   user-select: none;
   pointer-events: none;
 }
+
+/* Touch screens: there is no hover to show the tools on. */
+@media (hover: none) {
+  .code-block__tools {
+    opacity: 1;
+  }
+}
 </style>

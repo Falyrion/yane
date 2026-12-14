@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import type { PageNode } from '@/features/pages/model/types'
+import { pageBarTarget } from '@/shared/pageBar'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -26,6 +27,9 @@ const { t } = useI18n()
 // meta.json, which must not replace a file that couldn't be read.
 //
 // A view that isn't a page passes a `title` to show instead of the breadcrumb, and no uuid.
+//
+// On a narrow screen the whole bar goes into the app's title bar (see pageBar.ts), with
+// only the page's own title. A nested page's has a "..." before it that lists its parents.
 
 const props = withDefaults(defineProps<{
   uuid?: string
@@ -56,6 +60,10 @@ type CrumbItem = { kind: 'page'; node: PageNode } | { kind: 'ellipsis' }
 
 const displayedCrumbs = computed<CrumbItem[]>(() => {
   const chain = breadcrumb.value
+  if (pageBarTarget.value) {
+    const current = chain.slice(-1).map((node) => ({ kind: 'page', node }) as CrumbItem)
+    return chain.length > 1 ? [{ kind: 'ellipsis' }, ...current] : current
+  }
   if (chain.length <= 3) return chain.map((node) => ({ kind: 'page', node }))
   return [
     { kind: 'page', node: chain[0] },
@@ -64,8 +72,13 @@ const displayedCrumbs = computed<CrumbItem[]>(() => {
   ]
 })
 
+// The pages above this one, listed by the "..." in the title bar.
+const parents = computed(() => breadcrumb.value.slice(0, -1))
+const parentsOpen = ref(false)
+
 // Open a crumb's page. No-op for the current page (the last, active crumb).
 function openCrumb(uuid: string) {
+  parentsOpen.value = false
   if (uuid !== props.uuid) router.push(`/edit-file/${uuid}`)
 }
 
@@ -98,6 +111,10 @@ const iconPickerLeft = ref(0)
 // scrolls sideways and so would clip it.
 function placeIconPicker(iconButton: Element | null | undefined) {
   const bar = barEl.value
+  if (pageBarTarget.value) {
+    iconPickerLeft.value = 8 // it takes about the whole width there
+    return
+  }
   if (bar && iconButton) {
     iconPickerLeft.value = iconButton.getBoundingClientRect().left - bar.getBoundingClientRect().left
   }
@@ -150,12 +167,13 @@ function pressMore() {
   emit('more')
 }
 
-watch(() => [props.uuid, props.editable], () => {
+watch([() => props.uuid, () => props.editable, pageBarTarget], () => {
   showIconPicker.value = false
   moreOpen.value = false
+  parentsOpen.value = false
 })
 
-// Dismiss the picker on an outside click or Escape, and the menu on any press outside it
+// Dismiss the picker on an outside click or Escape, and a menu on any press outside it
 // or Escape. Capture phase, so it also sees presses that a canvas captures for itself.
 function onDocClick(event: MouseEvent) {
   if (!showIconPicker.value) return
@@ -164,11 +182,14 @@ function onDocClick(event: MouseEvent) {
 }
 function onDocPointerDown(event: PointerEvent) {
   if (moreOpen.value && !moreEl.value?.contains(event.target as Node)) moreOpen.value = false
+  const inParents = event.target instanceof Element && event.target.closest('.breadcrumb__parents-btn, .top-bar__parents')
+  if (!inParents) parentsOpen.value = false
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   showIconPicker.value = false
   moreOpen.value = false
+  parentsOpen.value = false
 }
 onMounted(() => {
   document.addEventListener('click', onDocClick)
@@ -184,101 +205,121 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header ref="barEl" class="top-bar">
-    <div v-if="props.title" class="breadcrumb">
-      <span class="breadcrumb__crumb is-current">{{ props.title }}</span>
-    </div>
-    <nav v-else class="breadcrumb" :aria-label="t('pages.topBar.path')">
-      <template
-        v-for="(item, i) in displayedCrumbs"
-        :key="item.kind === 'page' ? item.node.uuid : 'ellipsis'"
-      >
-        <span v-if="i > 0" class="breadcrumb__sep" aria-hidden="true">›</span>
-        <span v-if="item.kind === 'ellipsis'" class="breadcrumb__ellipsis" aria-hidden="true">...</span>
-        <div
-          v-else-if="props.editable && item.node.uuid === props.uuid"
-          class="breadcrumb__crumb is-current is-editable"
-          aria-current="page"
+  <Teleport :to="pageBarTarget" :disabled="!pageBarTarget">
+    <header ref="barEl" class="top-bar" :class="{ 'is-in-title-bar': pageBarTarget }">
+      <div v-if="props.title" class="breadcrumb">
+        <span class="breadcrumb__crumb is-current">{{ props.title }}</span>
+      </div>
+      <nav v-else class="breadcrumb" :aria-label="t('pages.topBar.path')">
+        <template
+          v-for="(item, i) in displayedCrumbs"
+          :key="item.kind === 'page' ? item.node.uuid : 'ellipsis'"
         >
+          <span v-if="i > 0" class="breadcrumb__sep" aria-hidden="true">›</span>
           <button
+            v-if="item.kind === 'ellipsis' && pageBarTarget"
             type="button"
-            class="breadcrumb__icon-btn"
-            :aria-label="item.node.icon ? t('pages.topBar.changeIcon') : t('pages.topBar.addIcon')"
-            @click="toggleIconPicker"
+            class="breadcrumb__parents-btn"
+            :aria-label="t('pages.topBar.parents')"
+            :aria-expanded="parentsOpen"
+            @click="parentsOpen = !parentsOpen"
+          >...</button>
+          <span v-else-if="item.kind === 'ellipsis'" class="breadcrumb__ellipsis" aria-hidden="true">...</span>
+          <div
+            v-else-if="props.editable && item.node.uuid === props.uuid"
+            class="breadcrumb__crumb is-current is-editable"
+            aria-current="page"
+          >
+            <button
+              type="button"
+              class="breadcrumb__icon-btn"
+              :aria-label="item.node.icon ? t('pages.topBar.changeIcon') : t('pages.topBar.addIcon')"
+              @click="toggleIconPicker"
+            >
+              <span class="breadcrumb__icon">
+                <PageIcon :type="item.node.type" :icon="item.node.icon" />
+              </span>
+            </button>
+            <!-- The hidden copy of the text sizes the field to fit it. -->
+            <span class="breadcrumb__title-field">
+              <span class="breadcrumb__title-sizer" aria-hidden="true">{{ titleDraft || t('common.untitled') }}</span>
+              <input
+                v-model="titleDraft"
+                class="breadcrumb__title-input"
+                :placeholder="t('common.untitled')"
+                :aria-label="t('pages.topBar.title')"
+                spellcheck="false"
+                size="1"
+                maxlength="60"
+                @blur="commitTitle"
+                @keydown="onTitleKeydown"
+              />
+            </span>
+          </div>
+          <button
+            v-else
+            type="button"
+            class="breadcrumb__crumb"
+            :class="{ 'is-current': item.node.uuid === props.uuid }"
+            :disabled="item.node.uuid === props.uuid"
+            :aria-current="item.node.uuid === props.uuid ? 'page' : undefined"
+            @click="openCrumb(item.node.uuid)"
           >
             <span class="breadcrumb__icon">
               <PageIcon :type="item.node.type" :icon="item.node.icon" />
             </span>
+            <span class="breadcrumb__label">{{ item.node.title || t('common.untitled') }}</span>
           </button>
-          <!-- The hidden copy of the text sizes the field to fit it. -->
-          <span class="breadcrumb__title-field">
-            <span class="breadcrumb__title-sizer" aria-hidden="true">{{ titleDraft || t('common.untitled') }}</span>
-            <input
-              v-model="titleDraft"
-              class="breadcrumb__title-input"
-              :placeholder="t('common.untitled')"
-              :aria-label="t('pages.topBar.title')"
-              spellcheck="false"
-              size="1"
-              maxlength="60"
-              @blur="commitTitle"
-              @keydown="onTitleKeydown"
-            />
-          </span>
-        </div>
-        <button
-          v-else
-          type="button"
-          class="breadcrumb__crumb"
-          :class="{ 'is-current': item.node.uuid === props.uuid }"
-          :disabled="item.node.uuid === props.uuid"
-          :aria-current="item.node.uuid === props.uuid ? 'page' : undefined"
-          @click="openCrumb(item.node.uuid)"
-        >
+        </template>
+      </nav>
+
+      <!-- In the bar itself for the same reason as the icon picker. -->
+      <nav v-if="parentsOpen" class="top-bar__parents" :aria-label="t('pages.topBar.parents')">
+        <button v-for="node in parents" :key="node.uuid" type="button" class="top-bar__parent" @click="openCrumb(node.uuid)">
           <span class="breadcrumb__icon">
-            <PageIcon :type="item.node.type" :icon="item.node.icon" />
+            <PageIcon :type="node.type" :icon="node.icon" />
           </span>
-          <span class="breadcrumb__label">{{ item.node.title || t('common.untitled') }}</span>
+          <span class="breadcrumb__label">{{ node.title || t('common.untitled') }}</span>
         </button>
-      </template>
-    </nav>
+      </nav>
 
-    <!-- "More" menu for the whole page. -->
-    <div ref="moreEl" class="top-bar__more-anchor">
-      <button
-        type="button"
-        class="top-bar__more"
-        :class="{ 'is-open': moreOpen }"
-        :aria-label="t('pages.topBar.more')"
-        aria-haspopup="menu"
-        :aria-expanded="moreOpen"
-        @click="pressMore"
+      <!-- "More" menu for the whole page. -->
+      <div ref="moreEl" class="top-bar__more-anchor">
+        <button
+          type="button"
+          class="top-bar__more"
+          :class="{ 'is-open': moreOpen }"
+          :aria-label="t('pages.topBar.more')"
+          aria-haspopup="menu"
+          :aria-expanded="moreOpen"
+          @click="pressMore"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></svg>
+        </button>
+
+        <slot
+          v-if="moreOpen"
+          name="more-menu"
+          :close="() => { moreOpen = false }"
+          :open-icon-picker="openIconPicker"
+          :has-icon="hasIcon"
+          :focus-title="focusTitle"
+        />
+      </div>
+
+      <div
+        v-if="props.editable && showIconPicker"
+        class="top-bar__icon-picker"
+        :style="{ left: `${iconPickerLeft}px` }"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></svg>
-      </button>
-
-      <slot
-        v-if="moreOpen"
-        name="more-menu"
-        :close="() => { moreOpen = false }"
-        :open-icon-picker="openIconPicker"
-        :has-icon="hasIcon"
-        :focus-title="focusTitle"
-      />
-    </div>
-
-    <div
-      v-if="props.editable && showIconPicker"
-      class="top-bar__icon-picker"
-      :style="{ left: `${iconPickerLeft}px` }"
-    >
-      <button v-if="filesStore.findPage(props.uuid)?.icon" type="button" class="top-bar__icon-remove" @click="chooseIcon(undefined)">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg>
-        <span>{{ t('pages.topBar.removeEmoji') }}</span>
-      </button>
-      <EmojiPicker @select="chooseIcon" />
-    </div>
-  </header>
+        <button v-if="filesStore.findPage(props.uuid)?.icon" type="button" class="top-bar__icon-remove" @click="chooseIcon(undefined)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg>
+          <span>{{ t('pages.topBar.removeEmoji') }}</span>
+        </button>
+        <EmojiPicker @select="chooseIcon" />
+      </div>
+    </header>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -336,6 +377,15 @@ onBeforeUnmount(() => {
     transition-property: background-color, color;
     transition-duration: var(--transition-duration);
     transition-timing-function: var(--transition-timing-function);
+  }
+
+  /* A finger needs more than the button shows: the height of the bar. */
+  @media (pointer: coarse) {
+    .top-bar__more::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
   }
 
   .top-bar__more:hover,
@@ -508,5 +558,89 @@ onBeforeUnmount(() => {
     font-size: var(--font-size-sm);
     line-height: 1;
     user-select: none;
+  }
+
+  /* ------------------------------------------------------------------------------------
+  In the title bar, on a narrow screen (see TitleBar.vue)
+  ------------------------------------------------------------------------------------ */
+
+  /* The title and the menu are laid out by the title bar, with its tabs button (order 1)
+     between them. What opens below them is placed in it too. */
+  .top-bar.is-in-title-bar {
+    display: contents;
+  }
+
+  .is-in-title-bar .breadcrumb {
+    align-self: stretch;
+    overflow: hidden;
+  }
+
+  .is-in-title-bar .breadcrumb__crumb {
+    min-width: 0;
+    max-width: none;
+    font-size: var(--font-size-md);
+  }
+
+  /* The title bar's text can't be selected, which Safari would take to mean that this
+     field can't be typed in. */
+  .is-in-title-bar .breadcrumb__title-input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Gives the picker an edge to shrink to. */
+  .is-in-title-bar .top-bar__icon-picker {
+    right: 8px;
+  }
+
+  .is-in-title-bar .top-bar__more-anchor {
+    order: 2;
+    margin: 0 8px;
+  }
+
+  .breadcrumb__parents-btn {
+    flex: none;
+    align-self: stretch;
+    padding: 0 4px 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--top-bar-breadcrumb-text-color);
+    font: inherit;
+    font-size: var(--font-size-md);
+    cursor: pointer;
+  }
+
+  .top-bar__parents {
+    position: absolute;
+    top: 100%;
+    left: 8px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: var(--menu-radius);
+    background: var(--menu-background);
+    box-shadow: var(--menu-shadow);
+  }
+
+  .top-bar__parent {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: var(--menu-text-color);
+    font: inherit;
+    font-size: var(--font-size-md);
+    text-align: left;
+    cursor: pointer;
   }
 </style>

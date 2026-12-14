@@ -356,6 +356,8 @@ export function useTableOverlay(getEditor: () => Editor | null | undefined) {
     window.addEventListener('scroll', scheduleRefresh, true)
     window.addEventListener('resize', scheduleRefresh)
     window.addEventListener('pointermove', onPointerMove)
+    // A tap moves no pointer.
+    window.addEventListener('pointerdown', onPointerMove)
     // Layout changes that come with no transaction (container resize, fonts
     // loading, text wrapping) show up as the editable element's own box changing.
     resizeObserver = new ResizeObserver(scheduleRefresh)
@@ -373,6 +375,7 @@ export function useTableOverlay(getEditor: () => Editor | null | undefined) {
     window.removeEventListener('scroll', scheduleRefresh, true)
     window.removeEventListener('resize', scheduleRefresh)
     window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerdown', onPointerMove)
     resizeObserver?.disconnect()
     resizeObserver = null
     bound = null

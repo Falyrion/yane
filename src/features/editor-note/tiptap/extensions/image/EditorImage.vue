@@ -96,8 +96,7 @@ function onError() {
 let removeDragListeners = null
 
 function startResize(side, event) {
-  // Don't let the handle start a node drag or a text selection.
-  event.preventDefault()
+  if (event.button !== 0) return
   event.stopPropagation()
 
   const startX = event.clientX
@@ -119,14 +118,16 @@ function startResize(side, event) {
   }
 
   const cleanup = () => {
-    document.removeEventListener('mousemove', onMove)
-    document.removeEventListener('mouseup', onUp)
+    document.removeEventListener('pointermove', onMove)
+    document.removeEventListener('pointerup', onUp)
+    document.removeEventListener('pointercancel', onUp)
     removeDragListeners = null
   }
   removeDragListeners = cleanup
 
-  document.addEventListener('mousemove', onMove)
-  document.addEventListener('mouseup', onUp)
+  document.addEventListener('pointermove', onMove)
+  document.addEventListener('pointerup', onUp)
+  document.addEventListener('pointercancel', onUp)
 }
 
 onBeforeUnmount(() => removeDragListeners?.())
@@ -293,17 +294,20 @@ const ALIGN_BUTTONS = [
       </div>
       
       <!-- Resize handles: shown on hover, hidden on the broken state (nothing
-           to resize). -->
+           to resize). The mousedown that follows a pointerdown is stopped, so a
+           handle starts no node drag or text selection. -->
       <template v-if="status !== 'error'">
         <span
           class="tiptap-image__handle tiptap-image__handle--left"
           contenteditable="false"
-          @mousedown="startResize('left', $event)"
+          @pointerdown="startResize('left', $event)"
+          @mousedown.prevent.stop
         />
         <span
           class="tiptap-image__handle tiptap-image__handle--right"
           contenteditable="false"
-          @mousedown="startResize('right', $event)"
+          @pointerdown="startResize('right', $event)"
+          @mousedown.prevent.stop
         />
       </template>
 

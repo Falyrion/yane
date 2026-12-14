@@ -11,6 +11,13 @@ import { reactive } from 'vue'
 //  - 'inside'           : nest into the target page as a child (reparent)
 export type DropPosition = 'before' | 'after' | 'inside'
 
+// The position for a drop at `clientY` on `row`. Every page takes all three.
+export function dropPositionAt(row: HTMLElement, clientY: number): DropPosition {
+  const { top, height } = row.getBoundingClientRect()
+  const ratio = (clientY - top) / height
+  return ratio < 0.25 ? 'before' : ratio > 0.75 ? 'after' : 'inside'
+}
+
 interface DragState {
   sourceUuid: string | null   // node being dragged (null = no drag in flight)
   targetUuid: string | null   // row currently under the cursor (null = none)

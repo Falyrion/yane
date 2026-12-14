@@ -53,13 +53,11 @@ function open(event: MouseEvent, node: PageNode, list: MenuList) {
   state.node = node
 }
 
-// Open the menu for `node` at the mouse cursor (right-click on a row). Uses a
+// Open the menu for `node` at the mouse cursor (right-click on a row) or finger. Uses a
 // zero-size anchor at the cursor, so the menu opens down-right from it and flips
 // up/left at the screen edges. Unlike `open()` it never toggles: right-clicking
 // again (same row or another) just moves the menu to the new spot.
-function openAt(event: MouseEvent, node: PageNode, list: MenuList) {
-  const x = event.clientX
-  const y = event.clientY
+function openAt({ clientX: x, clientY: y }: Pick<MouseEvent, 'clientX' | 'clientY'>, node: PageNode, list: MenuList) {
   state.anchor = { top: y, left: x, bottom: y, right: x }
   state.top = y
   state.left = x

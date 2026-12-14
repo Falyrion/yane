@@ -250,4 +250,12 @@ async function open() {
   width: 18px;
   height: 18px;
 }
+
+/* Touch screens: there is no hover to show the pencil on. */
+@media (hover: none) {
+  .pdf-block__edit {
+    opacity: 0.7;
+    pointer-events: auto;
+  }
+}
 </style>

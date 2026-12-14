@@ -6,6 +6,7 @@ import { TopBar, useFilesStore, useLinksStore } from '@/features/pages'
 import { useGraphPrefsStore } from '@/features/settings'
 import { currentNotesRoot } from '@/features/workspace'
 import { defaultFontFamily, onDefaultFontChange } from '@/shared/defaultFont'
+import { PinchGesture } from '@/shared/pinchGesture'
 import { readColorToken } from '@/shared/themeTokens'
 import GraphMenu from '@/features/graph/components/GraphMenu.vue'
 import { buildGraph } from '@/features/graph/model/buildGraph'
@@ -226,7 +227,26 @@ interface Press {
 }
 let press: Press | null = null
 
+// A second finger takes over from the press the first one began.
+let pinchCamera: Camera = camera.value // the view the pinch began with
+
+const pinch = new PinchGesture({
+  start() {
+    pointer = null
+    endPress()
+    setHovered(null)
+    followingGraph = false // it would move the view away from under the fingers
+    pinchCamera = camera.value
+  },
+  move({ clientX, clientY, dx, dy, scale }) {
+    const { x, y } = pointerIn({ clientX, clientY })
+    zoomView(zoomAt(panBy(pinchCamera, dx, dy), x, y, scale))
+  },
+  end() {},
+})
+
 function onPointerDown(event: PointerEvent) {
+  if (pinch.down(event)) return
   if (event.button !== 0 && event.button !== 1) return
   host.value!.setPointerCapture(event.pointerId)
 
@@ -245,6 +265,7 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onPointerMove(event: PointerEvent) {
+  if (pinch.move(event)) return
   pointer = pointerIn(event)
   if (!press) {
     requestHoverCheck()
@@ -267,6 +288,11 @@ function onPointerMove(event: PointerEvent) {
   press.lastX = event.clientX
   press.lastY = event.clientY
   requestDraw()
+}
+
+// Also for a cancelled pointer.
+function onPointerUp(event: PointerEvent) {
+  if (!pinch.up(event)) endPress()
 }
 
 // Ends the press, letting go of a dragged node.
@@ -345,8 +371,8 @@ onBeforeUnmount(() => {
         :class="{ 'graph--grabbing': grabbing, 'graph--over-node': overNode }"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
-        @pointerup="endPress"
-        @pointercancel="endPress"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
         @pointerleave="onPointerLeave"
         @dblclick="onDoubleClick"
       >

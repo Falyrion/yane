@@ -5,6 +5,7 @@ import StyleSlider from '@/features/editor-whiteboard/components/StyleSlider.vue
 import type { StyleOption, StyleSetting } from '@/features/editor-whiteboard/items/styles'
 import type { ItemStyle } from '@/features/editor-whiteboard/items/types'
 import type { StyleSettings } from '@/features/editor-whiteboard/tools/boardSession'
+import { useFlyout } from '@/shared/ui/flyout/useFlyout'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -55,7 +56,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
-  clearTimeout(closeTimer)
 })
 
 const position = computed(() => {
@@ -78,29 +78,16 @@ const menuStyle = computed(() => ({ left: `${position.value.left}px`, top: `${po
 const flyoutsLeft = computed(() => position.value.left + size.value.width + FLYOUT_PX > props.viewWidth - EDGE_PX)
 
 // -----------------------------------------------------------------------
-// Fly-outs, as in the bubble menu: a row opens a second list beside the menu on
-// hover. Only one is open at a time.
+// Fly-outs, as in the bubble menu: a row opens a second list beside the menu, or in place
+// of its rows on a narrow screen (see useFlyout). Only one is open at a time.
 // -----------------------------------------------------------------------
 
 type Panel = 'color' | 'fill' | 'thickness' | 'lineStyle' | 'corners' | 'fontSize' | 'arrange'
 
-const openPanel = ref<Panel | null>(null)
-let closeTimer: ReturnType<typeof setTimeout> | undefined
+// A drag on the slider keeps its panel open, even if it strays off the panel.
+const sliding = ref(false)
 
-// Open on hover, cancelling any pending close (so sliding from a trigger onto its
-// panel doesn't dismiss it).
-function openFlyout(which: Panel) {
-  clearTimeout(closeTimer)
-  openPanel.value = which
-}
-
-// Close after a short delay so crossing the small gap onto the panel (whose own
-// mouseenter cancels this timer) doesn't dismiss it.
-function scheduleClose() {
-  clearTimeout(closeTimer)
-  if (sliding.value) return
-  closeTimer = setTimeout(() => { openPanel.value = null }, 120)
-}
+const { openPanel, isCompact, onEnter, onLeave, toggle } = useFlyout<Panel>(() => sliding.value)
 
 // -----------------------------------------------------------------------
 // Color
@@ -196,9 +183,6 @@ const cornerChoice = (option: StyleOption) => {
 const fontSizeSetting = computed(() => props.styleSettings.settings.find((setting) => setting.control === 'slider' && setting.field === 'fontSize') ?? null)
 const activeFontSize = computed(() => Number(fontSizeSetting.value ? props.styleSettings.values.fontSize ?? fontSizeSetting.value.unset : 0))
 
-// A drag on the slider keeps its panel open, even if it strays off the panel.
-const sliding = ref(false)
-
 function previewFontSize(fontSize: number) {
   sliding.value = true
   emit('previewStyle', { fontSize })
@@ -224,7 +208,11 @@ function pick(setting: StyleSetting, option: StyleOption) {
     class="selection-menu"
     role="menu"
     :aria-label="t('editorWhiteboard.selection.label')"
-    :class="{ 'selection-menu--flyouts-left': flyoutsLeft }"
+    :class="{
+      'selection-menu--flyouts-left': flyoutsLeft && !isCompact,
+      'selection-menu--compact': isCompact,
+      'selection-menu--panel-open': isCompact && openPanel,
+    }"
     :style="menuStyle"
     @mousedown.prevent
     @pointerdown.stop
@@ -239,8 +227,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="colorSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('color')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'color' }"
+      @pointerenter="onEnter($event, 'color')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -248,7 +237,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'color'"
-        @click="openFlyout('color')"
+        @click="toggle('color')"
       >
         <span class="selection-menu__icon">
           <span
@@ -269,8 +258,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout selection-menu__flyout--colors"
         role="radiogroup"
         :aria-label="t(colorSetting.label)"
-        @mouseenter="openFlyout('color')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'color')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="option in colorSetting.options"
@@ -298,8 +287,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="fillSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('fill')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'fill' }"
+      @pointerenter="onEnter($event, 'fill')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -307,7 +297,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'fill'"
-        @click="openFlyout('fill')"
+        @click="toggle('fill')"
       >
         <span class="selection-menu__icon">
           <span
@@ -328,8 +318,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout selection-menu__flyout--colors"
         role="radiogroup"
         :aria-label="t(fillSetting.label)"
-        @mouseenter="openFlyout('fill')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'fill')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="option in fillSetting.options"
@@ -357,8 +347,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="thicknessSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('thickness')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'thickness' }"
+      @pointerenter="onEnter($event, 'thickness')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -366,7 +357,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'thickness'"
-        @click="openFlyout('thickness')"
+        @click="toggle('thickness')"
       >
         <span class="selection-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98,19.02Q4.75,18.8 4.75,18.5t0.23-0.52l13-13Q18.2,4.75 18.5,4.75t0.53,0.22T19.25,5.5T19.03,6.02l-13,13Q5.8,19.25 5.5,19.25T4.98,19.02Z"/></svg>
@@ -383,8 +374,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout selection-menu__flyout--row"
         role="radiogroup"
         :aria-label="t(thicknessSetting.label)"
-        @mouseenter="openFlyout('thickness')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'thickness')"
+        @pointerleave="onLeave"
       >
         <!-- One line icon per thickness. -->
         <button
@@ -412,8 +403,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="lineStyleSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('lineStyle')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'lineStyle' }"
+      @pointerenter="onEnter($event, 'lineStyle')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -421,7 +413,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'lineStyle'"
-        @click="openFlyout('lineStyle')"
+        @click="toggle('lineStyle')"
       >
         <span class="selection-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="4 3"/></svg>
@@ -438,8 +430,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout selection-menu__flyout--row"
         role="radiogroup"
         :aria-label="t(lineStyleSetting.label)"
-        @mouseenter="openFlyout('lineStyle')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'lineStyle')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="option in lineStyleSetting.options"
@@ -466,8 +458,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="cornersSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('corners')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'corners' }"
+      @pointerenter="onEnter($event, 'corners')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -475,7 +468,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'corners'"
-        @click="openFlyout('corners')"
+        @click="toggle('corners')"
       >
         <span class="selection-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path :d="cornerChoice(activeCorners).icon"/></svg>
@@ -492,8 +485,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout"
         role="radiogroup"
         :aria-label="t(cornersSetting.label)"
-        @mouseenter="openFlyout('corners')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'corners')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="option in cornersSetting.options"
@@ -521,8 +514,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <div
       v-if="fontSizeSetting"
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('fontSize')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'fontSize' }"
+      @pointerenter="onEnter($event, 'fontSize')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -530,7 +524,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'fontSize'"
-        @click="openFlyout('fontSize')"
+        @click="toggle('fontSize')"
       >
         <span class="selection-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M560-160v-520H360v-120h520v120H680v520H560Zm-360 0v-320H80v-120h360v120H320v320H200Z"/></svg>
@@ -545,8 +539,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
       <div
         v-show="openPanel === 'fontSize'"
         class="selection-menu__flyout"
-        @mouseenter="openFlyout('fontSize')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'fontSize')"
+        @pointerleave="onLeave"
       >
         <StyleSlider
           :value="activeFontSize"
@@ -567,8 +561,9 @@ function pick(setting: StyleSetting, option: StyleOption) {
     <!-- Button to open the layer order menu -->
     <div
       class="selection-menu__flyout-group"
-      @mouseenter="openFlyout('arrange')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'arrange' }"
+      @pointerenter="onEnter($event, 'arrange')"
+      @pointerleave="onLeave"
     >
       <button
         type="button"
@@ -576,7 +571,7 @@ function pick(setting: StyleSetting, option: StyleOption) {
         role="menuitem"
         aria-haspopup="menu"
         :aria-expanded="openPanel === 'arrange'"
-        @click="openFlyout('arrange')"
+        @click="toggle('arrange')"
       >
         <span class="selection-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12,21.05l-9-7L4.65,12.8L12,18.5l7.35-5.7L21,14.05l-9,7ZM12,16L3,9l9-7l9,7l-9,7Zm0-7Zm0,4.45L17.75,9L12,4.55L6.25,9L12,13.45Z"/></svg>
@@ -593,8 +588,8 @@ function pick(setting: StyleSetting, option: StyleOption) {
         class="selection-menu__flyout"
         role="menu"
         :aria-label="t('editorWhiteboard.selection.arrange')"
-        @mouseenter="openFlyout('arrange')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'arrange')"
+        @pointerleave="onLeave"
       >
         <button type="button" class="selection-menu__item" role="menuitem" :title="t('editorWhiteboard.selection.bringToFrontTitle')" @click="emit('bringToFront')">
           <span class="selection-menu__icon">
@@ -903,5 +898,37 @@ the menu's edge doesn't clip it.
 .selection-menu__option:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
+}
+
+/* --------------------------------------------------------------------------
+Narrow and touch screens
+-------------------------------------------------------------------------- */
+
+/* Larger, for fingers. */
+@media (pointer: coarse) {
+  .selection-menu__item {
+    padding: 12px 10px;
+  }
+}
+
+/* No room beside the menu: an open list replaces its rows. The row that opened it stays
+   on top, with its chevron pointing back. */
+.selection-menu--panel-open > :not(.is-open) {
+  display: none;
+}
+
+.selection-menu--compact .selection-menu__flyout {
+  position: static;
+  padding: 8px 0 0;
+  transform: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.selection-menu--panel-open .selection-menu__chevron {
+  order: -1;
+  margin-left: 0;
+  transform: scaleX(-1);
 }
 </style>
