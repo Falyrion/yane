@@ -58,7 +58,7 @@ src/
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
 │  │  │                           #   share), TopBar
 │  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
-│  │  │                           #   useFileTreeContextMenu, useFileTreeDrag
+│  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
 │  │  │                           #   pageLinks (graph.json format)
 │  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore,
