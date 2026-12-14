@@ -103,10 +103,10 @@ defineExpose({ onKeyDown })
 .emoji-suggestion {
   /* Cap the height so a long list scrolls instead of running off-screen; the
      +16px covers the container's 8px top/bottom padding (border-box folds it
-     into the cap). */
+     into the cap). Less where there is less room (see menuPlacement.ts). */
   --_emoji-item-height: 38px;
   --_emoji-visible-items: 8;
-  max-height: calc(var(--_emoji-visible-items) * var(--_emoji-item-height) + 16px);
+  max-height: min(calc(var(--_emoji-visible-items) * var(--_emoji-item-height) + 16px), var(--menu-room, 100vh));
 
   display: flex;
   flex-direction: column;

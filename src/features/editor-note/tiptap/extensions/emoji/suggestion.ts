@@ -15,6 +15,7 @@ import type { SuggestionProps } from '@tiptap/suggestion'
 import { exitSuggestion } from '@tiptap/suggestion'
 
 import EmojiSuggestionList from './EmojiSuggestionList.vue'
+import { suggestionPlacement } from '../../menuPlacement'
 
 // One entry of the emoji dataset shipped by @tiptap/extension-emoji.
 export interface EmojiItem {
@@ -32,6 +33,8 @@ export interface EmojiItem {
 const MAX_ITEMS = 50
 
 export const suggestion = {
+  ...suggestionPlacement,
+
   // Filter the dataset by name / shortcode / tag against the query. `editor` is
   // passed in so we can read the extension's own emoji list from storage rather
   // than importing a second copy.

@@ -117,10 +117,10 @@ defineExpose({ onKeyDown })
 .slash-command {
   /* Cap the height so a long list scrolls instead of running off-screen; the
      +20px covers the container's 10px top/bottom padding (border-box folds it
-     into the cap). */
+     into the cap). Less where there is less room (see menuPlacement.ts). */
   --_slash-item-height: 38px;
   --_slash-visible-items: 8;
-  max-height: calc(var(--_slash-visible-items) * var(--_slash-item-height) + 20px);
+  max-height: min(calc(var(--_slash-visible-items) * var(--_slash-item-height) + 20px), var(--menu-room, 100vh));
 
   display: flex;
   flex-direction: column;

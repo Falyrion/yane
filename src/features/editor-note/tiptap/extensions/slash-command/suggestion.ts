@@ -23,6 +23,7 @@ import { exitSuggestion } from '@tiptap/suggestion'
 import SlashCommandList from './SlashCommandList.vue'
 import { i18n } from '@/shared/i18n'
 import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/tiptap/events'
+import { suggestionPlacement } from '@/features/editor-note/tiptap/menuPlacement'
 import { insertFiles } from '@/features/editor-note/tiptap/extensions/file-handler/fileHandler'
 import { useCodeBlockLanguageStore } from '@/features/editor-note/tiptap/extensions/code-block/codeBlockLanguageStore'
 import { formatDate, formatDateTime, formatTime } from '@/features/editor-note/tiptap/extensions//time/dateTime.js'
@@ -511,6 +512,7 @@ const items: SlashCommandItem[] = [
 
 export const suggestion: Omit<SuggestionOptions<SlashCommandItem>, 'editor'> = {
   char: '/',
+  ...suggestionPlacement,
 
   // Don't offer the block menu inside tables, like its blocks (headings, lists,
   // code, nested tables, etc.) don't belong in a cell.

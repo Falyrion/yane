@@ -17,16 +17,14 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { PagePicker } from '@/features/pages'
 import { OPEN_PAGE_LINK } from '../../events'
+import { useCaretPopover } from '../../useCaretPopover'
 import { currentPageUuid } from '../page-context/PageContext'
 
 const props = defineProps<{ editor: any }>()
 
-// Picker width (must match the panel's own width, for right-edge clamping).
-const PICKER_WIDTH = 360
-
 const open = ref(false)
-const pos = ref({ left: 0, top: 0 })
 const rootEl = ref<HTMLElement | null>(null)
+const popoverStyle = useCaretPopover(rootEl, () => props.editor)
 
 // The page currently open in the editor, excluded from the list so a page can
 // only reference OTHER pages, never itself.
@@ -35,16 +33,7 @@ const currentPageId = computed<string | null>(() =>
 )
 
 function openPicker() {
-  const editor = props.editor
-  if (!editor) return
-
-  // Anchor just below the caret (viewport pixels, to pair with position: fixed),
-  // clamped so a caret near the right edge doesn't push the panel off-screen.
-  const coords = editor.view.coordsAtPos(editor.state.selection.from)
-  const left = Math.max(8, Math.min(coords.left, window.innerWidth - PICKER_WIDTH - 8))
-  const top = coords.bottom + 6
-  pos.value = { left, top }
-  open.value = true
+  if (props.editor) open.value = true
 }
 
 function closePicker() {
@@ -92,19 +81,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    v-if="open"
-    ref="rootEl"
-    class="page-link-popover"
-    :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
-  >
-    <PagePicker :exclude-uuid="currentPageId" @choose="choose" />
-  </div>
+  <Teleport to="body">
+    <div v-if="open" ref="rootEl" class="page-link-popover" :style="popoverStyle">
+      <PagePicker :exclude-uuid="currentPageId" @choose="choose" />
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
+/* A flex box, so the picker in it shrinks along and scrolls inside. */
 .page-link-popover {
   position: fixed;
   z-index: 1000;
+  display: flex;
+  max-width: calc(100vw - 16px);
+  max-height: var(--menu-room, 100vh);
 }
 </style>

@@ -13,21 +13,17 @@ on first render, since useEditor's ref starts empty).
 -->
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, watch, onBeforeUnmount } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { OPEN_EMOJI_PICKER } from '../../events'
+import { useCaretPopover } from '../../useCaretPopover'
 
 const props = defineProps<{ editor?: Editor | null }>()
 
 const open = ref(false)
 const popoverEl = ref<HTMLElement | null>(null)
-const popoverStyle = ref<Record<string, string>>({})
-
-// The gap between the caret and the picker, and the least room kept to the
-// window's edges.
-const GAP = 6
-const MARGIN = 8
+const popoverStyle = useCaretPopover(popoverEl, () => props.editor)
 
 function openPicker() {
   if (!props.editor) return
@@ -43,24 +39,6 @@ function choose(glyph: string) {
   props.editor?.chain().focus().insertContent(glyph).run()
 }
 
-// Under the caret, or above it when there's no room below; kept inside the
-// window sideways. Run again once the picker's emoji have loaded, as that's when
-// it reaches its full height.
-function place() {
-  const editor = props.editor
-  const popover = popoverEl.value
-  if (!editor || !popover) return
-  const caret = editor.view.coordsAtPos(editor.state.selection.head)
-  const { width, height } = popover.getBoundingClientRect()
-
-  let top = caret.bottom + GAP
-  if (top + height > window.innerHeight - MARGIN && caret.top - GAP - height >= MARGIN) {
-    top = caret.top - GAP - height
-  }
-  const left = Math.max(MARGIN, Math.min(caret.left, window.innerWidth - MARGIN - width))
-  popoverStyle.value = { top: `${top}px`, left: `${left}px` }
-}
-
 // Attach the open-trigger listener to the editor DOM once the editor exists.
 watch(
   () => props.editor,
@@ -74,8 +52,7 @@ watch(
 )
 
 // Close on a press outside the picker, on Escape (back to the editor), and when
-// anything but the picker scrolls (it's fixed and would come loose from the
-// caret). Listening only while open.
+// anything but the picker scrolls. Listening only while open.
 function onDocMouseDown(event: MouseEvent) {
   if (event.target instanceof Node && popoverEl.value?.contains(event.target)) return
   close()
@@ -99,14 +76,7 @@ function listen(on: boolean) {
   document[method]('scroll', onDocScroll, true)
 }
 
-watch(open, (isOpen) => {
-  listen(isOpen)
-  if (!isOpen) return
-  // Transparent until placed, so it never flashes at the window's corner. Not
-  // `visibility: hidden`, which would stop the picker focusing its search field.
-  popoverStyle.value = { opacity: '0' }
-  nextTick(place)
-})
+watch(open, listen)
 
 onBeforeUnmount(() => listen(false))
 </script>
@@ -114,14 +84,18 @@ onBeforeUnmount(() => listen(false))
 <template>
   <Teleport to="body">
     <div v-if="open" ref="popoverEl" class="editor-emoji-popover" :style="popoverStyle">
-      <EmojiPicker @select="choose" @ready="place" />
+      <EmojiPicker @select="choose" />
     </div>
   </Teleport>
 </template>
 
 <style scoped>
+/* A flex box, so the picker in it shrinks along and scrolls inside. */
 .editor-emoji-popover {
   position: fixed;
   z-index: 1000;
+  display: flex;
+  max-width: calc(100vw - 16px);
+  max-height: var(--menu-room, 100vh);
 }
 </style>

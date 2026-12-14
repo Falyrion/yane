@@ -17,12 +17,13 @@
 // null), so BubbleMenu is guarded with v-if.
 // -----------------------------------------------------------------------
 
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { CellSelection } from '@tiptap/pm/tables'
 import { editorColors } from './colors'
 import { useFlyout } from '@/shared/ui/flyout/useFlyout'
 import { isTouchScreen } from '@/shared/screen'
+import { menuPadding, menuSize } from '../../menuPlacement'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -77,15 +78,21 @@ const { openPanel, isCompact, onEnter, onLeave, toggle, scheduleClose, close: cl
   (panel) => panel === 'link' && document.activeElement === linkInput.value,
 )
 
-// A list in place of the rows changes the menu's height, so it has to be placed again.
 const PLUGIN_KEY = 'bubbleMenu'
+function placeAgain() {
+  const { editor } = props
+  if (!editor || editor.isDestroyed || editor.state.selection.empty) return
+  editor.view.dispatch(editor.state.tr.setMeta(PLUGIN_KEY, 'updatePosition'))
+}
+
+// A list in place of the rows changes the menu's height.
 watch(openPanel, () => {
-  if (!isCompact.value) return
-  const { state, view } = props.editor
-  nextTick(() => {
-    if (!props.editor.isDestroyed) view.dispatch(state.tr.setMeta(PLUGIN_KEY, 'updatePosition'))
-  })
+  if (isCompact.value) nextTick(placeAgain)
 })
+
+// The on-screen keyboard changes the room for it, on iOS without resizing the window.
+onMounted(() => window.visualViewport?.addEventListener('resize', placeAgain))
+onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', placeAgain))
 
 // Fly-outs open to the right, unless that would run out of the window: then they
 // open to the left and the chevrons turn to point that way (as in the whiteboard's
@@ -110,11 +117,22 @@ function updateFlyoutSide() {
 // On a touch screen the system shows its own menu (Copy, Paste) above a selection, so this
 // one goes below, clear of the handles to drag the selection by. The next selection finds
 // every list closed again: without a mouse, none was closed by leaving the menu.
+const TOUCH_GAP = 28
 const menuOptions = {
   onShow: updateFlyoutSide,
   onUpdate: updateFlyoutSide,
   onHide: closeFlyout,
-  ...(isTouchScreen.value && { placement: 'bottom', offset: 28, shift: { padding: 8 } }),
+  ...(isTouchScreen.value && {
+    placement: 'bottom',
+    offset: TOUCH_GAP,
+    shift: { padding: 8 },
+    // Flips before the offset is added, so the gap counts as room to leave.
+    flip: () => {
+      const padding = menuPadding()
+      return { padding: { ...padding, top: padding.top + TOUCH_GAP, bottom: padding.bottom + TOUCH_GAP }, crossAxis: false }
+    },
+    size: menuSize,
+  }),
 }
 
 // A tap on a row would take the focus from the note, which closes the on-screen keyboard.
@@ -761,9 +779,29 @@ Narrow and touch screens
   display: none;
 }
 
+/* As tall as the room allows (see menuPlacement.ts), scrolling beyond that: all the rows,
+   or the open list below the row that leads back. */
+.bubble-menu--compact {
+  box-sizing: border-box;
+  max-height: min(400px, var(--menu-room, 100vh));
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.bubble-menu--compact .bubble-menu__color {
+  flex: none;
+}
+
+.bubble-menu--panel-open .bubble-menu__color {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .bubble-menu--compact .bubble-menu__colors {
   position: static;
-  max-height: 40vh;
+  min-height: 0;
   overflow: hidden auto; /* a hovered row moves a little to the right */
   scrollbar-width: none;
   padding: 0;

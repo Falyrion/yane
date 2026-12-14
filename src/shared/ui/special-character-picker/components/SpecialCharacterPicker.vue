@@ -211,6 +211,7 @@ Search
 ------------------------------------------------------------------------------------ */
 
 .special-picker__top {
+  flex: none;
   display: flex;
   margin-bottom: 10px;
   padding: 0 2px;
@@ -235,6 +236,7 @@ Category tabs
 ------------------------------------------------------------------------------------ */
 
 .special-picker__tabs {
+  flex: none;
   display: flex;
   margin-bottom: 10px;
   padding-bottom: 10px;
@@ -264,6 +266,8 @@ Character grid
 ------------------------------------------------------------------------------------ */
 
 .special-picker__body {
+  flex: 0 1 auto; /* lower where its host has less room */
+  min-height: 0;
   max-height: 288px;
   overflow-y: auto;
 }

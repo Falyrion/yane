@@ -23,6 +23,7 @@ import { ref, watch, onMounted, nextTick } from 'vue'
 import { computePosition, flip, shift, offset, size, type Placement } from '@floating-ui/dom'
 import type { AnchorRect } from './types'
 import { isNarrowScreen } from '@/shared/screen'
+import { menuPadding } from '../../../menuPlacement'
 
 const props = withDefaults(
   defineProps<{
@@ -38,18 +39,10 @@ const props = withDefaults(
 
 const panel = ref<HTMLElement | null>(null)
 
-// Least room kept to the window's edges and to the bars, in px.
-const EDGE = 8
-
 function edgePadding() {
+  const padding = menuPadding()
   const topBar = document.querySelector('.top-bar')?.getBoundingClientRect()
-  const blockBar = document.querySelector('.block-bar')?.getBoundingClientRect()
-  return {
-    top: (topBar?.bottom ?? 0) + EDGE,
-    right: EDGE,
-    bottom: (blockBar ? window.innerHeight - blockBar.top : 0) + EDGE,
-    left: EDGE,
-  }
+  return { ...padding, top: padding.top + (topBar?.bottom ?? 0) }
 }
 
 async function place() {
