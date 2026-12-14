@@ -41,8 +41,10 @@ const panel = ref<HTMLElement | null>(null)
 
 function edgePadding() {
   const padding = menuPadding()
-  const topBar = document.querySelector('.top-bar')?.getBoundingClientRect()
-  return { ...padding, top: padding.top + (topBar?.bottom ?? 0) }
+  // Below the page's bar, or the title bar where that holds it (see TopBar).
+  const barBottom = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0
+  const pageTop = document.querySelector('.main-content')?.getBoundingClientRect().top ?? 0
+  return { ...padding, top: padding.top + Math.max(barBottom, pageTop) }
 }
 
 async function place() {

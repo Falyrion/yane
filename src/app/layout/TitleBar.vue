@@ -11,17 +11,25 @@ Custom window title bar. The chrome differs per platform:
 The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
 moved by dragging it. The open tabs sit in it (see TabStrip.vue), and the rest of it
 stays free for dragging. Outside Tauri (the browser demo) there is no window to
-control, so the controls are hidden and the bar only holds the tabs. On a narrow screen
-the button that opens the sidebar comes before them (see useSidebarDrawer).
+control, so the controls are hidden and the bar only holds the tabs.
+
+On a narrow screen it is the only bar: the button that opens the sidebar (see
+useSidebarDrawer), the page's own title and menu (see TopBar.vue and pageBar.ts), and the
+button that lists the tabs (see TabList.vue).
 -->
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { pageBarTarget } from '@/shared/pageBar'
 import { isTauri, isMacOS } from '@/shared/platform'
+import TabList from '@/app/layout/TabList.vue'
 import TabStrip from '@/app/layout/TabStrip.vue'
 import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer'
+import { useTabItems } from '@/app/layout/useTabItems'
+import { useTabShortcuts } from '@/app/layout/useTabShortcuts'
+import { useTabsStore } from '@/features/pages'
 import { useSidebarPrefsStore } from '@/features/settings'
 import { useI18n } from 'vue-i18n'
 
@@ -33,6 +41,7 @@ const props = defineProps<{ tabs: boolean }>()
 // The welcome page is outside any workspace, so it has no tabs.
 const route = useRoute()
 const showTabs = computed(() => props.tabs && route.path !== '/welcome')
+useTabShortcuts(() => showTabs.value)
 
 // The tabs start above the page, next to the sidebar.
 const sidebarPrefs = useSidebarPrefsStore()
@@ -49,6 +58,15 @@ function onKeydown(event: KeyboardEvent) {
 }
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+// On a narrow screen, where an open page's bar goes. A view without one, such as the home
+// page, has its name shown there instead.
+const pageBarEl = ref<HTMLElement | null>(null)
+watch(pageBarEl, (el) => { pageBarTarget.value = el }, { flush: 'sync' })
+
+const tabsStore = useTabsStore()
+const tabItems = useTabItems()
+const viewTitle = computed(() => tabItems.value.find(({ id }) => id === tabsStore.activeId)?.title)
 
 // The empty part of the bar, up to the window controls. A tab can be dragged over it.
 const emptyEl = ref<HTMLElement | null>(null)
@@ -99,21 +117,27 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
-    <button
-      v-if="showTabs && isNarrow"
-      ref="menuButton"
-      type="button"
-      class="titlebar__menu"
-      :aria-label="drawerOpen ? t('app.sidebar.collapse') : t('app.sidebar.expand')"
-      :aria-expanded="drawerOpen"
-      aria-controls="app-sidebar"
-      @click="toggleDrawer"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
-    </button>
+    <template v-if="showTabs && isNarrow">
+      <button
+        ref="menuButton"
+        type="button"
+        class="titlebar__menu"
+        :aria-label="drawerOpen ? t('app.sidebar.collapse') : t('app.sidebar.expand')"
+        :aria-expanded="drawerOpen"
+        aria-controls="app-sidebar"
+        @click="toggleDrawer"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+      </button>
+
+      <!-- Belongs to the page, so the open sidebar takes it out of reach too. -->
+      <div ref="pageBarEl" class="titlebar__page" :inert="drawerOpen" />
+      <span class="titlebar__view">{{ viewTitle }}</span>
+      <TabList class="titlebar__tab-list" />
+    </template>
 
     <TabStrip
-      v-if="showTabs"
+      v-else-if="showTabs"
       class="titlebar__tabs"
       :class="{ 'titlebar__tabs--rail': sidebarPrefs.collapsed }"
       :right-edge="emptyRight"
@@ -276,23 +300,46 @@ onBeforeUnmount(() => {
   height: 22px;
 }
 
+/* Takes no part in the layout itself: the page's title and menu are laid out with the
+   bar's own buttons, which come between the two. */
+.titlebar__page {
+  display: contents;
+}
+
+.titlebar__view {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--top-bar-breadcrumb-text-color-selected);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.titlebar__page:has(.top-bar) + .titlebar__view {
+  display: none;
+}
+
+/* Before the page's menu, which TopBar puts at 2. */
+.titlebar__tab-list {
+  order: 1;
+}
+
 /* ------------------------------------------------------------------------------------
-Narrow screens: no sidebar for the tabs to start next to, and no window to drag
+Narrow screens: one bar, in the colour of the page below it, and no window to drag
 ------------------------------------------------------------------------------------ */
 
 @media (max-width: 719.98px) {
   .titlebar {
     height: 44px;
     padding-left: 0;
-  }
-
-  .titlebar__tabs,
-  .titlebar__tabs--rail {
-    margin-left: 0;
+    background: var(--top-bar-background);
   }
 
   .titlebar__title {
-    min-width: 0;
+    display: none;
   }
 }
 </style>

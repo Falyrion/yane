@@ -17,7 +17,8 @@ src/
 │  ├─ router.ts                   # Routes
 │  ├─ EditorHost.vue              # Opens a page in the editor for its type
 │  └─ layout/                     # PageWithSidebar, Sidebar and its drawer on narrow screens,
-│                                 #   TitleBar, TabStrip and its drag
+│                                 #   TitleBar, the open tabs as a strip (TabStrip) or on narrow
+│                                 #   screens as a list (TabList), their drags and shortcuts
 │
 ├─ features/                      # One folder per feature, public API in index.ts
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
@@ -124,6 +125,7 @@ src/
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
    ├─ openExternalUrl.ts          # Opens a link in the system's browser
+   ├─ pageBar.ts                  # Where a page's bar goes on narrow screens: the title bar
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
    ├─ platform.ts                 # isTauri, isMacOS, isWindows
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)

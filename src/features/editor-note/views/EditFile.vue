@@ -932,6 +932,13 @@ Title icon
     margin-top: 6px;
   }
 
+  /* As wide as the note, for the picker to shrink to on a phone. */
+  @media (max-width: 719.98px) {
+    .note-icon__popover {
+      width: calc(100vw - 40px);
+    }
+  }
+
   .note-icon__remove {
     display: flex;
     align-items: center;
