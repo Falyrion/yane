@@ -4,7 +4,9 @@
 // A tab is only a remembered route: one view is on screen at a time, and switching
 // tabs goes to the other tab's route, just as a click in the sidebar would. The active
 // tab follows the route, so anything that navigates (the sidebar, search, a page
-// reference) opens in the active tab without knowing about tabs.
+// reference) opens in the active tab without knowing about tabs. A page is only ever open
+// in one tab, so going to one that is open in another tab switches to that tab. Other
+// views, such as the home page, can be open in several.
 //
 // Each entry of the window's history is stamped with the tab it was shown in, so going
 // back also goes back to that tab instead of putting its page into the active one.
@@ -57,11 +59,18 @@ export const useTabsStore = defineStore('tabs', () => {
     window.history.replaceState({ ...window.history.state, tabId: activeId.value }, '')
   }
 
-  // The route is now `path`, in the tab `tabId`, or in the active one without it. Sets
-  // both at once, so a view never sees the new tab with the old page or the reverse.
-  // Going back to a tab that was closed opens it again.
+  // The tab that has the page at `path` open. None for another view.
+  function tabWithPage(path: string): Tab | undefined {
+    const page = pageOfPath(path)
+    return page === null ? undefined : tabs.value.find((tab) => pageOfPath(tab.path) === page)
+  }
+
+  // The route is now `path`: in the tab that has this page open, or else in the tab
+  // `tabId`, or in the active one without it. Sets both at once, so a view never sees the
+  // new tab with the old page or the reverse. Going back to a tab that was closed opens it
+  // again.
   function follow(path: string, tabId?: string) {
-    let tab = tabId === undefined ? activeTab.value : tabs.value.find((t) => t.id === tabId)
+    let tab = tabWithPage(path) ?? (tabId === undefined ? activeTab.value : tabs.value.find((t) => t.id === tabId))
     if (!tab) {
       tab = makeTab(path)
       insertAfterActive(tab)
@@ -86,7 +95,7 @@ export const useTabsStore = defineStore('tabs', () => {
   }
 
   // Shows a tab. `activeId` changes along with the route (see follow). Forced, as two
-  // tabs can show the same page, which the router would take for no change at all.
+  // tabs can show the same view, which the router would take for no change at all.
   async function activate(id: string) {
     const tab = tabs.value.find((t) => t.id === id)
     if (!tab || id === activeId.value) return
@@ -95,8 +104,13 @@ export const useTabsStore = defineStore('tabs', () => {
   }
 
   // Opens a route in a new tab next to the active one, and switches to it unless it's
-  // opened in the `background`.
+  // opened in the `background`. A page that has a tab already is shown there instead.
   async function open(path: string = HOME, { background = false } = {}) {
+    if (tabWithPage(path)) {
+      await router.push(path)
+      return
+    }
+
     const tab = makeTab(path)
     insertAfterActive(tab)
     if (!background) await activate(tab.id)
@@ -219,8 +233,11 @@ export const useTabsStore = defineStore('tabs', () => {
     restored.value = kept.length > 0
 
     if (kept.length > 0) {
+      const shown = (kept.find(({ active }) => active) ?? kept[0]).tab
       tabs.value = kept.map(({ tab }) => tab)
-      activeId.value = (kept.find(({ active }) => active) ?? kept[0]).tab.id
+      // A file from before pages were limited to one tab can hold a page twice.
+      tabs.value = tabs.value.filter((tab) => (tabWithPage(tab.path) ?? tab).id === tab.id)
+      activeId.value = (tabWithPage(shown.path) ?? shown).id
     } else {
       const current = router.currentRoute.value.fullPath
       tabs.value = [makeTab(isAvailable(current) ? current : HOME)]

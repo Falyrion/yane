@@ -101,6 +101,30 @@ describe('following the route', () => {
     expect(paths(store)).toEqual([page('a'), page('b')])
   })
 
+  it('switches to the tab that has the page open', async () => {
+    const store = setup('a', 'b')
+    await nav.router.push(page('a'))
+    const first = store.activeId
+    await store.openPage('b')
+
+    await nav.router.push(page('a'))
+    expect(store.activeId).toBe(first)
+    expect(paths(store)).toEqual([page('a'), page('b')])
+  })
+
+  it('goes back to the tab a page is open in now', async () => {
+    const store = setup('a', 'b')
+    await nav.router.push(page('a'))
+    await nav.router.push(page('b'))
+    await store.openPage('a')
+    const second = store.activeId
+
+    // The first entry was page a in the first tab, which shows page b since.
+    nav.go(-2)
+    expect(store.activeId).toBe(second)
+    expect(paths(store)).toEqual([page('b'), page('a')])
+  })
+
   it('opens a closed tab again when going back to it', async () => {
     const store = setup('a', 'b')
     await nav.router.push(page('a'))
@@ -124,15 +148,24 @@ describe('opening and closing', () => {
     expect(store.activeTab.path).toBe(page('a'))
   })
 
-  it('switches between two tabs with the same page', async () => {
-    const store = setup('a')
-    await nav.router.push(page('a'))
+  it('switches between two tabs with the same view', async () => {
+    const store = setup()
     const first = store.activeId
-    await store.openPage('a')
+    await store.open()
     expect(store.activeId).not.toBe(first)
     await store.activate(first)
     expect(store.activeId).toBe(first)
-    expect(store.tabs).toHaveLength(2)
+    expect(paths(store)).toEqual(['/', '/'])
+  })
+
+  it('shows a page that is open already in its tab, also when asked for the background', async () => {
+    const store = setup('a', 'b')
+    await nav.router.push(page('a'))
+    const first = store.activeId
+    await store.openPage('b')
+    await store.openPage('a', { background: true })
+    expect(store.activeId).toBe(first)
+    expect(paths(store)).toEqual([page('a'), page('b')])
   })
 
   it('shows the next tab after closing the active one, or the previous at the end', async () => {
@@ -238,6 +271,14 @@ describe('loading and saving', () => {
     expect(paths(store)).toEqual([page('a'), '/graph'])
     expect(store.activeTab.path).toBe('/graph')
     expect(store.restored).toBe(true)
+  })
+
+  it('brings a page that was saved twice back once', async () => {
+    disk.file = { tabs: ['/', page('a'), '/', page('a')], active: 3 }
+    const store = setup('a')
+    await store.load()
+    expect(paths(store)).toEqual(['/', page('a'), '/'])
+    expect(store.activeTab.path).toBe(page('a'))
   })
 
   it('starts with a single tab when nothing was saved', async () => {

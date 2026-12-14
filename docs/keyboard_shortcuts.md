@@ -20,6 +20,8 @@
 | Next / previous tab | `Ctrl-Tab` / `Ctrl-Shift-Tab` |
 | Open a link in a new background tab (sidebar, home page, page references) | `Mod-Click` / middle click |
 
+A page is only ever open in one tab: opening it again switches to that tab.
+
 ### Text formatting (inline)
 
 | Action | Shortcut |
