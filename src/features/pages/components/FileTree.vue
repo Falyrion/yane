@@ -370,7 +370,7 @@ Filetree
 .file-tree__row.is-active {
   background: var(--sidebar-item-background-selected);
   color: var(--sidebar-item-text-color-selected);
-  font-weight: bold;
+  font-weight: var(--sidebar-item-font-weight-selected);
   transition-property: background-color, transform;
   transition-duration: var(--transition-duration);
   transition-timing-function: var(--transition-timing-function);

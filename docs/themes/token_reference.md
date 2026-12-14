@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 478 of them, with the value the Dark theme gives them
+Every token a theme can set: 479 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -93,7 +93,7 @@ Every token a theme can set: 478 of them, with the value the Dark theme gives th
 
 | Token | Default | Used for |
 |---|---|---|
-| `--font-family-interface` | `"Segoe UI", "Figtree Variable", -apple-system, sans-serif` |  |
+| `--font-family-interface` | `"Figtree Variable", "Segoe UI", -apple-system, sans-serif` |  |
 | `--font-family-note` | `var(--font-family-interface)` |  |
 | `--font-family-heading` | `var(--font-family-note)` |  |
 
@@ -403,6 +403,7 @@ Home and the welcome screen.
 | `--sidebar-item-background-hover` | `var(--color-background-hover)` |  |
 | `--sidebar-item-background-selected` | `var(--color-background-hover)` | The open page's row |
 | `--sidebar-item-text-color-selected` | `var(--color-text-quiet)` |  |
+| `--sidebar-item-font-weight-selected` | `bold` |  |
 | `--sidebar-footer-button-text-color` | `var(--color-text-faint)` | Home, Settings at the bottom |
 | `--sidebar-workspace-button-text-color` | `var(--color-text-faint)` |  |
 | `--sidebar-file-tree-drop-indicator-color` | `var(--color-info)` |  |

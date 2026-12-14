@@ -77,7 +77,7 @@ theme is active.
     --shadow-raised: 0 8px 24px var(--color-shadow);
 
     /* Fonts */
-    --font-family-interface: "Segoe UI", "Figtree Variable", -apple-system, sans-serif;
+    --font-family-interface: "Figtree Variable", "Segoe UI", -apple-system, sans-serif;
     --font-family-note: var(--font-family-interface);
     --font-family-heading: var(--font-family-note);
 
@@ -349,6 +349,7 @@ theme is active.
     --sidebar-item-background-hover: var(--color-background-hover);
     --sidebar-item-background-selected: var(--color-background-hover);   /* The open page's row */
     --sidebar-item-text-color-selected: var(--color-text-quiet);
+    --sidebar-item-font-weight-selected: bold;
     --sidebar-footer-button-text-color: var(--color-text-faint);         /* Home, Settings at the bottom */
     --sidebar-workspace-button-text-color: var(--color-text-faint);
     --sidebar-file-tree-drop-indicator-color: var(--color-info);
