@@ -9,7 +9,7 @@
   import { BulletList, OrderedList, TaskItem } from './extensions/list-join/ListJoin'
   import TextAlign from '@tiptap/extension-text-align'
   import { EditorState, Selection } from '@tiptap/pm/state'
-  import { ref, watch, onBeforeUnmount } from 'vue'
+  import { nextTick, ref, watch, onBeforeUnmount } from 'vue'
 
   import { Callout } from './extensions/callout/Callout'
   import { CodeBlock } from './extensions/code-block/CodeBlock'
@@ -35,6 +35,7 @@
   import { PageReference } from './extensions/page-reference/PageReference'
   import { PageContext } from './extensions/page-context/PageContext'
   import { parseDoc, serializeDoc, EMPTY_DOC_JSON } from '@/features/editor-note/model/noteDoc'
+  import { readNotePosition, restoreNotePosition } from './notePosition'
   import { noteToMarkdown } from '@/features/editor-note/model/markdownExport'
 
   import EditorBubbleMenu from './extensions/bubble-menu/EditorBubbleMenu.vue'
@@ -84,7 +85,8 @@
   // first block. The parent (EditFile) uses it to move focus up into the page
   // title, so the title and body feel like one continuous text column.
   // `openPage` fires with a page uuid when something in the document asks to open
-  // that page (a reference block, or the slash command that creates a child page).
+  // that page (a reference block, or the slash command that creates a child page),
+  // and whether it should open in a new tab.
   const emit = defineEmits(['update:modelValue', 'leaveTop', 'openPage'])
 
   // -----------------------------------------------------------------------
@@ -158,7 +160,7 @@
       // Which page this editor shows, and how to open another (see extensions/page-context).
       PageContext.configure({
         getPageUuid: () => props.pageUuid,
-        openPage: (uuid) => emit('openPage', uuid),
+        openPage: (uuid, inNewTab) => emit('openPage', uuid, inNewTab),
       }),
 
       StarterKit.configure({
@@ -399,7 +401,28 @@
     return doc.childCount
   }
 
-  defineExpose({ focusStart, toMarkdown, blockCount })
+  // The scroll position and caret, for EditFile to keep while the note's tab is in the
+  // background. Null before the editor exists.
+  function getPosition() {
+    const ed = editor.value
+    return ed ? readNotePosition(ed.view) : null
+  }
+
+  // Puts the note back at a position from getPosition, or at its start for null. Call it
+  // once the note's document is in the editor. A new editor only moves into the page a
+  // moment after it's created, hence the wait.
+  let releasePosition = () => {}
+  async function restorePosition(position) {
+    releasePosition()
+    for (let i = 0; i < 5 && !editor.value?.view.dom.closest('.main-content'); i++) await nextTick()
+    const ed = editor.value
+    if (ed && !ed.isDestroyed) releasePosition = restoreNotePosition(ed.view, position)
+  }
+
+  // Stops holding a restored position in place, as another note is about to show.
+  onBeforeUnmount(() => releasePosition())
+
+  defineExpose({ focusStart, toMarkdown, blockCount, getPosition, restorePosition })
 
   // -----------------------------------------------------------------------
   // Function to add new line by clicking the empty space below the editor

@@ -34,8 +34,10 @@ const target = computed<PageNode | null>(() =>
   pageId.value ? filesStore.findPage(pageId.value) : null,
 )
 
-function open() {
-  if (target.value) openPage(props.editor, target.value.uuid)
+// Ctrl/Cmd+click and a middle click open the page in a new tab, as for any link.
+function open(event: MouseEvent) {
+  const inNewTab = event.button === 1 || event.ctrlKey || event.metaKey
+  if (target.value) openPage(props.editor, target.value.uuid, inNewTab)
 }
 </script>
 
@@ -48,7 +50,13 @@ function open() {
     contenteditable="false"
   >
     <!-- Live reference: icon + title, opens the page on click. -->
-    <span v-if="target" role="link" class="page-ref__link" @click="open"
+    <span
+      v-if="target"
+      role="link"
+      class="page-ref__link"
+      @click="open"
+      @mousedown.middle.prevent
+      @auxclick.middle.prevent="open"
       ><span class="page-ref__icon"><PageIcon :type="target.type" :icon="target.icon" /></span
       ><span class="page-ref__title">{{ target.title }}</span></span
     >

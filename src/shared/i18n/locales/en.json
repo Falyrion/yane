@@ -16,6 +16,11 @@
       "restore": "Restore",
       "maximize": "Maximize",
       "close": "Close"
+    },
+    "tabs": {
+      "label": "Open tabs",
+      "new": "New tab",
+      "close": "Close tab"
     }
   },
   "updates": {
@@ -192,6 +197,7 @@
     "contextMenu": {
       "addPage": "Add page",
       "addCanvas": "Add canvas",
+      "openInNewTab": "Open in new tab",
       "addFavourite": "Add favourite",
       "removeFavourite": "Remove favourite",
       "revealExplorer": "Reveal in file explorer",

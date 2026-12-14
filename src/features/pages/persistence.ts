@@ -18,6 +18,7 @@ const indexPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json')
 const indexBakPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json.bak')
 const recentsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'recents.json')
 const favouritesPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'favourites.json')
+const tabsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'tabs.json')
 const graphPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'graph.json')
 const pageDir = (uuid: string) => join(getNotesRoot(), 'notes', uuid)
 const metaPath = (uuid: string) => join(getNotesRoot(), 'notes', uuid, 'meta.json')
@@ -152,6 +153,39 @@ export async function writeFavourites(favourites: string[]): Promise<boolean> {
   if (!isTauri()) return false
 
   await atomicWrite(await favouritesPath(), JSON.stringify({ favourites }, null, 2))
+  return true
+}
+
+// -----------------------------------------------------------------------------------------------------
+// Read and write tabs.json
+// -----------------------------------------------------------------------------------------------------
+
+// The open tabs: the route each one shows, in order, and which one is active.
+export interface SavedTabs {
+  tabs: string[]
+  active: number
+}
+
+// Reads tabs.json. Returns null outside Tauri, or when the file is missing or isn't a
+// list of tabs, so callers start with a single one.
+export async function readTabs(): Promise<SavedTabs | null> {
+  if (!isTauri()) return null
+
+  try {
+    const parsed = JSON.parse(await readTextFile(await tabsPath())) as { tabs?: unknown, active?: unknown }
+    const { tabs, active } = parsed ?? {}
+    if (!Array.isArray(tabs) || !tabs.every((path) => typeof path === 'string' && path.startsWith('/'))) return null
+    return { tabs, active: typeof active === 'number' ? active : 0 }
+  } catch {
+    return null
+  }
+}
+
+// Writes the open tabs back to tabs.json. Returns false outside Tauri.
+export async function writeTabs(tabs: SavedTabs): Promise<boolean> {
+  if (!isTauri()) return false
+
+  await atomicWrite(await tabsPath(), JSON.stringify(tabs, null, 2))
   return true
 }
 

@@ -1,13 +1,21 @@
 <script setup>
+  import { ref, watch } from 'vue';
+  import { useRoute } from 'vue-router';
   import Sidebar from '@/app/layout/Sidebar.vue';
   import { UpdateToast } from '@/features/updates';
+
+  // Every view scrolls in the same pane, so a different one starts at its top. Pages
+  // share one view, and a note sets its own position (see EditFile).
+  const route = useRoute()
+  const pane = ref(null)
+  watch(() => route.matched.at(-1), () => { if (pane.value) pane.value.scrollTop = 0 }, { flush: 'post' })
 </script>
 
 <template>
   <div class="layout">
     <Sidebar />
 
-    <main class="main-content">
+    <main ref="pane" class="main-content">
       <router-view />
       <UpdateToast />
     </main>
@@ -37,9 +45,9 @@
     /* margin-right: 5px; */
     /* border-radius: 30px; */
 
-    border-top-left-radius: 20px;
-    /* border-bottom-left-radius: 20px; */
-    /* border-top-right-radius: 20px; */
+    /* border-top-left-radius: 20px; */
+    border-top-left-radius: 14px;
+    /* border-top-left-radius: 0px; */
   }
 
   /* ------------------------------------------------------------------------------------

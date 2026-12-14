@@ -1,5 +1,5 @@
-import { useRouter } from 'vue-router'
 import { useFilesStore } from '../stores/useFileStore'
+import { useTabsStore } from '../stores/useTabsStore'
 import { useConfirmDeletePage } from './useConfirmDeletePage'
 import type { PageNode } from '../model/types'
 
@@ -10,12 +10,12 @@ function subtreeContains(node: PageNode, uuid: string): boolean {
 }
 
 // Deletes a page once the user confirms it in the dialog. This removes all of its
-// sub-pages too; affected files are removed from disk by the store. If the page
-// currently open in the editor is the one being deleted (or lives inside it), send the
-// editor back to "/" so it isn't left showing a gone page. Resolves whether it deleted.
+// sub-pages too; affected files are removed from disk by the store. Tabs showing any
+// of them close, and if the page on screen is one, another tab or the home page takes
+// its place. Resolves whether it deleted.
 export function useDeletePage() {
   const filesStore = useFilesStore()
-  const router = useRouter()
+  const tabsStore = useTabsStore()
   const { ask } = useConfirmDeletePage()
 
   return async function deletePage(uuid: string): Promise<boolean> {
@@ -26,11 +26,8 @@ export function useDeletePage() {
     const node = filesStore.findPage(uuid)
     if (!node) return false
 
-    const openUuid = router.currentRoute.value.params.uuid
-    const deletingOpenPage = typeof openUuid === 'string' && subtreeContains(node, openUuid)
-
     filesStore.deleteNode(uuid)
-    if (deletingOpenPage) router.push('/')
+    void tabsStore.closePages((page) => subtreeContains(node, page))
     return true
   }
 }

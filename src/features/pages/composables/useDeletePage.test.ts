@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 const router = vi.hoisted(() => ({
   currentRoute: { value: { params: {} as Record<string, string> } },
   push: vi.fn(),
+  afterEach: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({ useRouter: () => router }))
