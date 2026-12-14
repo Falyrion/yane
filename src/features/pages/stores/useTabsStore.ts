@@ -120,6 +120,12 @@ export const useTabsStore = defineStore('tabs', () => {
     removeTabs((tab) => tab.id === id)
   }
 
+  // Puts a tab at another place in the strip.
+  function move(id: string, to: number) {
+    const from = tabs.value.findIndex((tab) => tab.id === id)
+    if (from !== -1) tabs.value.splice(to, 0, ...tabs.value.splice(from, 1))
+  }
+
   // Closes the tabs of deleted pages. When the page on screen is one of them, this moves
   // on to the nearest tab that stays, or to the home page.
   async function closePages(isDeleted: (uuid: string) => boolean) {
@@ -248,6 +254,7 @@ export const useTabsStore = defineStore('tabs', () => {
     open,
     openPage,
     close,
+    move,
     closePages,
     step,
     keepView,

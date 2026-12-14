@@ -1,7 +1,7 @@
 <!--
 The open tabs, in the title bar. A tab shows a page or another view of the app (see
 useTabsStore); clicking it goes there, a middle click or its × closes it, and the + opens
-a new one on the home page.
+a new one on the home page. Dragging one reorders them (see useTabDrag).
 
 Also what opens links in new tabs: a Ctrl/Cmd+click or a middle click on any link to a
 view of the app opens it in a background tab, as in a browser. And the tab shortcuts.
@@ -14,6 +14,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { PageIcon, pageOfPath, useFilesStore, useTabsStore, type PageNode, type Tab } from '@/features/pages'
 import { isMacOS } from '@/shared/platform'
+import { useTabDrag } from './useTabDrag'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -75,6 +76,23 @@ watch([activeId, () => tabs.value.length], () => nextTick(revealActive))
 function onWheel(event: WheelEvent) {
   if (listEl.value && event.deltaX === 0) listEl.value.scrollLeft += event.deltaY
 }
+
+// -----------------------------------------------------------------------
+// Reordering
+// -----------------------------------------------------------------------
+
+const { drag, raisedId, order, transformOf, onPointerDown } = useTabDrag(
+  listEl,
+  () => tabs.value.map((tab) => tab.id),
+  tabsStore.move,
+)
+
+// The tabs with a line before them: those next to another inactive tab. The active and the
+// dragged tab mark their edges with their own shape.
+const separated = computed(() => {
+  const isPlain = (id: string | undefined) => id !== undefined && id !== activeId.value && id !== raisedId.value
+  return new Set(order.value.filter((id, i) => isPlain(id) && isPlain(order.value[i - 1])))
+})
 
 // -----------------------------------------------------------------------
 // Links in new tabs
@@ -157,12 +175,25 @@ onBeforeUnmount(() => {
 
 <template>
   <nav class="tab-strip" :aria-label="t('app.tabs.label')" @mousedown="onMouseDown">
-    <div ref="listEl" class="tab-strip__list" @wheel.passive="onWheel">
+    <!-- A custom page icon is an image, which the browser would start dragging itself -->
+    <div
+      ref="listEl"
+      class="tab-strip__list"
+      :class="{ 'is-dragging': drag }"
+      @wheel.passive="onWheel"
+      @dragstart.prevent
+    >
       <div
         v-for="(item, index) in items"
         :key="item.id"
         class="tab"
-        :class="{ 'is-active': item.id === activeId }"
+        :class="{
+          'is-active': item.id === activeId,
+          'is-raised': item.id === raisedId,
+          'is-separated': separated.has(item.id),
+        }"
+        :style="{ transform: transformOf(index) }"
+        @pointerdown="onPointerDown($event, item.id)"
         @auxclick.middle="tabsStore.close(item.id)"
       >
         <button
@@ -188,7 +219,7 @@ onBeforeUnmount(() => {
         </button>
 
         <!-- The line between the last tab and the new-tab button -->
-        <span v-if="index === items.length - 1" class="tab__end-separator" aria-hidden="true" />
+        <span v-if="item.id === order[order.length - 1]" class="tab__end-separator" aria-hidden="true" />
       </div>
     </div>
 
@@ -266,10 +297,27 @@ onBeforeUnmount(() => {
   background: var(--titlebar-tab-background-hover);
 }
 
+/* Dragged: above the tabs it passes, which its pill hides. The others slide aside. */
+.tab.is-raised {
+  z-index: 2;
+}
+
+.tab.is-raised:not(.is-active)::before {
+  background:
+    linear-gradient(var(--titlebar-tab-background-hover), var(--titlebar-tab-background-hover)),
+    var(--titlebar-background);
+}
+
+.is-dragging .tab:not(.is-raised) {
+  transition-property: transform;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
 /* A line between two inactive tabs, drawn by the right one in the gap before it, and one
-   after the last tab, at the same distance from it. Gone next to the active and the hovered
-   tab, whose own shape marks their edges. */
-.tab + .tab:not(.is-active)::after,
+   after the last tab, at the same distance from it. Gone next to the active, the dragged
+   and the hovered tab, whose own shape marks their edges. */
+.tab:not(.is-active)::after,
 .tab__end-separator {
   content: '';
   position: absolute;
@@ -285,7 +333,7 @@ onBeforeUnmount(() => {
   transition-timing-function: var(--transition-timing-function);
 }
 
-.tab + .tab:not(.is-active)::after {
+.tab:not(.is-active)::after {
   left: calc(var(--_tab-gap) / -2 - 0.5px);
 }
 
@@ -293,10 +341,11 @@ onBeforeUnmount(() => {
   right: calc(var(--_tab-gap) / -2 - 0.5px);
 }
 
-.tab.is-active + .tab::after,
+.tab:not(.is-active):not(.is-separated)::after,
 .tab:hover + .tab:not(.is-active)::after,
-.tab + .tab:not(.is-active):hover::after,
+.tab:not(.is-active):hover::after,
 .tab.is-active .tab__end-separator,
+.tab.is-raised .tab__end-separator,
 .tab:hover .tab__end-separator {
   opacity: 0;
 }

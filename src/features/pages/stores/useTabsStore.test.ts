@@ -166,6 +166,31 @@ describe('opening and closing', () => {
   })
 })
 
+describe('moving', () => {
+  it('puts a tab at another place, with the same one active', async () => {
+    const store = setup('a', 'b', 'c')
+    await nav.router.push(page('a'))
+    await store.openPage('b')
+    await store.openPage('c')
+    const active = store.activeId
+
+    store.move(store.tabs[0].id, 2)
+    expect(paths(store)).toEqual([page('b'), page('c'), page('a')])
+    store.move(active, 0)
+    expect(paths(store)).toEqual([page('c'), page('b'), page('a')])
+    expect(store.activeId).toBe(active)
+  })
+
+  it('saves the new order', async () => {
+    disk.file = { tabs: [page('a'), page('b')], active: 0 }
+    const store = setup('a', 'b')
+    await store.load()
+    store.move(store.tabs[0].id, 1)
+    await nextTick()
+    expect(writeTabs).toHaveBeenLastCalledWith({ tabs: [page('b'), page('a')], active: 1 })
+  })
+})
+
 describe('deleted pages', () => {
   it('closes their tabs and shows the nearest one that stays', async () => {
     const store = setup('a', 'b', 'c')

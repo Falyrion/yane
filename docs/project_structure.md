@@ -16,7 +16,7 @@ src/
 │  ├─ App.vue                     # Startup loading, window shell
 │  ├─ router.ts                   # Routes
 │  ├─ EditorHost.vue              # Opens a page in the editor for its type
-│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar, TabStrip
+│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar, TabStrip and its drag
 │
 ├─ features/                      # One folder per feature, public API in index.ts
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
