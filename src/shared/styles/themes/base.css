@@ -337,6 +337,7 @@ theme is active.
     --titlebar-tab-icon-color: var(--color-icon);
     --titlebar-tab-background-hover: color-mix(in srgb, var(--color-tint) 5%, transparent);
     --titlebar-tab-background-active: var(--color-background-page);  /* The active tab runs into the page below it */
+    --titlebar-tab-separator-color: color-mix(in srgb, var(--color-tint) 18%, transparent);  /* Line between two inactive tabs, and after the last one */
 
     /* Sidebar */
     --sidebar-background: var(--color-background-app);

@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
   <nav class="tab-strip" :aria-label="t('app.tabs.label')" @mousedown="onMouseDown">
     <div ref="listEl" class="tab-strip__list" @wheel.passive="onWheel">
       <div
-        v-for="item in items"
+        v-for="(item, index) in items"
         :key="item.id"
         class="tab"
         :class="{ 'is-active': item.id === activeId }"
@@ -186,6 +186,9 @@ onBeforeUnmount(() => {
         <button type="button" class="tab__close" :aria-label="t('app.tabs.close')" @click="tabsStore.close(item.id)">
           <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" /></svg>
         </button>
+
+        <!-- The line between the last tab and the new-tab button -->
+        <span v-if="index === items.length - 1" class="tab__end-separator" aria-hidden="true" />
       </div>
     </div>
 
@@ -205,6 +208,8 @@ onBeforeUnmount(() => {
   /* --_first-tab-spacing: 0px; */
   /* Radius of the curves the active tab widens into the page with. */
   --_tab-foot: 10px;
+  /* Space between two tabs, with the separator in its middle. */
+  --_tab-gap: 4px;
 
   display: flex;
   align-items: center;
@@ -218,7 +223,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-end;
   /* align-items: center;  */
-  gap: 4px;
+  gap: var(--_tab-gap);
   min-width: 0;
   height: 100%;
   padding: 0 var(--_tab-foot) 0 var(--_first-tab-spacing);
@@ -259,6 +264,41 @@ onBeforeUnmount(() => {
 
 .tab:not(.is-active):hover::before {
   background: var(--titlebar-tab-background-hover);
+}
+
+/* A line between two inactive tabs, drawn by the right one in the gap before it, and one
+   after the last tab, at the same distance from it. Gone next to the active and the hovered
+   tab, whose own shape marks their edges. */
+.tab + .tab:not(.is-active)::after,
+.tab__end-separator {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 4px; /* centred on the content, as the hover pill is */
+  width: 1px;
+  height: 16px;
+  margin-block: auto;
+  background: var(--titlebar-tab-separator-color);
+  pointer-events: none;
+  transition-property: opacity;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.tab + .tab:not(.is-active)::after {
+  left: calc(var(--_tab-gap) / -2 - 0.5px);
+}
+
+.tab__end-separator {
+  right: calc(var(--_tab-gap) / -2 - 0.5px);
+}
+
+.tab.is-active + .tab::after,
+.tab:hover + .tab:not(.is-active)::after,
+.tab + .tab:not(.is-active):hover::after,
+.tab.is-active .tab__end-separator,
+.tab:hover .tab__end-separator {
+  opacity: 0;
 }
 
 /* Active: the page's colour, down to the page. No transition, as the page below changes
