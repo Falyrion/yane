@@ -529,6 +529,8 @@
     },
     "dragHandle": {
       "insertBelow": "Insert block below",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
       "options": "Block options",
       "duplicate": "Duplicate"
     },

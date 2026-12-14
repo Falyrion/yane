@@ -9,7 +9,7 @@
 // icon + label rows sharing the global --toolbar-* theme tokens.
 //
 // The toolbar is a set of rows that each open a second vertical list to the
-// right on hover:
+// right on hover, or on a tap (see useFlyout):
 // Text decorations (the inline marks like bold, italic, etc), Text color, and
 // Background color.
 //
@@ -17,10 +17,12 @@
 // null), so BubbleMenu is guarded with v-if.
 // -----------------------------------------------------------------------
 
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { CellSelection } from '@tiptap/pm/tables'
 import { editorColors } from './colors'
+import { useFlyout } from '@/shared/ui/flyout/useFlyout'
+import { isTouchScreen } from '@/shared/screen'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -64,38 +66,26 @@ function shouldShow({ editor, state, from, to }) {
 // -----------------------------------------------------------------------
 // Fly-out panels (Text decorations / Text color / Background color)
 //
-// Each of these three rows opens a second vertical list to the right on
-// hover. They share one state: only one panel is open at a time.
+// Each of these rows opens a second vertical list to the right. Only one is open at a
+// time. On a narrow screen it takes the place of the rows (see useFlyout).
 // -----------------------------------------------------------------------
 
-// Which secondary panel is open: 'decorations', 'text', 'background', 'link',
-// or null.
-const openPanel = ref(null)
-let closeTimer
+// Which secondary panel is open: 'decorations', 'align', 'text', 'background', 'link',
+// or null. The link panel stays open while its input has focus: the pointer often leaves
+// the menu while the user is still typing the URL.
+const { openPanel, isCompact, onEnter, onLeave, toggle, scheduleClose, close: closeFlyout } = useFlyout(
+  (panel) => panel === 'link' && document.activeElement === linkInput.value,
+)
 
-// Open on hover, cancelling any pending close (so sliding from a trigger onto
-// its panel, or between triggers, doesn't dismiss it).
-function openFlyout(which) {
-  clearTimeout(closeTimer)
-  openPanel.value = which
-}
-
-// Close after a short delay so crossing the small gap onto the panel (whose own
-// mouseenter cancels this timer) doesn't dismiss it.
-function scheduleClose() {
-  clearTimeout(closeTimer)
-  closeTimer = setTimeout(() => {
-    // Keep the link panel open while its input has focus. The pointer often
-    // leaves the menu while the user is still typing the URL.
-    if (openPanel.value === 'link' && document.activeElement === linkInput.value) return
-    openPanel.value = null
-  }, 120)
-}
-
-function closeFlyout() {
-  clearTimeout(closeTimer)
-  openPanel.value = null
-}
+// A list in place of the rows changes the menu's height, so it has to be placed again.
+const PLUGIN_KEY = 'bubbleMenu'
+watch(openPanel, () => {
+  if (!isCompact.value) return
+  const { state, view } = props.editor
+  nextTick(() => {
+    if (!props.editor.isDestroyed) view.dispatch(state.tr.setMeta(PLUGIN_KEY, 'updatePosition'))
+  })
+})
 
 // Fly-outs open to the right, unless that would run out of the window: then they
 // open to the left and the chevrons turn to point that way (as in the whiteboard's
@@ -117,7 +107,20 @@ function updateFlyoutSide() {
   flyoutsLeft.value = right + FLYOUT_PX > document.documentElement.clientWidth - EDGE_PX
 }
 
-const menuOptions = { onShow: updateFlyoutSide, onUpdate: updateFlyoutSide }
+// On a touch screen the system shows its own menu (Copy, Paste) above a selection, so this
+// one goes below, clear of the handles to drag the selection by. The next selection finds
+// every list closed again: without a mouse, none was closed by leaving the menu.
+const menuOptions = {
+  onShow: updateFlyoutSide,
+  onUpdate: updateFlyoutSide,
+  onHide: closeFlyout,
+  ...(isTouchScreen.value && { placement: 'bottom', offset: 28, shift: { padding: 8 } }),
+}
+
+// A tap on a row would take the focus from the note, which closes the on-screen keyboard.
+function keepFocus(event) {
+  if (isTouchScreen.value && event.target !== linkInput.value) event.preventDefault()
+}
 
 // -----------------------------------------------------------------------
 // Text decorations
@@ -262,10 +265,16 @@ function onLinkInputBlur() {
     v-if="editor"
     ref="menuRef"
     :editor="editor"
+    :plugin-key="PLUGIN_KEY"
     :should-show="shouldShow"
     :options="menuOptions"
     class="bubble-menu"
-    :class="{ 'bubble-menu--flyouts-left': flyoutsLeft }"
+    :class="{
+      'bubble-menu--flyouts-left': flyoutsLeft && !isCompact,
+      'bubble-menu--compact': isCompact,
+      'bubble-menu--panel-open': isCompact && openPanel,
+    }"
+    @mousedown="keepFocus"
   >
     
     <!-- ------------------------------------------------------------------
@@ -275,10 +284,11 @@ function onLinkInputBlur() {
     <!-- Button to open text decoration menu -->
     <div
       class="bubble-menu__color"
-      @mouseenter="openFlyout('decorations')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'decorations' }"
+      @pointerenter="onEnter($event, 'decorations')"
+      @pointerleave="onLeave"
     >
-      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :aria-expanded="openPanel === 'decorations'" @click="toggle('decorations')">
         <span class="bubble-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M272-200v-560h221q65 0 120 40t55 111q0 51-23 78.5T643-489q25 11 55.5 41t30.5 88q0 82-63 121t-124 39H272Zm121-112h104q48 0 58.5-24.5T566-372q0-11-10.5-35.5T495-432H393v120Zm0-228h93q33 0 48-17t15-38q0-24-17-39t-44-15h-95v109Z"/></svg>
         </span>
@@ -292,8 +302,8 @@ function onLinkInputBlur() {
       <div
         v-show="openPanel === 'decorations'"
         class="bubble-menu__colors"
-        @mouseenter="openFlyout('decorations')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'decorations')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="d in textDecorations"
@@ -318,10 +328,11 @@ function onLinkInputBlur() {
     <!-- Button to open text alignment menu -->
     <div
       class="bubble-menu__color"
-      @mouseenter="openFlyout('align')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'align' }"
+      @pointerenter="onEnter($event, 'align')"
+      @pointerleave="onLeave"
     >
-      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :aria-expanded="openPanel === 'align'" @click="toggle('align')">
         <span class="bubble-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M120-120v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Zm0-160v-80h480v80H120Zm0-160v-80h720v80H120Z"/></svg>
         </span>
@@ -335,8 +346,8 @@ function onLinkInputBlur() {
       <div
         v-show="openPanel === 'align'"
         class="bubble-menu__colors"
-        @mouseenter="openFlyout('align')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'align')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="a in textAlignments"
@@ -361,10 +372,11 @@ function onLinkInputBlur() {
     <!-- Button to open link menu -->
     <div
       class="bubble-menu__color"
-      @mouseenter="openFlyout('link')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'link' }"
+      @pointerenter="onEnter($event, 'link')"
+      @pointerleave="onLeave"
     >
-      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :class="{ 'is-active': !!activeLink() }">
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :aria-expanded="openPanel === 'link'" @click="toggle('link')" :class="{ 'is-active': !!activeLink() }">
         <span class="bubble-menu__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
         </span>
@@ -378,8 +390,8 @@ function onLinkInputBlur() {
       <div
         v-show="openPanel === 'link'"
         class="bubble-menu__colors bubble-menu__link-panel"
-        @mouseenter="openFlyout('link')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'link')"
+        @pointerleave="onLeave"
       >
         <input
           ref="linkInput"
@@ -421,10 +433,11 @@ function onLinkInputBlur() {
     <!-- Button to open text color menu -->
     <div
       class="bubble-menu__color"
-      @mouseenter="openFlyout('text')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'text' }"
+      @pointerenter="onEnter($event, 'text')"
+      @pointerleave="onLeave"
     >
-      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :aria-expanded="openPanel === 'text'" @click="toggle('text')">
         <span class="bubble-menu__icon" :style="{ color: activeTextColor() || '' }">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M80 0v-160h800V0H80Zm140-280 210-560h100l210 560h-96l-50-144H368l-52 144h-96Zm176-224h168l-82-232h-4l-82 232Z"/></svg>
         </span>
@@ -441,8 +454,8 @@ function onLinkInputBlur() {
       <div
         v-show="openPanel === 'text'"
         class="bubble-menu__colors"
-        @mouseenter="openFlyout('text')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'text')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="c in editorColors"
@@ -467,10 +480,11 @@ function onLinkInputBlur() {
     <!-- Button to open background color menu -->
     <div
       class="bubble-menu__color"
-      @mouseenter="openFlyout('background')"
-      @mouseleave="scheduleClose"
+      :class="{ 'is-open': openPanel === 'background' }"
+      @pointerenter="onEnter($event, 'background')"
+      @pointerleave="onLeave"
     >
-      <button type="button" class="bubble-menu__item bubble-menu__color-trigger">
+      <button type="button" class="bubble-menu__item bubble-menu__color-trigger" :aria-expanded="openPanel === 'background'" @click="toggle('background')">
         <span class="bubble-menu__icon" :style="{ color: activeBackgroundColor() || '' }">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M80 0v-160h800V0H80Zm504-480L480-584 320-424l103 104 161-160Zm-47-160 103 103 160-159-104-104-159 160Zm-84-29 216 216-189 190q-24 24-56.5 24T367-263l-27 23H140l126-125q-24-24-25-57.5t23-57.5l189-189Zm0 0 187-187q24-24 56.5-24t56.5 24l104 103q24 24 24 56.5T857-640L669-453 453-669Z"/></svg>
         </span>
@@ -483,8 +497,8 @@ function onLinkInputBlur() {
       <div
         v-show="openPanel === 'background'"
         class="bubble-menu__colors"
-        @mouseenter="openFlyout('background')"
-        @mouseleave="scheduleClose"
+        @pointerenter="onEnter($event, 'background')"
+        @pointerleave="onLeave"
       >
         <button
           v-for="c in editorColors"
@@ -727,5 +741,41 @@ Color section
   background: transparent;
   color: var(--note-bubble-menu-swatch-none-mark-color);
   font-size: var(--font-size-xs);
+}
+
+/* --------------------------------------------------------------------------
+Narrow and touch screens
+-------------------------------------------------------------------------- */
+
+/* Larger, for fingers. */
+@media (pointer: coarse) {
+  .bubble-menu__item,
+  .bubble-menu__color-item {
+    padding: 12px 10px;
+  }
+}
+
+/* No room beside the menu: an open list replaces its rows. The row that opened it stays
+   on top, with its chevron pointing back. */
+.bubble-menu--panel-open .bubble-menu__color:not(.is-open) {
+  display: none;
+}
+
+.bubble-menu--compact .bubble-menu__colors {
+  position: static;
+  max-height: 40vh;
+  overflow: hidden auto; /* a hovered row moves a little to the right */
+  scrollbar-width: none;
+  padding: 0;
+  transform: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.bubble-menu--panel-open .bubble-menu__chevron {
+  order: -1;
+  margin-left: 0;
+  transform: scaleX(-1);
 }
 </style>

@@ -271,4 +271,20 @@ watch(() => [props.pageUuid, props.banner?.file], cancelReposition)
     background: var(--toolbar-button-background-hover);
     color: var(--toolbar-button-text-color-hover);
   }
+
+  /* Touch screens: there is no hover to show the controls on. */
+  @media (hover: none) {
+    .note-banner__controls {
+      opacity: 1;
+    }
+
+    .note-banner__btn {
+      padding: 10px;
+    }
+
+    /* Dragging the image moves it instead of scrolling the page. */
+    .note-banner.is-repositioning {
+      touch-action: none;
+    }
+  }
 </style>

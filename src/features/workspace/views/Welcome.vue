@@ -262,7 +262,7 @@
   .welcome {
     height: 100%;
     overflow-y: auto;
-    padding: 96px 3rem 80px;
+    padding: 96px var(--page-gutter) 80px;
     background: var(--app-page-background);
     color: var(--app-text-color);
   }
@@ -473,7 +473,7 @@
 
   .welcome__tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 16px;
   }
 

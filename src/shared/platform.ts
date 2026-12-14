@@ -24,8 +24,9 @@ function userAgent(): string {
   return typeof navigator !== 'undefined' ? navigator.userAgent : ''
 }
 
+// Not "Mac OS X": iPhones call themselves "like Mac OS X".
 export function isMacOS(): boolean {
-  return /Macintosh|Mac OS X/i.test(userAgent())
+  return /Macintosh/i.test(userAgent())
 }
 
 export function isWindows(): boolean {

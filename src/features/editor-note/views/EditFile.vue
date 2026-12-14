@@ -837,10 +837,32 @@ Title
     opacity: 1;
   }
 
+  /* Touch screens: there is no hover to show them on. */
+  @media (hover: none) {
+    .note-add-btn {
+      opacity: 1;
+    }
+  }
+
   .note-add-btn:hover,
   .note-add-btn.is-open {
     background: var(--control-background-hover);
     color: var(--control-text-color-hover);
+  }
+
+  /* Narrow screens: in line with the text again (see ".ProseMirror" in
+     "tiptap/style/main.css"), and with less space above. */
+  @media (max-width: 719.98px) {
+    :where(html:not(.note-printing)) .note-title-wrap {
+      padding-top: 48px;
+      padding-left: var(--page-gutter);
+      padding-right: var(--page-gutter);
+    }
+
+    .note-add-actions {
+      top: 12px;
+      left: var(--page-gutter);
+    }
   }
 
 /*  --------------------------------------------------------------------------

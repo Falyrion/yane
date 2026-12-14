@@ -24,6 +24,16 @@
   font-family: var(--note-font-family);
 }
 
+/* Narrow screens have no room beside the text for the drag handle, which the block bar
+   replaces there (see EditorBlockBar.vue). Not while printing, which has a width of its own (see
+   notePrint.css). :where() keeps the specificity of the rule above. */
+@media (max-width: 719.98px) {
+  :where(html:not(.note-printing)) .ProseMirror {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+}
+
 /* Placeholder text for the empty block at the cursor (from our Placeholder
    extension). It tags that block with `is-empty` and a `data-placeholder`
    attribute holding the wording; this renders the label without adding it to
@@ -298,6 +308,7 @@ Images
   border: 1px solid var(--note-image-resize-handle-border-color);
   cursor: ew-resize;
   opacity: 0;
+  touch-action: none; /* a finger drags it too, instead of scrolling */
   transition-property: opacity;
   transition-duration: var(--transition-duration);
   transition-timing-function: var(--transition-timing-function);
@@ -313,6 +324,15 @@ Images
 
 .ProseMirror .tiptap-image__frame:hover .tiptap-image__handle {
   opacity: 1;
+}
+
+/* Larger than it looks, for fingers. */
+@media (pointer: coarse) {
+  .ProseMirror .tiptap-image__handle::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
 }
 
 /* Toolbar, overlaid inside the image 10px from its top-right corner. Shown on

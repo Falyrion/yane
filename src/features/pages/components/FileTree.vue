@@ -516,4 +516,51 @@ Drag-and-drop drop indicators
   box-shadow: inset 0 0 0 2px var(--sidebar-file-tree-drop-indicator-color);
   background: var(--sidebar-file-tree-drop-target-background);
 }
+
+/* Touch screens: there is no hover to show the actions on, so they always show. Larger,
+   for fingers. */
+@media (hover: none) {
+  .file-tree__row {
+    padding: 12px 0;
+  }
+
+  .file-tree__row .file-tree__label,
+  .file-tree__row:hover .file-tree__label,
+  .file-tree__row.is-menu-open .file-tree__label {
+    margin-right: 44px;
+  }
+
+  .file-tree__actions {
+    display: inline-flex;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  .file-tree__actions svg {
+    fill: var(--sidebar-item-icon-color);
+  }
+
+  /* A parent page shows its chevron instead of its icon, as that is what a tap on it does. */
+  .file-tree__icon--toggle .file-tree__icon-main {
+    opacity: 0;
+  }
+
+  .file-tree__icon--toggle .file-tree__icon-hover {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The icon's tap area: the whole height of the row, up to the title. */
+  .file-tree__icon::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 38px;
+  }
+}
 </style>

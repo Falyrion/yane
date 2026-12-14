@@ -22,6 +22,7 @@ import type { Editor } from '@tiptap/vue-3'
 import { TextSelection } from '@tiptap/pm/state'
 import { OPEN_EMOJI_PICKER, OPEN_SPECIAL_CHARACTERS } from '../../events'
 import { useI18n } from 'vue-i18n'
+import { isTouchEvent } from '@/shared/screen'
 
 const { t } = useI18n()
 
@@ -47,6 +48,8 @@ function onContextMenu(event: MouseEvent) {
   if (!editor || !editor.isEditable) return
   // Dev builds: Shift+right-click shows the native menu (for "Inspect").
   if (import.meta.env.DEV && event.shiftKey) return
+  // A long press selects text, and the system shows its own menu for that.
+  if (isTouchEvent(event)) return
   event.preventDefault()
 
   // Controls inside blocks (a code block's language picker, the callout's emoji

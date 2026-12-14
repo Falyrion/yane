@@ -7,7 +7,8 @@
 // rectangle with Floating UI: it flips to the other side and shifts along the
 // edge to stay in the window, and caps its height to the room available
 // (scrolling beyond it). The room starts below the note's top bar: the bar and the
-// title bar above it are drawn over the table controls, this panel included.
+// title bar above it are drawn over the table controls, this panel included. The same
+// goes for the block bar of touch screens, where the room ends.
 //
 // The anchor is either a rectangle in viewport coordinates (`anchorRect`) or an
 // element (`anchorEl`, used by submenus for their trigger row). The panel is
@@ -21,6 +22,7 @@
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { computePosition, flip, shift, offset, size, type Placement } from '@floating-ui/dom'
 import type { AnchorRect } from './types'
+import { isNarrowScreen } from '@/shared/screen'
 
 const props = withDefaults(
   defineProps<{
@@ -36,12 +38,18 @@ const props = withDefaults(
 
 const panel = ref<HTMLElement | null>(null)
 
-// Least room kept to the window's edges and to the top bar, in px.
+// Least room kept to the window's edges and to the bars, in px.
 const EDGE = 8
 
 function edgePadding() {
-  const bar = document.querySelector('.top-bar')
-  return { top: (bar?.getBoundingClientRect().bottom ?? 0) + EDGE, right: EDGE, bottom: EDGE, left: EDGE }
+  const topBar = document.querySelector('.top-bar')?.getBoundingClientRect()
+  const blockBar = document.querySelector('.block-bar')?.getBoundingClientRect()
+  return {
+    top: (topBar?.bottom ?? 0) + EDGE,
+    right: EDGE,
+    bottom: (blockBar ? window.innerHeight - blockBar.top : 0) + EDGE,
+    left: EDGE,
+  }
 }
 
 async function place() {
@@ -61,7 +69,8 @@ async function place() {
     middleware: [
       offset({ mainAxis: props.offset, crossAxis: props.crossOffset }),
       flip({ padding }),
-      shift({ padding }),
+      // With no room on either side, as on a phone, a submenu covers its menu.
+      shift({ padding, crossAxis: isNarrowScreen.value }),
       size({
         padding,
         apply({ availableHeight, elements }) {
@@ -137,6 +146,13 @@ defineExpose({ place, el: panel })
   transition-property: background-color, color, transform;
   transition-duration: var(--menu-item-transition-duration);
   transition-timing-function: var(--menu-item-transition-timing-function);
+}
+
+/* Larger, for fingers. */
+@media (pointer: coarse) {
+  .table-menu__item {
+    padding-block: 12px;
+  }
 }
 
 .table-menu__item:hover:not(:disabled),

@@ -16,7 +16,8 @@ src/
 │  ├─ App.vue                     # Startup loading, window shell
 │  ├─ router.ts                   # Routes
 │  ├─ EditorHost.vue              # Opens a page in the editor for its type
-│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar, TabStrip and its drag
+│  └─ layout/                     # PageWithSidebar, Sidebar and its drawer on narrow screens,
+│                                 #   TitleBar, TabStrip and its drag
 │
 ├─ features/                      # One folder per feature, public API in index.ts
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
@@ -124,10 +125,12 @@ src/
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
    ├─ openExternalUrl.ts          # Opens a link in the system's browser
    ├─ platform.ts                 # isTauri, isMacOS, isWindows
+   ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
+   ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files
-   └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker,
+   └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker, flyout,
                                   #   rubber-segment, special-character-picker, toast
 ```
 

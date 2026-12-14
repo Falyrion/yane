@@ -189,7 +189,7 @@
     min-height: 100%;
     flex-shrink: 0;
 
-    padding: 50px 3rem 80px;
+    padding: 50px var(--page-gutter) 80px;
 
     /* The editors' page color. The rounded top-left corner comes from .main-content
        (PageWithSidebar.vue), which clips this background to it. */
@@ -251,7 +251,7 @@
 
   .home__cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 16px;
   }
 

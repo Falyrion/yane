@@ -225,6 +225,7 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--note-table-handle-color);
   cursor: grab;
+  touch-action: none; /* a finger drags it too, instead of scrolling */
   /* Above the selection outline, the drag tint / drop line (21) and the
      cell-menu button (22); below the menus (25). */
   z-index: 23;
@@ -323,5 +324,14 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-full);
   pointer-events: none;
   z-index: 21;
+}
+
+/* A finger needs more than the handle's own size. */
+@media (pointer: coarse) {
+  .table-handles__handle::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
 }
 </style>

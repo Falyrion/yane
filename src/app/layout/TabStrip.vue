@@ -496,4 +496,40 @@ onBeforeUnmount(() => {
   width: 11px;
   height: 11px;
 }
+
+/* ------------------------------------------------------------------------------------
+Narrow and touch screens
+------------------------------------------------------------------------------------ */
+
+/* Larger, for fingers. The page has no rounded corner there, so the first tab only needs
+   room for its foot. */
+@media (max-width: 719.98px) {
+  .tab-strip {
+    --_first-tab-spacing: var(--_tab-foot);
+  }
+
+  .tab {
+    min-width: 120px;
+    height: 42px;
+  }
+
+  .tab__close {
+    width: 32px;
+    height: 32px;
+    margin-right: 2px;
+  }
+
+  .tab-strip__new {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Without a mouse to hover with, the close button of an inactive tab would stay invisible
+   and still close the tab when tapped. */
+@media (hover: none) {
+  .tab:not(.is-active) .tab__close {
+    display: none;
+  }
+}
 </style>

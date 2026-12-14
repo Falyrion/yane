@@ -37,9 +37,22 @@ is set by the --note-* tokens there, not by this scale.
     --font-size-3xl: 32px;  /* Page headings, large glyphs */
 
     /* ----------------------------------------------------------------------
+    Layout
+    ---------------------------------------------------------------------- */
+
+    --page-gutter: 3rem;    /* Space on both sides of a page's content. Smaller on phones, see below */
+
+    /* ----------------------------------------------------------------------
     Font family (code)
     ---------------------------------------------------------------------- */
 
     /* Code, inline code and LaTeX source. JetBrains Mono is bundled (main.ts). */
     --font-family-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Narrow screens (see useSidebarDrawer.ts, which has the same width). */
+@media (max-width: 719.98px) {
+    :root {
+        --page-gutter: 20px;
+    }
 }

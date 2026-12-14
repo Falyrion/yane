@@ -11,7 +11,8 @@ Custom window title bar. The chrome differs per platform:
 The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
 moved by dragging it. The open tabs sit in it (see TabStrip.vue), and the rest of it
 stays free for dragging. Outside Tauri (the browser demo) there is no window to
-control, so the controls are hidden and the bar only holds the tabs.
+control, so the controls are hidden and the bar only holds the tabs. On a narrow screen
+the button that opens the sidebar comes before them (see useSidebarDrawer).
 -->
 
 <script setup lang="ts">
@@ -20,6 +21,7 @@ import { useRoute } from 'vue-router'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauri, isMacOS } from '@/shared/platform'
 import TabStrip from '@/app/layout/TabStrip.vue'
+import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer'
 import { useSidebarPrefsStore } from '@/features/settings'
 import { useI18n } from 'vue-i18n'
 
@@ -35,13 +37,26 @@ const showTabs = computed(() => props.tabs && route.path !== '/welcome')
 // The tabs start above the page, next to the sidebar.
 const sidebarPrefs = useSidebarPrefsStore()
 
+// On a narrow screen the sidebar is a drawer, opened from here. Escape closes it and gives
+// the focus back to the button. Not while a dialog is open, as Escape is meant for that.
+const { isNarrow, isOpen: drawerOpen, toggle: toggleDrawer, close: closeDrawer } = useSidebarDrawer()
+const menuButton = ref<HTMLButtonElement | null>(null)
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !drawerOpen.value || document.querySelector('dialog[open]')) return
+  closeDrawer()
+  menuButton.value?.focus()
+}
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
 // The empty part of the bar, up to the window controls. A tab can be dragged over it.
 const emptyEl = ref<HTMLElement | null>(null)
 const emptyRight = () => emptyEl.value?.getBoundingClientRect().right ?? 0
 
 // On macOS the OS draws the window controls (traffic lights); everywhere else we
-// render our own set.
-const mac = isMacOS()
+// render our own set. A browser on a Mac has neither.
+const mac = isTauri() && isMacOS()
 
 // Reflects the window's maximized state so the middle button can swap between the
 // "maximize" and "restore" glyphs.
@@ -84,6 +99,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
+    <button
+      v-if="showTabs && isNarrow"
+      ref="menuButton"
+      type="button"
+      class="titlebar__menu"
+      :aria-label="drawerOpen ? t('app.sidebar.collapse') : t('app.sidebar.expand')"
+      :aria-expanded="drawerOpen"
+      aria-controls="app-sidebar"
+      @click="toggleDrawer"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+    </button>
+
     <TabStrip
       v-if="showTabs"
       class="titlebar__tabs"
@@ -226,5 +254,45 @@ onBeforeUnmount(() => {
   fill: none;
   stroke: currentColor;
   stroke-width: 1;
+}
+
+/* Opens the sidebar on a narrow screen. */
+.titlebar__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--titlebar-icon-color);
+  cursor: pointer;
+}
+
+.titlebar__menu svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ------------------------------------------------------------------------------------
+Narrow screens: no sidebar for the tabs to start next to, and no window to drag
+------------------------------------------------------------------------------------ */
+
+@media (max-width: 719.98px) {
+  .titlebar {
+    height: 44px;
+    padding-left: 0;
+  }
+
+  .titlebar__tabs,
+  .titlebar__tabs--rail {
+    margin-left: 0;
+  }
+
+  .titlebar__title {
+    min-width: 0;
+  }
 }
 </style>

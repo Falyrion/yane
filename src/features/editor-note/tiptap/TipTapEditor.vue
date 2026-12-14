@@ -37,10 +37,12 @@
   import { parseDoc, serializeDoc, EMPTY_DOC_JSON } from '@/features/editor-note/model/noteDoc'
   import { readNotePosition, restoreNotePosition } from './notePosition'
   import { noteToMarkdown } from '@/features/editor-note/model/markdownExport'
+  import { isNarrowScreen, isTouchScreen } from '@/shared/screen'
 
   import EditorBubbleMenu from './extensions/bubble-menu/EditorBubbleMenu.vue'
   import EditorTableControls from './extensions/table/EditorTableControls.vue'
   import EditorDragHandle from './extensions/drag-blocks/EditorDragHandle.vue'
+  import EditorBlockBar from './extensions/drag-blocks/EditorBlockBar.vue'
   import EditorSpecialCharacters from './extensions/special-characters/EditorSpecialCharacters.vue'
   import EditorPageLink from './extensions/page-reference/EditorPageLink.vue'
   import EditorTableOfContents from './extensions/table-of-contents/EditorTableOfContents.vue'
@@ -117,6 +119,11 @@
       attributes: {
         spellcheck: 'false',
       },
+      // Keeps the caret's line clear of the block bar (see EditorBlockBar).
+      ...((isNarrowScreen.value || isTouchScreen.value) && {
+        scrollThreshold: { top: 0, right: 0, bottom: 64, left: 0 },
+        scrollMargin: { top: 5, right: 5, bottom: 72, left: 5 },
+      }),
       // Let ArrowUp / ArrowLeft "escape" the editor into the title. Only those
       // two keys can hand focus up. Every other key (Enter, typing,
       // ArrowDown/ArrowRight, shortcuts) must stay in the editor, so this is an
@@ -472,6 +479,14 @@
     --------------------------------------------------------------------- -->
 
     <EditorDragHandle :editor="editor" />
+
+    <!-- --------------------------------------------------------------------
+    BlockBar
+    -> Moves, copies and deletes blocks on touch screens, in place of the drag
+       handle (self-contained component)
+    --------------------------------------------------------------------- -->
+
+    <EditorBlockBar :editor="editor" />
 
     <!-- --------------------------------------------------------------------
     SpecialCharacters

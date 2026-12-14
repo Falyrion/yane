@@ -338,6 +338,15 @@ onBeforeUnmount(() => {
     transition-timing-function: var(--transition-timing-function);
   }
 
+  /* A finger needs more than the button shows: the height of the bar. */
+  @media (pointer: coarse) {
+    .top-bar__more::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+  }
+
   .top-bar__more:hover,
   .top-bar__more.is-open {
     color: var(--top-bar-button-icon-color-open);
