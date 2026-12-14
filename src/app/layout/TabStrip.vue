@@ -202,6 +202,7 @@ onBeforeUnmount(() => {
      (8px); with less, a gap shows between the two. */
   /* --_first-tab-spacing: 40px; */
   --_first-tab-spacing: 30px;
+  /* --_first-tab-spacing: 0px; */
   /* Radius of the curves the active tab widens into the page with. */
   --_tab-foot: 10px;
 
@@ -216,6 +217,7 @@ onBeforeUnmount(() => {
 .tab-strip__list {
   display: flex;
   align-items: flex-end;
+  /* align-items: center;  */
   gap: 4px;
   min-width: 0;
   height: 100%;
@@ -235,7 +237,8 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   width: 190px;
   min-width: 96px;
-  height: 32px;
+  /* height: 34px; */
+  height: 35px;
   padding-bottom: 4px;
   /* border-radius: var(--radius-md) var(--radius-md) 0 0; */
   border-radius: var(--radius-md);
@@ -247,6 +250,7 @@ onBeforeUnmount(() => {
   content: '';
   position: absolute;
   inset: 0 0 4px;
+  /* inset: 0; */
   border-radius: var(--radius-md);
   transition-property: background-color;
   transition-duration: var(--transition-duration);

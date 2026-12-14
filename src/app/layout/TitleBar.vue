@@ -129,7 +129,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  height: 36px;
+  /* height: 36px; */
+  /* height: 38px; */
+  height: 37px;
   /* Room on the left; the right edge is flush so the controls meet the corner. */
   padding-left: 12px;
   background: var(--titlebar-background);
