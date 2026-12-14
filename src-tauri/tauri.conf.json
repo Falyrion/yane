@@ -16,7 +16,7 @@
         "create": false,
         "width": 1500,
         "height": 900,
-        "minWidth": 720,
+        "minWidth": 736,
         "minHeight": 370,
         "resizable": true,
         "fullscreen": false,
