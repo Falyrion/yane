@@ -124,6 +124,7 @@ src/
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
    ├─ openExternalUrl.ts          # Opens a link in the system's browser
+   ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
    ├─ platform.ts                 # isTauri, isMacOS, isWindows
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch

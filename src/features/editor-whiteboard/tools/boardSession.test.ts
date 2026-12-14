@@ -642,6 +642,28 @@ describe('handles', () => {
     expectUndoRedo(board, session, before)
   })
 
+  it('leaves everything as it was when a handle drag is cancelled', () => {
+    const { board, session } = open(rect('a', 10, 10, 100, 50), makeConnector('l', 'line', 0, 0, 100, 100, STYLE))
+    const before = snapshot(board)
+
+    session.setSelection(['a'])
+    session.beginTransform()
+    session.previewTransform(DOUBLE)
+    session.cancelHandleDrag()
+    expect(session.handleTarget()).toMatchObject({ x: 10, y: 10, w: 100, h: 50 })
+
+    session.setSelection(['l'])
+    session.beginEndDrag()
+    session.previewEnd('end', 50, 200)
+    session.cancelHandleDrag()
+    expect(session.handleTarget()).toMatchObject({ x1: 100, y1: 100 })
+
+    expect(session.busy).toBe(false)
+    expect(session.hidden.size).toBe(0)
+    expect(snapshot(board)).toEqual(before)
+    expect(board.canUndo).toBe(false)
+  })
+
   it('holds back undo while a handle is dragged', () => {
     const { board, session } = open(rect('a'))
     session.setSelection(['a'])
