@@ -46,18 +46,23 @@ useTabShortcuts(() => showTabs.value)
 // The tabs start above the page, next to the sidebar.
 const sidebarPrefs = useSidebarPrefsStore()
 
-// On a narrow screen the sidebar is a drawer, opened from here. Escape closes it and gives
-// the focus back to the button. Not while a dialog is open, as Escape is meant for that.
-const { isNarrow, isOpen: drawerOpen, toggle: toggleDrawer, close: closeDrawer } = useSidebarDrawer()
+// On a narrow screen the sidebar is a drawer over the whole app, opened from here. Escape
+// closes it. Not while a dialog is open, as Escape is meant for that.
+const { isNarrow, isOpen: drawerOpen, open: openDrawer, close: closeDrawer } = useSidebarDrawer()
 const menuButton = ref<HTMLButtonElement | null>(null)
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !drawerOpen.value || document.querySelector('dialog[open]')) return
   closeDrawer()
-  menuButton.value?.focus()
 }
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+// Closing it gives the focus back to the button, unless it has gone somewhere else already.
+watch(drawerOpen, (open) => {
+  const focused = document.activeElement
+  if (!open && (!focused || focused === document.body || focused.closest('#app-sidebar'))) menuButton.value?.focus()
+}, { flush: 'post' })
 
 // On a narrow screen, where an open page's bar goes. A view without one, such as the home
 // page, has its name shown there instead.
@@ -116,22 +121,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
+  <!-- The open drawer covers the bar, so nothing in it can be focused meanwhile. -->
+  <div class="titlebar" :class="{ 'titlebar--macos': mac }" :inert="drawerOpen" data-tauri-drag-region>
     <template v-if="showTabs && isNarrow">
       <button
         ref="menuButton"
         type="button"
         class="titlebar__menu"
-        :aria-label="drawerOpen ? t('app.sidebar.collapse') : t('app.sidebar.expand')"
+        :aria-label="t('app.sidebar.expand')"
         :aria-expanded="drawerOpen"
         aria-controls="app-sidebar"
-        @click="toggleDrawer"
+        @click="openDrawer"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
       </button>
 
-      <!-- Belongs to the page, so the open sidebar takes it out of reach too. -->
-      <div ref="pageBarEl" class="titlebar__page" :inert="drawerOpen" />
+      <div ref="pageBarEl" class="titlebar__page" />
       <span class="titlebar__view">{{ viewTitle }}</span>
       <TabList class="titlebar__tab-list" />
     </template>

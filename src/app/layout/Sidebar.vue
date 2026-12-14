@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { computed } from 'vue';
+  import { computed, ref, watch } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
   import { useI18n } from 'vue-i18n';
@@ -17,8 +17,12 @@
   const sidebarPrefs = useSidebarPrefsStore()
   const { favouritesCollapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
 
-  // On a narrow screen the sidebar is a drawer over the page, always at its full width.
+  // On a narrow screen the sidebar is a drawer over the whole app, never the rail. The
+  // title bar with the button that opened it is out of reach then, so the focus moves to
+  // the button that closes it.
   const { isNarrow, isOpen: drawerOpen, close: closeDrawer } = useSidebarDrawer()
+  const toggleButton = ref<HTMLButtonElement | null>(null)
+  watch(drawerOpen, (open) => { if (open) toggleButton.value?.focus() }, { flush: 'post' })
   const collapsed = computed(() => sidebarPrefs.collapsed && !isNarrow.value)
 
   function toggleSidebar() {
@@ -160,6 +164,7 @@
       <!-- Button for toggling the sidebar. The arrow points left to collapse and
            is mirrored to point right when collapsed. -->
       <button
+        ref="toggleButton"
         type="button"
         class="sidebar-footer__btn sidebar-footer__toggle"
         :aria-label="collapsed ? t('app.sidebar.expand') : t('app.sidebar.collapse')"
@@ -271,6 +276,20 @@
   .sidebar-scroll:hover::-webkit-scrollbar-thumb:hover {
     background: var(--scrollbar-thumb-background-hover);
     background-clip: content-box;
+  }
+
+  /* Touch screens draw their scrollbar over the content and keep no gutter for it, so
+     the rows would run to the sidebar's edge. They end at its padding instead, which is
+     where the gutter ends them elsewhere. */
+  @media (pointer: coarse) {
+    .sidebar-scroll {
+      margin-right: 0;
+      scrollbar-gutter: auto;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 0;
+    }
   }
 
   /* ------------------------------------------------------------------------------------
@@ -417,17 +436,24 @@
   }
 
   /* ------------------------------------------------------------------------------------
-  Narrow screens: a drawer over the page, opened from the title bar (see
-  useSidebarDrawer). Some of the page stays visible beside it, to tap it closed.
+  Narrow screens: a drawer over the whole app, title bar included, which is where it is
+  opened from (see useSidebarDrawer).
   ------------------------------------------------------------------------------------ */
 
   @media (max-width: 719.98px) {
     .sidebar {
-      position: absolute;
-      inset: 0 auto 0 0;
-      z-index: 60; /* over its backdrop (PageWithSidebar.vue) */
-      width: min(300px, 85%);
+      position: fixed;
+      inset: 0;
+      z-index: 60; /* above everything in the page (its loading overlay is at 50) */
+      width: auto;
       min-width: 0;
+      height: auto;
+      /* Clear of a phone's notch and rounded corners, as the app behind it is (App.vue). */
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(10px + env(safe-area-inset-right))
+        env(safe-area-inset-bottom)
+        calc(10px + env(safe-area-inset-left));
       /* Hidden and not only moved away, so that nothing in it can be focused. */
       visibility: hidden;
       transform: translateX(-100%);
@@ -439,7 +465,7 @@
     .sidebar--open {
       visibility: visible;
       transform: none;
-      box-shadow: var(--dialog-shadow);
+      transition-property: transform; /* visible at once, so it can take the focus */
     }
 
     /* Large enough for a finger. */

@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------------------
 // The sidebar on narrow screens (phones), where it would leave no room for the page.
 //
-// There it is a drawer that slides over the page (see Sidebar.vue), opened by the menu
+// There it is a drawer that slides over the whole app (see Sidebar.vue), opened by the menu
 // button in the title bar. Whether it is open is kept here and not in the settings: those
 // hold the rail of wide screens, which using a phone must not change.
 // ------------------------------------------------------------------------------
@@ -19,7 +19,7 @@ export function useSidebarDrawer() {
   return {
     isNarrow: isNarrowScreen,
     isOpen,
-    toggle: () => { opened.value = !opened.value },
+    open: () => { opened.value = true },
     close: () => { opened.value = false },
   }
 }

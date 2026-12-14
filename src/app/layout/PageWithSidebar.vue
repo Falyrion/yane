@@ -11,7 +11,7 @@
   const pane = ref(null)
   watch(() => route.matched.at(-1), () => { if (pane.value) pane.value.scrollTop = 0 }, { flush: 'post' })
 
-  // On a narrow screen the sidebar covers the page, so it closes once something was picked
+  // On a narrow screen the sidebar covers the app, so it closes once something was picked
   // in it. A guard rather than a watcher, as it also runs for the page that is already open.
   const { isOpen: drawerOpen, close: closeDrawer } = useSidebarDrawer()
   onBeforeUnmount(useRouter().afterEach(closeDrawer))
@@ -20,11 +20,6 @@
 <template>
   <div class="layout">
     <Sidebar />
-
-    <!-- Dims the page behind the open drawer; a tap on it closes the drawer. -->
-    <Transition name="drawer-backdrop">
-      <div v-if="drawerOpen" class="drawer-backdrop" @click="closeDrawer" />
-    </Transition>
 
     <main ref="pane" class="main-content" :inert="drawerOpen">
       <router-view />
@@ -36,7 +31,6 @@
 
 <style scoped>
   .layout {
-    position: relative; /* Containing block for the drawer and its backdrop */
     display: flex;
     height: 100%;      /* Fill the app body (viewport minus the title bar) */
     overflow: hidden;  /* Scrolling happens inside each column instead */
@@ -62,29 +56,7 @@
     /* border-top-left-radius: 0px; */
   }
 
-  /* ------------------------------------------------------------------------------------
-  Narrow screens: the sidebar is a drawer over the page (see Sidebar.vue)
-  ------------------------------------------------------------------------------------ */
-
-  /* Above everything in the page (its loading overlay is at 50), below the drawer. */
-  .drawer-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 59;
-    background: var(--dialog-backdrop-background);
-  }
-
-  .drawer-backdrop-enter-active,
-  .drawer-backdrop-leave-active {
-    transition: opacity var(--transition-duration) var(--transition-timing-function);
-  }
-
-  .drawer-backdrop-enter-from,
-  .drawer-backdrop-leave-to {
-    opacity: 0;
-  }
-
-  /* No sidebar beside the page for its corner to curve away from. */
+  /* Narrow screens: no sidebar beside the page for its corner to curve away from. */
   @media (max-width: 719.98px) {
     .main-content {
       border-top-left-radius: 0;
