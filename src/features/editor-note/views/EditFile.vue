@@ -6,8 +6,9 @@ import type { JSONContent } from '@tiptap/core'
 import NoteBanner from '@/features/editor-note/components/NoteBanner.vue'
 import NoteMenu from '@/features/editor-note/components/NoteMenu.vue'
 import TipTapEditor from '@/features/editor-note/tiptap/TipTapEditor.vue'
-import { PageError, PageIcon, TopBar, revealPageInExplorer, savePageExport, syncPageLinks, useContentFile, useDeletePage, useFilesStore, type PageBanner, type PageMeta } from '@/features/pages'
+import { PageError, PageIcon, TopBar, revealPageInExplorer, savePageExport, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner, type PageMeta } from '@/features/pages'
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
+import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
 import { BANNER_ACCEPT, cleanUpBannerFiles, isBannerFile, pruneHtml, pruneImages, prunePdfs, removeBanner, saveBanner } from '@/features/media'
@@ -33,22 +34,13 @@ const props = defineProps<{
 
 const router = useRouter()
 const filesStore = useFilesStore()
+const tabsStore = useTabsStore()
 
 // Opens the page the editor asked for (a reference block, or a new child page).
-function openPage(uuid: string) {
-  router.push(`/edit-file/${uuid}`)
+function openPage(uuid: string, inNewTab = false) {
+  if (inNewTab) void tabsStore.openPage(uuid, { background: true })
+  else router.push(`/edit-file/${uuid}`)
 }
-
-// Start every opened page at the top. Navigating between notes reuses this same
-// view (the route only changes :uuid), so the note's scroll container keeps its
-// position, and a position left from the previous page (e.g. after a
-// table-of-contents jump scrolled it down) would otherwise leave the new page
-// scrolled past its content, looking blank, and would also misplace the loading
-// overlay. Reset synchronously on the switch so the new page loads at the top.
-watch(() => props.uuid, () => {
-  const scroller = document.querySelector<HTMLElement>('.main-content')
-  if (scroller) scroller.scrollTop = 0
-})
 
 // -----------------------------------------------------------------------
 // Load + autosave the note file for the current route
@@ -88,6 +80,7 @@ function parseNote(raw: string): JSONContent | null {
 // index node whose banner copy went stale (e.g. index.json restored from its backup)
 // is brought in line, or the next title edit would write the stale copy back.
 function onNoteLoaded(uuid: string, raw: string, loaded: PageMeta) {
+  void showPosition(uuid)
   void cleanUpBannerFiles(uuid, loaded.banner?.file ?? null)
   const node = filesStore.findPage(uuid)
   if (node && JSON.stringify(node.banner) !== JSON.stringify(loaded.banner)) {
@@ -105,7 +98,7 @@ function onNoteLeft(uuid: string, raw: string) {
   if (doc) pruneAssets(uuid, doc)
 }
 
-const { content, meta: loadedMeta, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
+const { content, meta: loadedMeta, loading, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
   type: 'note',
   emptyContent: EMPTY_DOC_JSON,
   isValidContent: isNoteDoc,
@@ -200,14 +193,66 @@ function commitTitle(uuid = props.uuid) {
   }
 }
 
-// Leaving the page usually blurs the title first (a click elsewhere), which
-// commits it. Leaving without a blur (a shortcut, or the field being removed)
-// commits here instead, to the page being left: the route has already moved on
-// when the uuid watcher runs, but the header still holds the old page's meta.
-watch(() => props.uuid, (_uuid, oldUuid) => {
-  if (oldUuid) commitTitle(oldUuid)
+// -----------------------------------------------------------------------
+// Leaving a note, and coming back to its tab
+// -----------------------------------------------------------------------
+
+// The note's scroll position and caret stay with its tab, and are put back when the tab
+// is shown again. Only for switching tabs: a page opened any other way starts at its top.
+
+const editorRef = ref<InstanceType<typeof TipTapEditor> | null>(null)
+
+// The tab and page whose content is in place. Null while a page is loading: what's on
+// screen is then still the previous page, whose position must not be kept for this one.
+let shown: { tab: string, uuid: string } | null = null
+
+function keepPosition() {
+  if (!shown) return
+  const position = editorRef.value?.getPosition()
+  if (position) tabsStore.keepView(shown.tab, shown.uuid, position)
+}
+
+// Runs once `uuid` has loaded, after the editor has taken its content in. The previous
+// page stays as it was on screen until then, so the two change over in one go.
+async function showPosition(uuid: string) {
+  await nextTick()
+  if (props.uuid !== uuid) return
+  const tab = tabsStore.activeId
+  shown = { tab, uuid }
+  await editorRef.value?.restorePosition(tabsStore.takeView(tab, uuid) as NotePosition | null)
+}
+
+// This same view stays when one note follows another, so the note being left is dealt
+// with here. Its title usually commits by losing the focus (a click elsewhere); leaving
+// without that (a tab, a shortcut) commits it here, to the page being left: the route has
+// already moved on, but the header still holds the old page's meta. The focus goes too,
+// or what's typed while the next note loads would end up in neither.
+watch([() => tabsStore.activeId, () => props.uuid], ([tab, uuid], [oldTab, oldUuid]) => {
+  if (tab !== oldTab) keepPosition()
+
+  // Another tab with the same note, so nothing loads.
+  if (uuid === oldUuid) {
+    if (!loading.value) void showPosition(uuid)
+    return
+  }
+
+  shown = null
+  showIconPicker.value = false
+  commitTitle(oldUuid)
+  const focused = document.activeElement
+  if (focused instanceof HTMLElement && pageEl.value?.contains(focused)) focused.blur()
 })
-onBeforeUnmount(() => commitTitle())
+
+onBeforeUnmount(() => {
+  if (tabsStore.activeId !== shown?.tab) keepPosition()
+  commitTitle()
+})
+
+// The loading overlay and the error are laid out at the top of the pane.
+watch([showSpinner, loadError], ([spinning, error]) => {
+  const scroller = pageEl.value?.closest<HTMLElement>('.main-content')
+  if (scroller && (spinning || error)) scroller.scrollTop = 0
+})
 
 // -----------------------------------------------------------------------
 // Title <-> body focus crossing
@@ -221,8 +266,6 @@ onBeforeUnmount(() => commitTitle())
 // is logically a single line; ArrowDown only leaves it when the caret is at the
 // very end, letting the caret still travel across a visually wrapped long title.
 // -----------------------------------------------------------------------
-
-const editorRef = ref<InstanceType<typeof TipTapEditor> | null>(null)
 
 // Enter / ArrowDown leaving the title: focus the body's first line. Blurring the
 // title (which focusing the editor does) fires @blur → commitTitle, so the edit

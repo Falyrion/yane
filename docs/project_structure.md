@@ -16,7 +16,7 @@ src/
 │  ├─ App.vue                     # Startup loading, window shell
 │  ├─ router.ts                   # Routes
 │  ├─ EditorHost.vue              # Opens a page in the editor for its type
-│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar
+│  └─ layout/                     # PageWithSidebar, Sidebar, TitleBar, TabStrip
 │
 ├─ features/                      # One folder per feature, public API in index.ts
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
@@ -51,7 +51,7 @@ src/
 │  ├─ pages/                      # Page tree, page files, links between pages, recents and favourites
 │  │  ├─ index.ts
 │  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, favourites.json,
-│  │  │                           #   graph.json and page files
+│  │  │                           #   tabs.json, graph.json and page files
 │  │  ├─ syncPageLinks.ts         # Records what a page's content references
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
@@ -61,7 +61,7 @@ src/
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
 │  │  │                           #   pageLinks (graph.json format)
 │  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore,
-│  │                              #   useFavouritesStore
+│  │                              #   useFavouritesStore, useTabsStore
 │  │
 │  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
 │  │  ├─ index.ts

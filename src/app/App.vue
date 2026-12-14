@@ -2,7 +2,7 @@
   import { ref, onMounted, onBeforeUnmount } from 'vue'
   import { useRouter } from 'vue-router'
   import { getCurrentWindow } from '@tauri-apps/api/window'
-  import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore } from '@/features/pages'
+  import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore, useTabsStore } from '@/features/pages'
   import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, DEFAULT_SETTINGS } from '@/features/settings'
   import { useRootPathStore } from '@/features/workspace'
   import { useUpdatesStore } from '@/features/updates'
@@ -29,6 +29,7 @@
   const recentsStore = useRecentsStore()
   const favouritesStore = useFavouritesStore()
   const linksStore = useLinksStore()
+  const tabsStore = useTabsStore()
   const updatesStore = useUpdatesStore()
   const router = useRouter()
 
@@ -53,6 +54,8 @@
     // folder, so the new workspace opens fully collapsed.
     onRootChanged: async () => {
       await Promise.all([filesStore.load(), recentsStore.load(), favouritesStore.load(), linksStore.load()])
+      // After the tree, as tabs of pages that are gone are dropped.
+      await tabsStore.load()
       await loadSettingsStores()
     },
     // A new workspace starts with the welcome note, opened.
@@ -60,9 +63,14 @@
       const uuid = await addWelcomePage()
       return uuid ? `/edit-file/${uuid}` : null
     },
-    // Opening or switching to a workspace shows its most recent page.
-    startRoute: recentPageRoute,
+    startRoute: savedRoute,
   })
+
+  // What a workspace opens with: the tab that was active in it, or its most recent page
+  // when no tabs were saved. Null for the home page.
+  function savedRoute(): string | null {
+    return tabsStore.restored ? tabsStore.activeTab.path : recentPageRoute()
+  }
 
   // The most recently opened page that still exists, or null when there is none.
   function recentPageRoute(): string | null {
@@ -75,7 +83,8 @@
   //  - The browser demo starts without pages every time, so it gets a fresh welcome
   //    note and opens it, as a new workspace does. A page from before a reload is
   //    gone, so its URL opens the welcome note too.
-  //  - Otherwise the most recently opened page that still exists, or the home page.
+  //  - Otherwise the tab that was active, the most recently opened page that still
+  //    exists, or the home page (see savedRoute).
   async function openStartPage() {
     await router.isReady()
     const at = router.currentRoute.value.path
@@ -86,9 +95,12 @@
       return
     }
 
-    if (at !== '/') return
-    const recent = recentPageRoute()
-    if (recent) await router.replace(recent)
+    if (at !== '/') {
+      tabsStore.follow(router.currentRoute.value.fullPath)
+      return
+    }
+    const route = savedRoute()
+    if (route) await router.replace(route)
   }
 
   // Routes stay hidden until startup has loaded the workspace. The URL survives a
@@ -151,6 +163,7 @@
     await favouritesStore.load()
     // Before any route opens, as opening a page updates its links.
     await linksStore.load()
+    await tabsStore.load()
     // Before the routes show, so the home page doesn't flash first.
     try {
       await openStartPage()
@@ -179,7 +192,7 @@
 
 <template>
   <div class="app-shell" :class="{ 'app-shell--maximized': isMaximized, 'app-shell--macos': mac, 'app-shell--browser': browser }">
-    <TitleBar />
+    <TitleBar :tabs="workspaceReady" />
     <div class="app-body">
       <RouterView v-if="workspaceReady" />
     </div>

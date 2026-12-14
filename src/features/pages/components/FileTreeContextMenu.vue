@@ -18,6 +18,7 @@ import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCol
 import { useDeletePage } from '@/features/pages/composables/useDeletePage'
 import { useFavouritesStore } from '@/features/pages/stores/useFavouritesStore'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useTabsStore } from '@/features/pages/stores/useTabsStore'
 import { revealPageInExplorer } from '@/features/pages/persistence'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import type { PageType } from '@/features/pages/model/types'
@@ -34,6 +35,7 @@ const { expand } = useFileTreeCollapse()
 const deletePage = useDeletePage()
 const filesStore = useFilesStore()
 const favouritesStore = useFavouritesStore()
+const tabsStore = useTabsStore()
 const router = useRouter()
 
 // Title and icon are edited in the editor header (meta.json is their source of
@@ -57,6 +59,12 @@ async function createChild(type: PageType) {
   if (!child) return
   expand(parentUuid)
   router.push(`/edit-file/${child.uuid}`)
+}
+
+function openInNewTab() {
+  if (!state.node) return
+  void tabsStore.openPage(state.node.uuid)
+  close()
 }
 
 function deleteNode() {
@@ -185,6 +193,16 @@ onBeforeUnmount(() => {
 
       <!-- The rest act on a page, so the root menu leaves them out. -->
       <template v-if="state.node">
+
+      <div class="file-tree-menu__divider"></div>
+
+      <!-- Open in a new tab -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="openInNewTab">
+        <span class="file-tree-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h560v-280h80v280q0 33-23.5 56.5T760-120H200Zm188-212-56-56 372-372H560v-80h280v280h-80v-144L388-332Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t('pages.contextMenu.openInNewTab') }}</span>
+      </button>
 
       <div class="file-tree-menu__divider"></div>
 

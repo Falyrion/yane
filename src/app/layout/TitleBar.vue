@@ -9,17 +9,31 @@ Custom window title bar. The chrome differs per platform:
     those buttons. Drawing fake controls would look wrong next to the real ones.
 
 The bar itself is a drag region (`data-tauri-drag-region`) so the window can be
-moved by dragging it. Outside Tauri (the browser demo) there is no window to
-control, so the controls are hidden and the bar stays as an empty strip.
+moved by dragging it. The open tabs sit in it (see TabStrip.vue), and the rest of it
+stays free for dragging. Outside Tauri (the browser demo) there is no window to
+control, so the controls are hidden and the bar only holds the tabs.
 -->
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauri, isMacOS } from '@/shared/platform'
+import TabStrip from '@/app/layout/TabStrip.vue'
+import { useSidebarPrefsStore } from '@/features/settings'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+
+// `tabs` is set once the workspace has loaded, as the tabs are part of it.
+const props = defineProps<{ tabs: boolean }>()
+
+// The welcome page is outside any workspace, so it has no tabs.
+const route = useRoute()
+const showTabs = computed(() => props.tabs && route.path !== '/welcome')
+
+// The tabs start above the page, next to the sidebar.
+const sidebarPrefs = useSidebarPrefsStore()
 
 // On macOS the OS draws the window controls (traffic lights); everywhere else we
 // render our own set.
@@ -66,6 +80,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="titlebar" :class="{ 'titlebar--macos': mac }" data-tauri-drag-region>
+    <TabStrip
+      v-if="showTabs"
+      class="titlebar__tabs"
+      :class="{ 'titlebar__tabs--rail': sidebarPrefs.collapsed }"
+    />
+
     <!-- <span class="titlebar__title" data-tauri-drag-region>yane</span> -->
     <span class="titlebar__title" data-tauri-drag-region></span>
 
@@ -122,9 +142,28 @@ onBeforeUnmount(() => {
   padding-left: 78px;
 }
 
+/* From the window's edge to the page: the sidebar's width (see Sidebar.vue) less the
+   bar's own padding, or on macOS at least clear of the traffic lights. */
+.titlebar__tabs {
+  margin-left: calc(260px - 12px);
+}
+
+.titlebar__tabs--rail {
+  margin-left: calc(52px - 12px);
+}
+
+.titlebar--macos .titlebar__tabs {
+  margin-left: calc(260px - 78px);
+}
+
+.titlebar--macos .titlebar__tabs--rail {
+  margin-left: 0;
+}
+
 .titlebar__title {
   flex: 1;
-  min-width: 0;
+  /* However many tabs are open, some of the bar is left to drag the window by. */
+  min-width: 48px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -11,6 +11,15 @@
 | Open the highlighted result | `Enter` |
 | Close the search | `Esc` / click outside it |
 
+### Tabs
+
+| Action | Shortcut |
+| --- | --- |
+| New tab | `Mod-T` |
+| Close the current tab | `Mod-W` / middle click on a tab |
+| Next / previous tab | `Ctrl-Tab` / `Ctrl-Shift-Tab` |
+| Open a link in a new background tab (sidebar, home page, page references) | `Mod-Click` / middle click |
+
 ### Text formatting (inline)
 
 | Action | Shortcut |

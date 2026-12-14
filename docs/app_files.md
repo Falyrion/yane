@@ -15,6 +15,7 @@ A workspace folder has the following structure:
 │  ├─ graph.json             # Holds the all connections that have been made between notes
 │  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ favourites.json        # Holds references to the pages marked as favourite
+│  ├─ tabs.json              # Holds the open tabs and which one is active
 │  ├─ settings.json          # General settings
 │  ├─ themes/                # Folder for custom themes
 │  │  └─ <custom_theme>.css

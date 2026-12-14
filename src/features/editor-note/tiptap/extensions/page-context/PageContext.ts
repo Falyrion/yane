@@ -4,8 +4,8 @@ import type { Editor } from '@tiptap/core'
 export interface PageContextOptions {
   // The uuid of the page open in this editor, or null when there is none.
   getPageUuid: () => string | null
-  // Navigate to another page.
-  openPage: (uuid: string) => void
+  // Navigate to another page, or open it in a new tab.
+  openPage: (uuid: string, inNewTab: boolean) => void
 }
 
 declare module '@tiptap/core' {
@@ -43,6 +43,6 @@ export function currentPageUuid(editor: Editor): string | null {
   return editor.storage.pageContext.getPageUuid()
 }
 
-export function openPage(editor: Editor, uuid: string): void {
-  editor.storage.pageContext.openPage(uuid)
+export function openPage(editor: Editor, uuid: string, inNewTab = false): void {
+  editor.storage.pageContext.openPage(uuid, inNewTab)
 }

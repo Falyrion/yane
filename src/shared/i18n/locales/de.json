@@ -16,6 +16,11 @@
             "restore": "Wiederherstellen",
             "maximize": "Maximieren",
             "close": "Schließen"
+        },
+        "tabs": {
+            "label": "Offene Tabs",
+            "new": "Neuer Tab",
+            "close": "Tab schließen"
         }
     },
     "updates": {
@@ -192,6 +197,7 @@
         "contextMenu": {
             "addPage": "Seite hinzufügen",
             "addCanvas": "Leinwand hinzufügen",
+            "openInNewTab": "In neuem Tab öffnen",
             "addFavourite": "Favorit hinzufügen",
             "removeFavourite": "Favorit entfernen",
             "revealExplorer": "Im Datei-Explorer anzeigen",
