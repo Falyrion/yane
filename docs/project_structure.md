@@ -17,8 +17,9 @@ src/
 │  ├─ router.ts                   # Routes
 │  ├─ EditorHost.vue              # Opens a page in the editor for its type
 │  └─ layout/                     # PageWithSidebar, Sidebar and its drawer on narrow screens,
-│                                 #   TitleBar, the open tabs as a strip (TabStrip) or on narrow
-│                                 #   screens as a list (TabList), their drags and shortcuts
+│     │                           #   TitleBar
+│     └─ tabs/                    # The open tabs, as a strip (TabStrip) or on narrow screens
+│                                 #   as a list (TabList), their drags and shortcuts
 │
 ├─ features/                      # One folder per feature, public API in index.ts
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces

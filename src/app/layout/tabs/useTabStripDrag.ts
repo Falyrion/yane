@@ -57,7 +57,7 @@ export function dropIndex(slots: Slot[], from: number, offset: number): number {
 // `rightEdge` is where in the window the empty part of the title bar ends. A tab can be
 // dragged past the last one up to there, and slides back to the row when dropped. It
 // pushes `newButton` along, which comes after all tabs.
-export function useTabDrag(
+export function useTabStripDrag(
   list: Ref<HTMLElement | null>,
   newButton: Ref<HTMLElement | null>,
   ids: () => string[],

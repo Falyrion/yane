@@ -1,7 +1,7 @@
 <!--
 The open tabs, in the title bar. A tab shows a page or another view of the app (see
 useTabsStore); clicking it goes there, a middle click or its × closes it, and the + opens
-a new one on the home page. Dragging one reorders them (see useTabDrag).
+a new one on the home page. Dragging one reorders them (see useTabStripDrag).
 
 A narrow screen has no room for a strip and shows a list instead (see TabList.vue).
 -->
@@ -12,7 +12,7 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useTabsStore } from '@/features/pages'
 import TabIcon from './TabIcon.vue'
-import { useTabDrag } from './useTabDrag'
+import { useTabStripDrag } from './useTabStripDrag'
 import { useTabItems } from './useTabItems'
 import { isNoteFocused } from './useTabShortcuts'
 
@@ -46,7 +46,7 @@ function onWheel(event: WheelEvent) {
 // Reordering
 // -----------------------------------------------------------------------
 
-const { drag, raisedId, canLeaveRow, order, transformOf, newButtonTransform, onPointerDown } = useTabDrag(
+const { drag, raisedId, canLeaveRow, order, transformOf, newButtonTransform, onPointerDown } = useTabStripDrag(
   listEl,
   newButtonEl,
   () => tabs.value.map((tab) => tab.id),

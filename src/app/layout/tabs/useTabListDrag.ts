@@ -2,7 +2,7 @@
 // Dragging a tab up or down the list to reorder it (see TabList.vue). A finger has to hold
 // the tab first, as a swipe scrolls the list; a mouse drags it right away.
 //
-// Like in the strip (see useTabDrag), the tab follows the pointer and the others slide out
+// Like in the strip (see useTabStripDrag), the tab follows the pointer and the others slide out
 // of its way only by transforms, and the order changes once, when the tab is dropped.
 // ------------------------------------------------------------------------------
 
