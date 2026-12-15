@@ -180,10 +180,14 @@ const textAlignments = [
   { name: 'editorNote.bubbleMenu.alignJustify', value: 'justify', icon: 'M120-120v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Zm0-160v-80h720v80H120Z' },
 ]
 
-// Whether the selected block currently uses this alignment (drives the active
-// highlight). A block with no explicit alignment reports as 'left' (the default).
+// Whether the selected block currently uses this alignment (drives the check).
+// A block with no alignment set runs from the left, so Left counts as chosen
+// whenever none of the others is.
 function activeAlignment(value) {
-  return props.editor?.isActive({ textAlign: value }) ?? false
+  const editor = props.editor
+  if (!editor) return false
+  if (value !== 'left') return editor.isActive({ textAlign: value })
+  return !textAlignments.some((a) => a.value !== 'left' && editor.isActive({ textAlign: a.value }))
 }
 
 // Apply an alignment. Like the decorations panel, this stays open so switching
@@ -329,12 +333,16 @@ function onLinkInputBlur() {
           type="button"
           class="bubble-menu__item"
           :class="{ 'is-active': editor.isActive(d.mark) }"
+          :aria-pressed="editor.isActive(d.mark)"
           @click="toggleDecoration(d.mark)"
         >
           <span class="bubble-menu__icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path :d="d.icon"/></svg>
           </span>
           <span class="bubble-menu__label">{{ t(d.name) }}</span>
+          <span class="bubble-menu__check" :class="{ 'is-shown': editor.isActive(d.mark) }" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
+          </span>
         </button>
       </div>
     </div>
@@ -373,12 +381,16 @@ function onLinkInputBlur() {
           type="button"
           class="bubble-menu__item"
           :class="{ 'is-active': activeAlignment(a.value) }"
+          :aria-pressed="activeAlignment(a.value)"
           @click="setAlignment(a.value)"
         >
           <span class="bubble-menu__icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path :d="a.icon"/></svg>
           </span>
           <span class="bubble-menu__label">{{ t(a.name) }}</span>
+          <span class="bubble-menu__check" :class="{ 'is-shown': activeAlignment(a.value) }" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
+          </span>
         </button>
       </div>
     </div>
@@ -399,6 +411,9 @@ function onLinkInputBlur() {
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
         </span>
         <span class="bubble-menu__label">{{ t('editorNote.bubbleMenu.link') }}</span>
+        <span v-if="activeLink()" class="bubble-menu__check is-shown" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
+        </span>
         <span class="bubble-menu__chevron" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
         </span>
@@ -481,11 +496,15 @@ function onLinkInputBlur() {
           type="button"
           class="bubble-menu__color-item"
           :class="{ 'is-active': activeTextColor() === c.value }"
+          :aria-pressed="activeTextColor() === c.value"
           :title="t(c.name)"
           @click="setTextColor(c.value)"
         >
           <span class="bubble-menu__swatch" :style="{ background: c.value }"></span>
           <span class="bubble-menu__label">{{ t(c.name) }}</span>
+          <span class="bubble-menu__check" :class="{ 'is-shown': activeTextColor() === c.value }" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
+          </span>
         </button>
 
         <button type="button" class="bubble-menu__color-item" :title="t('editorNote.bubbleMenu.removeColor')" @click="clearTextColor">
@@ -524,11 +543,15 @@ function onLinkInputBlur() {
           type="button"
           class="bubble-menu__color-item"
           :class="{ 'is-active': activeBackgroundColor() === c.value }"
+          :aria-pressed="activeBackgroundColor() === c.value"
           :title="t(c.name)"
           @click="setBackgroundColor(c.value)"
         >
           <span class="bubble-menu__swatch" :style="{ background: c.value }"></span>
           <span class="bubble-menu__label">{{ t(c.name) }}</span>
+          <span class="bubble-menu__check" :class="{ 'is-shown': activeBackgroundColor() === c.value }" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
+          </span>
         </button>
 
         <button type="button" class="bubble-menu__color-item" :title="t('editorNote.bubbleMenu.removeColor')" @click="clearBackgroundColor">
@@ -584,12 +607,40 @@ function onLinkInputBlur() {
   transform: translateX(var(--toolbar-button-offset-hover));
 }
 
-.bubble-menu__item.is-active {
-  background: var(--toolbar-button-background-selected);
-  color: var(--toolbar-button-text-color-selected);
-  transition-property: background-color, transform;
-  transition-duration: var(--toolbar-button-transition-duration);
-  transition-timing-function: var(--toolbar-button-transition-timing-function);
+/* A chosen option (e.g. Bold, the alignment in use): brighter text and a check at
+   the end, as in the table menus. No fill, so it reads apart from the hovered row. */
+.bubble-menu__item.is-active,
+.bubble-menu__color-item.is-active {
+  color: var(--toolbar-button-text-color-hover);
+}
+
+/* Takes the free width, so the check and chevron sit at the row's end. */
+.bubble-menu__label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The check after a chosen option's label. Every option row keeps its room, so a
+   panel doesn't change width when an option is turned on or off. */
+.bubble-menu__check {
+  display: inline-flex;
+  flex: none;
+  margin-left: 6px;
+  visibility: hidden;
+}
+
+.bubble-menu__check.is-shown {
+  visibility: visible;
+}
+
+.bubble-menu__check svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The link row's check sits just before its chevron. */
+.bubble-menu__check + .bubble-menu__chevron {
+  margin-left: 6px;
 }
 
 /* Icon shown before each label. */
@@ -612,7 +663,7 @@ function onLinkInputBlur() {
 }
 
 .bubble-menu__item.is-active .bubble-menu__icon {
-  color: inherit;  /* match the highlighted row's text color */
+  color: inherit;  /* match the chosen row's brighter text */
 }
 
 /* --------------------------------------------------------------------------
@@ -741,11 +792,6 @@ Color section
   color: var(--toolbar-button-text-color-hover);
   box-shadow: var(--toolbar-button-shadow-hover);
   transform: translateX(var(--toolbar-button-offset-hover));
-}
-
-.bubble-menu__color-item.is-active {
-  background: var(--toolbar-button-background-selected);
-  color: var(--toolbar-button-text-color-selected);
 }
 
 /* The colored dot. */
