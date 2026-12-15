@@ -116,18 +116,17 @@ defineExpose({ onKeyDown })
    fallback so it looks right even under a theme that doesn't define them). */
 .slash-command {
   /* Cap the height so a long list scrolls instead of running off-screen; the
-     +20px covers the container's 10px top/bottom padding (border-box folds it
-     into the cap). Less where there is less room (see menuPlacement.ts). */
-  --_slash-item-height: 38px;
+     panel's padding above and below is added (border-box folds it into the cap).
+     Less where there is less room (see menuPlacement.ts). */
   --_slash-visible-items: 8;
-  max-height: min(calc(var(--_slash-visible-items) * var(--_slash-item-height) + 20px), var(--menu-room, 100vh));
+  max-height: min(calc(var(--_slash-visible-items) * var(--menu-item-height) + 2 * var(--menu-padding)), var(--menu-room, 100vh));
 
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  min-width: 228px;  /* Default menu width + scrollbar width */
+  min-width: 320px;  /* Default menu width + scrollbar width */
   overflow-y: auto;
-  padding: 10px;
+  padding: var(--menu-padding);
   border-radius: var(--menu-radius);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -137,13 +136,13 @@ defineExpose({ onKeyDown })
 }
 
 /* Thin, theme-matched scrollbar. The track is inset top/bottom so the bar clears
-   the 15px rounded corners instead of being clipped by them. */
+   the rounded corners instead of being clipped by them. */
 .slash-command::-webkit-scrollbar {
   width: 8px;
 }
 
 .slash-command::-webkit-scrollbar-track {
-  margin: 14px 0;
+  margin: var(--menu-radius) 0;
   background: transparent;
 }
 
@@ -161,12 +160,15 @@ defineExpose({ onKeyDown })
   /* The menu is a flex column that scrolls when the list is long; without this
      flexbox would shrink the rows to fit the max-height instead of scrolling. */
   flex-shrink: 0;
-  padding: 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   cursor: pointer;
   user-select: none;
@@ -206,7 +208,10 @@ defineExpose({ onKeyDown })
 .slash-command__divider {
   height: 1px;
   flex: none;
-  margin: 5px 4px;
+  margin-top: 15px;
+  margin-bottom: 5px;
+  margin-right: 5px;
+  margin-left: 5px;
   background: var(--menu-separator-color);
   opacity: 0.35;
 }
@@ -214,7 +219,7 @@ defineExpose({ onKeyDown })
 /* Section title above each group of items. Not selectable or clickable. */
 .slash-command__section {
   flex: none;
-  padding: 6px 10px 4px;
+  padding: 6px 10px 10px;
   color: var(--menu-section-label-text-color);
   font-size: var(--font-size-2xs);
   font-weight: 600;

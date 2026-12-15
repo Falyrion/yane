@@ -102,18 +102,17 @@ defineExpose({ onKeyDown })
    with a fallback so it looks right under a theme that doesn't define them). */
 .emoji-suggestion {
   /* Cap the height so a long list scrolls instead of running off-screen; the
-     +16px covers the container's 8px top/bottom padding (border-box folds it
-     into the cap). Less where there is less room (see menuPlacement.ts). */
-  --_emoji-item-height: 38px;
+     panel's padding above and below is added (border-box folds it into the cap).
+     Less where there is less room (see menuPlacement.ts). */
   --_emoji-visible-items: 8;
-  max-height: min(calc(var(--_emoji-visible-items) * var(--_emoji-item-height) + 16px), var(--menu-room, 100vh));
+  max-height: min(calc(var(--_emoji-visible-items) * var(--menu-item-height) + 2 * var(--menu-padding)), var(--menu-room, 100vh));
 
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  min-width: 220px;
+  min-width: 320px;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--menu-padding);
   border-radius: var(--menu-radius);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -123,13 +122,13 @@ defineExpose({ onKeyDown })
 }
 
 /* Thin, theme-matched scrollbar. The track is inset top/bottom so the bar clears
-   the 15px rounded corners instead of being clipped by them. */
+   the rounded corners instead of being clipped by them. */
 .emoji-suggestion::-webkit-scrollbar {
   width: 8px;
 }
 
 .emoji-suggestion::-webkit-scrollbar-track {
-  margin: 14px 0;
+  margin: var(--menu-radius) 0;
   background: transparent;
 }
 
@@ -147,12 +146,15 @@ defineExpose({ onKeyDown })
   /* The menu is a flex column that scrolls when the list is long; without this
      flexbox would shrink the rows to fit the max-height instead of scrolling. */
   flex-shrink: 0;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   cursor: pointer;
   user-select: none;

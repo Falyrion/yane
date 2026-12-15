@@ -582,7 +582,7 @@
     "slashCommand": {
       "noResults": "No results",
       "items": {
-        "newPage": "New page",
+        "newPage": "New note page",
         "newCanvas": "New canvas",
         "linkPage": "Link to page or canvas",
         "heading1": "Heading 1",

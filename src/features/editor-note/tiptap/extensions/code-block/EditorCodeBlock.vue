@@ -612,7 +612,7 @@ Language menu
   width: 220px;
   max-height: 260px;
   overflow-y: auto;
-  padding: 5px;
+  padding: var(--menu-padding);
   border-radius: var(--radius-lg);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -643,9 +643,9 @@ Language menu - seach bar
   border: 1px solid var(--menu-input-border-color);
   border-radius: var(--radius-sm);
   background: var(--menu-input-background);
-  /* Extend the panel background over its 10px padding so list items don't peek
+  /* Extend the panel background over its padding so list items don't peek
      through the gaps around the search box while scrolling behind it. */
-  box-shadow: 0 0 0 8px var(--menu-background);
+  box-shadow: 0 0 0 var(--menu-padding) var(--menu-background);
 }
 
 .code-block__lang-search-input {
@@ -681,9 +681,12 @@ Language menu - list entries
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
+  border-radius: var(--menu-item-radius);
   color: var(--menu-text-color);
+  font-weight: var(--menu-item-font-weight);
   cursor: pointer;
 
   /* Ease the highlight in/out instead of snapping instantly. */
@@ -762,7 +765,7 @@ More menu
   flex-direction: column;
   align-items: stretch;
   min-width: 210px;
-  padding: 8px;
+  padding: var(--menu-padding);
   border-radius: var(--menu-radius);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -776,13 +779,16 @@ More menu
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-family: inherit;
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;

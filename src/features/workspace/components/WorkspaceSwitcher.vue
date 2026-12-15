@@ -254,7 +254,7 @@
     min-width: 210px;
     max-height: 320px;
     overflow-y: auto;
-    padding: 8px;
+    padding: var(--menu-padding);
     border-radius: var(--menu-radius);
     background: var(--menu-background);
     box-shadow: var(--menu-shadow);
@@ -267,13 +267,16 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 8px 10px;
+    padding: var(--menu-item-padding);
+    min-height: var(--menu-item-height);
+    box-sizing: border-box;
     border: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--menu-item-radius);
     background: transparent;
     color: var(--menu-text-color);
     font-family: inherit;
     font-size: var(--font-size-md);
+    font-weight: var(--menu-item-font-weight);
     text-align: left;
     cursor: pointer;
 
@@ -317,7 +320,7 @@
     display: flex;
     flex: none; /* rows keep their height when the list scrolls */
     align-items: center;
-    border-radius: var(--radius-lg);
+    border-radius: var(--menu-item-radius);
     transition-property: background-color, transform;
     transition-duration: var(--menu-item-transition-duration);
     transition-timing-function: var(--menu-item-transition-timing-function);

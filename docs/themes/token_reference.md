@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 482 of them, with the value the Dark theme gives them
+Every token a theme can set: 487 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -116,6 +116,13 @@ Context menus, dropdowns, slash command, emoji suggestions.
 |---|---|---|
 | `--menu-background` | `var(--color-background-raised)` |  |
 | `--menu-shadow` | `var(--shadow-raised)` |  |
+
+#### --menu-radius
+
+Var(--menu-item-radius);.
+
+| Token | Default | Used for |
+|---|---|---|
 | `--menu-radius` | `var(--radius-2xl)` |  |
 | `--menu-text-color` | `var(--color-text-quiet)` |  |
 | `--menu-icon-color` | `var(--color-text-subtle)` |  |
@@ -123,7 +130,12 @@ Context menus, dropdowns, slash command, emoji suggestions.
 | `--menu-section-label-text-color` | `var(--color-text-subtle)` |  |
 | `--menu-separator-color` | `var(--menu-icon-color)` | Drawn at reduced opacity |
 | `--menu-scrollbar-thumb-background` | `var(--color-fill)` |  |
-| `--menu-item-text-color-hover` | `var(--color-text-bright)` |  |
+| `--menu-padding` | `8px` | Between the panel's edge and its rows |
+| `--menu-item-height` | `34px` | Taller where a row needs it, e.g. on touch screens |
+| `--menu-item-padding` | `0 10px` | Before the icon and after the label |
+| `--menu-item-radius` | `var(--radius-sm)` |  |
+| `--menu-item-font-weight` | `500` |  |
+| `--menu-item-text-color-hover` | `var(--color-text-emphasis)` |  |
 | `--menu-item-background-hover` | `var(--color-background-hover)` |  |
 | `--menu-item-shadow-hover` | `none` |  |
 | `--menu-item-offset-hover` | `2px` | How far a row slides right on hover |

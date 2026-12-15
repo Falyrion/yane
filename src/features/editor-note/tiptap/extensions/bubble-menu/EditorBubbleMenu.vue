@@ -545,8 +545,8 @@ function onLinkInputBlur() {
   display: flex;
   flex-direction: column;
   min-width: 180px;
-  padding: 8px;
-  border-radius: var(--toolbar-radius);
+  padding: var(--menu-padding);
+  border-radius: var(--menu-radius);
   background: var(--toolbar-background);
   box-shadow: var(--toolbar-shadow);
   font-size: var(--font-size-md);
@@ -559,12 +559,15 @@ function onLinkInputBlur() {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px; /* more compact than the other menus' 8px rows */
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--toolbar-button-text-color);
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   cursor: pointer;
 
@@ -657,15 +660,15 @@ Color section
 /* The second list (swatch + color name), opening to the right of the toolbar. */
 .bubble-menu__colors {
   position: absolute;
-  top: -8px;  /* Its own padding, so its first row lines up with the trigger row (see .bubble-menu__color). */
+  top: calc(-1 * var(--menu-padding));  /* Its own padding, so its first row lines up with the trigger row (see .bubble-menu__color). */
   left: 100%;
   display: flex;
   flex-direction: column;
   min-width: 150px;
-  padding: 8px;
+  padding: var(--menu-padding);
   /* margin-left: 8px; */
   transform: translateX(8px);
-  border-radius: var(--toolbar-radius);
+  border-radius: var(--menu-radius);
   background: var(--toolbar-flyout-background);
   box-shadow: var(--toolbar-shadow);
   z-index: 30;
@@ -717,12 +720,15 @@ Color section
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--toolbar-button-text-color);
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   cursor: pointer;
   transition-property: background-color, color, transform;
