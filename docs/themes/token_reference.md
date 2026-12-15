@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 487 of them, with the value the Dark theme gives them
+Every token a theme can set: 490 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -397,9 +397,12 @@ Home and the welcome screen.
 | `--titlebar-close-button-background-hover` | `#e81123` | Windows close-button red |
 | `--titlebar-close-button-icon-color-hover` | `#fff` |  |
 | `--titlebar-tab-text-color` | `var(--color-text-quiet)` |  |
-| `--titlebar-tab-text-color-active` | `var(--color-text-emphasis)` |  |
+| `--titlebar-tab-text-color-hover` | `var(--sidebar-item-text-color-hover)` |  |
+| `--titlebar-tab-text-color-active` | `var(--sidebar-item-text-color-selected)` | As the open page's row in the sidebar |
+| `--titlebar-tab-font-weight` | `500` |  |
+| `--titlebar-tab-font-weight-active` | `var(--sidebar-item-font-weight-selected)` |  |
 | `--titlebar-tab-icon-color` | `var(--color-icon)` |  |
-| `--titlebar-tab-background-hover` | `color-mix(in srgb, var(--color-tint) 5%, transparent)` |  |
+| `--titlebar-tab-background-hover` | `var(--sidebar-item-background-hover)` |  |
 | `--titlebar-tab-background-active` | `var(--color-background-page)` | The active tab runs into the page below it |
 | `--titlebar-tab-separator-color` | `color-mix(in srgb, var(--color-tint) 18%, transparent)` | Line between two inactive tabs, and after the last one |
 

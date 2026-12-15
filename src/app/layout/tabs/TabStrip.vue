@@ -134,8 +134,8 @@ onMounted(revealActive)
   /* Space between the page's left edge and the first tab. From 28px on, the first tab
      clears the page's rounded corner (20px, see PageWithSidebar.vue) with its own foot
      (8px); with less, a gap shows between the two. */
-  /* --_first-tab-spacing: 40px; */
-  --_first-tab-spacing: 30px;
+  --_first-tab-spacing: 40px;
+  /* --_first-tab-spacing: 30px; */
   /* --_first-tab-spacing: 0px; */
   /* Radius of the curves the active tab widens into the page with. */
   --_tab-foot: 10px;
@@ -179,20 +179,31 @@ onMounted(revealActive)
   width: 190px;
   min-width: 96px;
   /* height: 34px; */
-  height: 35px;
+  height: 33px;
   padding-bottom: 4px;
   /* border-radius: var(--radius-md) var(--radius-md) 0 0; */
   border-radius: var(--radius-md);
   color: var(--titlebar-tab-text-color);
+  font-weight: var(--titlebar-tab-font-weight);
 }
 
-/* Hovered: a pill that stays clear of the page. */
+/* Hovered: a pill that stays clear of the page, and brighter text, as a row in the sidebar. */
+.tab:not(.is-active) {
+  transition-property: color;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.tab:not(.is-active):hover {
+  color: var(--titlebar-tab-text-color-hover);
+}
+
 .tab:not(.is-active)::before {
   content: '';
   position: absolute;
   inset: 0 0 4px;
   /* inset: 0; */
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   transition-property: background-color;
   transition-duration: var(--transition-duration);
   transition-timing-function: var(--transition-timing-function);
@@ -259,8 +270,10 @@ onMounted(revealActive)
    at once too. */
 .tab.is-active {
   z-index: 1;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; /* Square where it meets the page */
   background: var(--titlebar-tab-background-active);
   color: var(--titlebar-tab-text-color-active);
+  font-weight: var(--titlebar-tab-font-weight-active);
 }
 
 /* The feet: a concave curve on either side, so the tab flows into the page. */
@@ -281,17 +294,17 @@ onMounted(revealActive)
   position: relative; /* above the hover pill */
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 2px 0 9px;
+  padding: 0 2px 0 10px;
   border: 0;
   border-radius: inherit;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   text-align: left;
   cursor: pointer;
 }
@@ -311,7 +324,7 @@ onMounted(revealActive)
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  margin-right: 4px;
+  margin-right: 6px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
