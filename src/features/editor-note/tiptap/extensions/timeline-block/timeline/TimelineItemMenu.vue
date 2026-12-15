@@ -202,7 +202,7 @@ function onTitleKeydown(event: KeyboardEvent) {
 .timeline-item-menu {
   width: 240px;
   box-sizing: border-box;
-  padding: 8px;
+  padding: var(--menu-padding);
   border-radius: var(--menu-radius);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -272,13 +272,16 @@ function onTitleKeydown(event: KeyboardEvent) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-family: inherit;
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -328,13 +331,16 @@ function onTitleKeydown(event: KeyboardEvent) {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--note-timeline-item-menu-page-link-text-color);
   font-family: inherit;
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   cursor: pointer;
   transition-property: background-color;

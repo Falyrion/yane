@@ -1,9 +1,12 @@
 <script setup>
-  import { onBeforeUnmount, ref, watch } from 'vue';
+  import { computed, onBeforeUnmount, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
   import Sidebar from '@/app/layout/Sidebar.vue';
   import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
+  import { useTabsStore } from '@/features/pages';
+  import { useSidebarPrefsStore } from '@/features/settings';
   import { UpdateToast } from '@/features/updates';
+  import { isMacOS, isTauri } from '@/shared/platform';
 
   // Every view scrolls in the same pane, so a different one starts at its top. Pages
   // share one view, and a note sets its own position (see EditFile).
@@ -15,13 +18,21 @@
   // in it. A guard rather than a watcher, as it also runs for the page that is already open.
   const { isOpen: drawerOpen, close: closeDrawer } = useSidebarDrawer()
   onBeforeUnmount(useRouter().afterEach(closeDrawer))
+
+  // The first tab starts at the page's left edge (see TabStrip.vue). While it is open it
+  // runs straight down into the page, which has no rounded corner there. Not on macOS with
+  // the sidebar collapsed, where the tabs start right of the traffic lights instead.
+  const tabsStore = useTabsStore()
+  const sidebarPrefs = useSidebarPrefsStore()
+  const mac = isTauri() && isMacOS()
+  const joinsFirstTab = computed(() => tabsStore.tabs[0]?.id === tabsStore.activeId && !(mac && sidebarPrefs.collapsed))
 </script>
 
 <template>
   <div class="layout">
     <Sidebar />
 
-    <main ref="pane" class="main-content" :inert="drawerOpen">
+    <main ref="pane" class="main-content" :class="{ 'main-content--joined': joinsFirstTab }" :inert="drawerOpen">
       <router-view />
       <UpdateToast />
     </main>
@@ -56,6 +67,10 @@
     /* border-top-left-radius: 0px; */
   }
 
+  .main-content--joined {
+    border-top-left-radius: 0;
+  }
+
   /* Narrow screens: no sidebar beside the page for its corner to curve away from. */
   @media (max-width: 719.98px) {
     .main-content {
@@ -68,7 +83,7 @@
   ------------------------------------------------------------------------------------ */
 
   .main-content::-webkit-scrollbar {
-    width: 15px;              /* thickness of the vertical bar */
+    width: 12px;              /* thickness of the vertical bar */
   }
 
   .main-content::-webkit-scrollbar-track {

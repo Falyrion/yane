@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
         <span class="file-tree-menu__label">{{ t('pages.contextMenu.openInNewTab') }}</span>
       </button>
 
-      <div class="file-tree-menu__divider"></div>
+      <!-- <div class="file-tree-menu__divider"></div> -->
 
       <!-- Add to / remove from favourites -->
       <button type="button" class="file-tree-menu__item" @click.prevent="toggleFavourite">
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
         <span class="file-tree-menu__label">{{ t(favouritesStore.isFavourite(state.node.uuid) ? 'pages.contextMenu.removeFavourite' : 'pages.contextMenu.addFavourite') }}</span>
       </button>
       
-      <div class="file-tree-menu__divider"></div>
+      <!-- <div class="file-tree-menu__divider"></div> -->
 
       <!-- Open on disk -->
       <button type="button" class="file-tree-menu__item" @click.prevent="revealInExplorer">
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-width: 210px;
-  padding: 8px;
+  padding: var(--menu-padding);
   border-radius: var(--menu-radius);
   background: var(--menu-background);
   box-shadow: var(--menu-shadow);
@@ -283,13 +283,16 @@ Button
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-family: inherit;
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;

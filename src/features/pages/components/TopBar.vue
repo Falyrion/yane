@@ -621,7 +621,7 @@ onBeforeUnmount(() => {
     max-width: calc(100% - 16px);
     max-height: 60vh;
     overflow-y: auto;
-    padding: 8px;
+    padding: var(--menu-padding);
     border-radius: var(--menu-radius);
     background: var(--menu-background);
     box-shadow: var(--menu-shadow);
@@ -635,11 +635,12 @@ onBeforeUnmount(() => {
     height: 44px;
     padding: 0 12px;
     border: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--menu-item-radius);
     background: transparent;
     color: var(--menu-text-color);
     font: inherit;
     font-size: var(--font-size-md);
+    font-weight: var(--menu-item-font-weight);
     text-align: left;
     cursor: pointer;
   }

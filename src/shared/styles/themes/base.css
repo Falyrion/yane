@@ -96,6 +96,7 @@ theme is active.
 
     --menu-background: var(--color-background-raised);
     --menu-shadow: var(--shadow-raised);
+    /* --menu-radius: var(--menu-item-radius); */
     --menu-radius: var(--radius-2xl);
     --menu-text-color: var(--color-text-quiet);
     --menu-icon-color: var(--color-text-subtle);
@@ -103,7 +104,12 @@ theme is active.
     --menu-section-label-text-color: var(--color-text-subtle);
     --menu-separator-color: var(--menu-icon-color);      /* Drawn at reduced opacity */
     --menu-scrollbar-thumb-background: var(--color-fill);
-    --menu-item-text-color-hover: var(--color-text-bright);
+    --menu-padding: 8px;                                 /* Between the panel's edge and its rows */
+    --menu-item-height: 34px;                            /* Taller where a row needs it, e.g. on touch screens */
+    --menu-item-padding: 0 10px;                         /* Before the icon and after the label */
+    --menu-item-radius: var(--radius-sm);
+    --menu-item-font-weight: 500;
+    --menu-item-text-color-hover: var(--color-text-emphasis);
     --menu-item-background-hover: var(--color-background-hover);
     --menu-item-shadow-hover: none;
     --menu-item-offset-hover: 2px;                       /* How far a row slides right on hover */
@@ -255,7 +261,7 @@ theme is active.
        colors of the sidebar and a hovered row in it */
     --segment-radius: var(--radius-lg);
     --segment-track-background: var(--sidebar-background);
-    --segment-thumb-background: var(--sidebar-item-background-hover);
+    --segment-thumb-background: var(--color-background-hover);
     --segment-text-color: var(--color-icon);
     --segment-text-color-hover: var(--color-text-emphasis);
     --segment-text-color-selected: var(--color-text-bright);
@@ -327,33 +333,41 @@ theme is active.
     /* Title bar */
     --titlebar-background: var(--color-background-app);
     --titlebar-title-text-color: var(--color-icon);
+    --titlebar-brand-text-color: var(--color-text-quiet);  /* "yane." over the sidebar */
     --titlebar-icon-color: var(--color-icon);
     --titlebar-button-background-hover: color-mix(in srgb, var(--color-tint) 10%, transparent);
     --titlebar-button-icon-color-hover: var(--color-text-emphasis);
     --titlebar-close-button-background-hover: #e81123;   /* Windows close-button red */
     --titlebar-close-button-icon-color-hover: #fff;
     --titlebar-tab-text-color: var(--color-text-quiet);
-    --titlebar-tab-text-color-active: var(--color-text-emphasis);
+    --titlebar-tab-text-color-hover: var(--sidebar-item-text-color-hover);
+    --titlebar-tab-text-color-active: var(--sidebar-item-text-color-selected);  /* As the open page's row in the sidebar */
+    --titlebar-tab-font-weight: 500;
+    --titlebar-tab-font-weight-active: var(--sidebar-item-font-weight-selected);
     --titlebar-tab-icon-color: var(--color-icon);
-    --titlebar-tab-background-hover: color-mix(in srgb, var(--color-tint) 5%, transparent);
+    --titlebar-tab-background-hover: var(--sidebar-item-background-hover);
     --titlebar-tab-background-active: var(--color-background-page);  /* The active tab runs into the page below it */
     --titlebar-tab-separator-color: color-mix(in srgb, var(--color-tint) 18%, transparent);  /* Line between two inactive tabs, and after the last one */
 
     /* Sidebar */
     --sidebar-background: var(--color-background-app);
-    --sidebar-section-label-text-color: var(--color-text-faint);
+    --sidebar-width: 260px;                         /* The title bar's tabs start where it ends */
+    --sidebar-width-collapsed: 52px;                /* The rail: the buttons' width (20px icon + 2 × 6px padding) plus the sidebar's padding */
+    --sidebar-section-label-text-color: var(--color-text-subtle);
     --sidebar-item-text-color: var(--color-text-quiet);
     --sidebar-item-icon-color: var(--color-icon);
     --sidebar-item-text-color-hover: var(--color-text-emphasis);
     --sidebar-item-icon-color-hover: var(--sidebar-item-text-color-hover);  /* Also the "more" dots on a page row */
-    --sidebar-item-background-hover: var(--color-background-hover);
-    --sidebar-item-background-selected: var(--color-background-hover);   /* The open page's row */
-    --sidebar-item-text-color-selected: var(--color-text-quiet);
-    --sidebar-item-font-weight-selected: bold;
+    --sidebar-item-background-hover: color-mix(in srgb, var(--color-tint) 4%, transparent);
+    --sidebar-item-background-selected: color-mix(in srgb, var(--color-tint) 8%, transparent);  /* The open page's row */
+    --sidebar-item-text-color-selected: var(--color-text-strong);
+    --sidebar-item-font-weight-selected: var(--note-paragraph-bold-font-weight);  /* As bold text in a note */
+    --sidebar-footer-border-color: color-mix(in srgb, var(--color-tint) 6%, transparent);  /* The line above the footer */
     --sidebar-footer-button-text-color: var(--color-text-faint);         /* Home, Settings at the bottom */
-    --sidebar-workspace-button-text-color: var(--color-text-faint);
-    --sidebar-file-tree-drop-indicator-color: var(--color-info);
-    --sidebar-file-tree-drop-target-background: var(--color-background-hover);  /* A folder a page is dropped into */
+    --sidebar-workspace-button-text-color: var(--color-text-quiet);
+    --sidebar-file-tree-guide-color: color-mix(in srgb, var(--color-tint) 8%, transparent);  /* The line beside sub-pages */
+    --sidebar-file-tree-drop-indicator-color: var(--note-drop-cursor-color);  /* The editor's drop line */
+    --sidebar-file-tree-drop-target-background: var(--sidebar-item-background-selected);  /* A page a page is dropped into */
     --sidebar-item-offset-hover: 2px;               /* How far a row slides right on hover: sidebar, file tree, recent pages */
     --sidebar-file-tree-chevron-transition-duration: 0.25s;  /* A folder's chevron pops and turns in on hover */
 

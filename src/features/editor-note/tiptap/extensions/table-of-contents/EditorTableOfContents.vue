@@ -312,9 +312,8 @@ Popup menu
 -------------------------------------------------------------------------- */
 
 /* `top` is set inline (see placePanel): centred on the strip, inside the note
-   area. At most --toc-panel-max-rows rows tall (one row: its line plus 2 × 8px
-   padding; plus the panel's own 2 × 8px), and never taller than the area
-   (--toc-panel-room); the rest scrolls. */
+   area. At most --toc-panel-max-rows rows tall (plus the panel's own padding above
+   and below), and never taller than the area (--toc-panel-room); the rest scrolls. */
 .toc__panel {
   position: absolute;
   right: 0;
@@ -324,12 +323,12 @@ Popup menu
   min-width: 180px;
   max-width: 280px;
   max-height: min(
-    calc(var(--toc-panel-max-rows) * (1.35em + 16px) + 16px),
+    calc(var(--toc-panel-max-rows) * var(--menu-item-height) + 2 * var(--menu-padding)),
     var(--toc-panel-room)
   );
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px;
+  padding: var(--menu-padding);
   border-radius: var(--radius-2xl);
   background: var(--popover-background);
   box-shadow: var(--popover-shadow);
@@ -377,13 +376,17 @@ Popup menu
   flex: none;
   display: block;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-size: var(--font-size-md);
-  line-height: 1.35;
+  font-weight: var(--menu-item-font-weight);
+  /* One line of text, centred in the row's height (a block, so no flex to centre it). */
+  line-height: var(--menu-item-height);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;

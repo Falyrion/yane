@@ -71,17 +71,17 @@ FavouritePages each pass in their own list.
     box-sizing: border-box;
   }
 
-  /* Matches .file-tree-header__title ("Workspace") so the section labels are
-     consistent. The top margin equals the file-tree header's effective top gap
-     (its 20px padding-top plus the ~5.5px from centring the title against the
-     taller icon-button row), so "Recents" sits the same distance below the
-     button above it as "Workspace" does below the entry above it. */
+  /* Matches .file-tree-header__title ("All pages") so the section labels are
+     consistent: 12px semibold in a 28px line, 18px below what is above. */
   .page-list__title {
-    margin: 25px 0 2px;
-    padding-left: 10px;
+    width: fit-content;
+    height: 28px;
+    margin: 18px 0 0;
+    padding-left: 8px;
     color: var(--sidebar-section-label-text-color);
     font-size: var(--font-size-xs);
-    font-weight: bold;
+    font-weight: 600;
+    letter-spacing: 0.01em;
     /* Clickable: toggles the rows below. Flex lines the chevron up with the text. */
     display: flex;
     align-items: center;
@@ -90,7 +90,7 @@ FavouritePages each pass in their own list.
     user-select: none;
   }
 
-  /* Section toggle chevron, in the title's own color. */
+  /* Section toggle chevron, after the label in its own color. */
   .page-list__chevron {
     flex: none;
     width: 14px;
@@ -98,20 +98,23 @@ FavouritePages each pass in their own list.
     fill: currentColor;
   }
 
-  /* Shares the file-tree row geometry so the whole sidebar reads as one list
-     (icon at 10px, label at 48px). */
+  /* Shares the file-tree row geometry so the whole sidebar reads as one list:
+     30px rows 1px apart, icon at 8px, label 8px after it. */
   .page-list__row {
     position: relative; /* positioning context for the hover actions button */
     display: flex;
     align-items: center;
+    gap: 10px;
     width: 100%;
-    margin-top: 2px;
-    padding: 8px 0;
+    height: 34px;
+    margin-top: 1px;
+    padding: 0 8px;
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--sidebar-item-text-color);
     font-size: var(--font-size-md);
+    font-weight: 500;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
@@ -128,7 +131,6 @@ FavouritePages each pass in their own list.
 
   .page-list__label {
     min-width: 0;
-    padding-left: 10px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -138,20 +140,21 @@ FavouritePages each pass in their own list.
      under it (as in the file tree). */
   .page-list__row:hover .page-list__label,
   .page-list__row.is-menu-open .page-list__label {
-    margin-right: 34px;
+    margin-right: 22px;
   }
 
   /* More-actions button, as in the file tree (.file-tree__actions). */
   .page-list__actions {
     position: absolute;
     top: 50%;
-    right: 8px;
+    right: 4px;
     transform: translateY(-50%);
     display: none; /* revealed on row hover */
     align-items: center;
     justify-content: center;
-    padding: 2px;
-    border-radius: var(--radius-sm);
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-xs);
     cursor: pointer;
   }
 
@@ -175,9 +178,8 @@ FavouritePages each pass in their own list.
     justify-content: center;
     width: 18px;
     height: 18px;
-    margin-left: 10px;
     font-style: normal;
-    font-size: var(--font-size-lg);   /* emoji size */
+    font-size: var(--font-size-md);   /* emoji size */
     line-height: 1;
   }
 
@@ -196,7 +198,7 @@ FavouritePages each pass in their own list.
      for fingers. */
   @media (hover: none) {
     .page-list__row {
-      padding: 12px 0;
+      height: 44px;
     }
 
     .page-list__row .page-list__label,

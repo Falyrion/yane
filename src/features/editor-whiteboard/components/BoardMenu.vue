@@ -206,7 +206,7 @@ const emit = defineEmits<{
   flex-direction: column;
   align-items: stretch;
   min-width: 210px;
-  padding: 8px;
+  padding: var(--menu-padding);
   background: var(--menu-background);
   border-radius: var(--menu-radius);
   box-shadow: var(--menu-shadow);
@@ -219,12 +219,15 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: var(--menu-item-padding);
+  min-height: var(--menu-item-height);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--menu-text-color);
   font-size: var(--font-size-md);
+  font-weight: var(--menu-item-font-weight);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
