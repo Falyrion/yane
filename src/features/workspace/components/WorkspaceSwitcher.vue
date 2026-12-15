@@ -99,7 +99,6 @@
   <div ref="menuEl" class="workspace-menu">
     <button
       class="workspace-menu__trigger"
-      :class="{ 'workspace-menu__trigger--active': showMenu }"
       :aria-label="t('workspace.switcher.label')"
       :title="path ?? undefined"
       @click.prevent="toggleMenu"
@@ -182,21 +181,28 @@
        (flex: 1). */
     position: relative;
     flex: 1;
+    min-width: 0;
     display: flex;
   }
 
+  /* The name, then the up-and-down arrows at the far end. */
   .workspace-menu__trigger {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     flex: 1;
-    gap: 10px;
+    min-width: 0;
+    gap: 8px;
     width: 100%;
-    padding: 6px;
+    height: 32px;
+    padding: 0 6px;
     border: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--sidebar-workspace-button-text-color);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
     text-decoration: none;
     cursor: pointer;
     transition-property: background-color, color;
@@ -212,26 +218,22 @@
   /* Long folder names get trimmed instead of pushing the chevron out. min-width: 0
      lets the flex item shrink below its text width. */
   .workspace-menu__trigger-label {
+    flex: 1;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    text-align: left;
   }
 
   .workspace-menu__trigger svg {
     flex: none;
     display: block;
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
+    width: 16px;
+    height: 16px;
+    fill: var(--sidebar-item-icon-color);
   }
 
-  /* Keep the button lit while its menu is open. */
-  /* .workspace-menu__trigger--active,
-  .workspace-menu__trigger--active:hover {
-    background: var(--sidebar-item-background-hover);
-    color: var(--sidebar-item-text-color-hover);
-  } */
 
   /* Styled like the app's other menus (NoteMenu.vue, FileTreeContextMenu.vue):
      same theme variables, padding, corner rounding and hover animation. */

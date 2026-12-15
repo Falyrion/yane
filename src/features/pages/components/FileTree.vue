@@ -33,7 +33,7 @@ const emit = defineEmits<{ 'toggle-section': [] }>()
 // FileTree level uses the same Set. The initial "collapse everything" pass is
 // driven by the files store on load (see useFileStore.load), so it's already
 // populated by the time this renders.
-const { collapsed, toggle, expand, collapseAll } = useFileTreeCollapse()
+const { collapsed, toggle, expand } = useFileTreeCollapse()
 
 // Shared context menu (rendered once by <FileTreeContextMenu>). The kebab opens
 // it next to the button; right-clicking a row opens it at the cursor (and
@@ -152,19 +152,8 @@ function dropClass(node: PageNode) {
 }
 
 // ---------------------------------------------------------------------------
-// Header add button (top-level instance only)
+// Header (top-level instance only)
 // ---------------------------------------------------------------------------
-// With no reference node it adds a page at the tree root.
-
-async function createNote() {
-  const node = await filesStore.addPageAtRoot('note')
-  if (node) router.push(`/edit-file/${node.uuid}`)
-}
-
-// Collapse every page in the tree (header button).
-function collapseAllPages() {
-  collapseAll(props.nodes)
-}
 
 // Clicking the header title hides or shows the whole tree (root instance only).
 // The state comes in as the `sectionCollapsed` prop (the Sidebar saves it in
@@ -197,16 +186,6 @@ function toggleSection() {
       <svg v-if="!sectionCollapsed" class="file-tree-header__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>
       <svg v-else class="file-tree-header__chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
     </span>
-
-    <!-- <div class="file-tree-header__actions">
-      <button type="button" class="file-tree-header__btn" aria-label="Add page" @click="createNote">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h360v80H200v560h560v-360h80v360q0 33-23.5 56.5T760-120H200Zm120-160v-80h320v80H320Zm0-120v-80h320v80H320Zm0-120v-80h320v80H320Zm360-80v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z"/></svg>
-      </button>
-
-      <button type="button" class="file-tree-header__btn" aria-label="Collapse all" @click="collapseAllPages">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="m356-160-56-56 180-180 180 180-56 56-124-124-124 124Zm124-404L300-744l56-56 124 124 124-124 56 56-180 180Z"/></svg>
-      </button>
-    </div> -->
   </div>
 
   <ul v-if="!root || !sectionCollapsed" class="file-tree">
@@ -260,9 +239,11 @@ function toggleSection() {
           draggable="false"
         >{{ node.title }}</RouterLink>
 
-        <!-- More-actions button: appears on hover, pinned right, overlays text. -->
-        <span class="file-tree__actions" role="button" @click.stop.prevent="menu.open($event, node, 'tree')">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z"/></svg>
+        <!-- On hover, pinned right over the text: the more-actions menu. -->
+        <span class="file-tree__actions">
+          <span class="file-tree__action" role="button" @click.stop.prevent="menu.open($event, node, 'tree')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z"/></svg>
+          </span>
         </span>
       </div>
 
@@ -293,20 +274,24 @@ function toggleSection() {
 Header with title and buttons
 -------------------------------------------------------------------------- */
 
+/* As the other section titles (PageList.vue): a 28px line, 18px below what is above. */
 .file-tree-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 20px;
-  padding-bottom: 5px;
+  height: 28px;
+  padding-top: 18px;
+  padding-right: 2px;
+  box-sizing: content-box;
 }
 
 .file-tree-header__title {
   color: var(--sidebar-section-label-text-color);
   font-size: var(--font-size-xs);
-  font-weight: bold;
-  padding-left: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding-left: 8px;
   /* Clickable: toggles the tree below. Flex lines the chevron up with the text. */
   display: inline-flex;
   align-items: center;
@@ -333,21 +318,41 @@ Filetree
   padding: 0;
 }
 
+/* Nested levels step in 16px, with a thin line under the parent's icon, the way
+   nested lists step in on a note page. */
 .file-tree__children {
-  padding-left: 10px;  /* Indent of nested levels */
+  position: relative;
+  padding-left: 16px;
 }
 
+.file-tree__children::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  bottom: 0;
+  left: 15px;  /* Under the middle of the parent's 16px icon, which starts at 8px */
+  width: 1px;
+  background: var(--sidebar-file-tree-guide-color);
+  pointer-events: none;
+}
+
+/* 30px rows, 1px apart, as the other sidebar lists. */
 .file-tree__row {
   position: relative; /* positioning context for the hover actions button */
   display: flex;
   align-items: center;
+  gap: 10px;
   width: 100%;
-  padding: 8px 0px;
+  height: 34px;
+  margin-top: 1px;
+  padding: 0 10px;
+  box-sizing: border-box;
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-sm);
   background: none;
 
   color: var(--sidebar-item-text-color);
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
 
@@ -390,19 +395,17 @@ Label text
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-md);
-  padding-left: 10px;
 
   color: inherit;
   text-decoration: none;
 }
 
-/* On hover (or while its menu is open) the actions button appears pinned to the
-   right. Reserve room for it so the label truncates with an ellipsis instead of
-   sliding under the button. 34px ≈ the button (18px icon + 2px padding each
-   side) plus its 8px right inset and a small gap. */
+/* On hover (or while its menu is open) the action buttons appear pinned to the
+   right. Reserve room for them so the label truncates with an ellipsis instead of
+   sliding under them, as in Recents (PageList.vue). */
 .file-tree__row:hover .file-tree__label,
 .file-tree__row.is-menu-open .file-tree__label {
-  margin-right: 34px;
+  margin-right: 22px;
 }
 
 /* --------------------------------------------------------------------------
@@ -417,15 +420,13 @@ Icon
   place-items: center;
   /* Fixed square so every icon occupies the same box, width keeps all labels
      starting at the same x, and height keeps every row the same height whether
-     the icon is an 18px SVG or a shorter (~12px) emoji glyph. */
+     the icon is a 18px SVG or a shorter emoji glyph. The row's gap is the space to
+     the title, as in Recents (PageList.vue), so both lists put it at the same x. */
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  font-size: var(--font-size-lg);  /* Size of emoji */
+  font-size: var(--font-size-md);  /* Size of emoji */
   line-height: 1;
-  /* The label's own padding-left is the gap to the title, as in Recents
-     (PageList.vue), so both lists put the title at the same x. */
-  margin-left: 10px;
 
   /* It's a button now (toggles children / opens the page). */
   padding: 0;
@@ -491,16 +492,12 @@ More-actions button (hover, right-aligned, overlaying the label)
 .file-tree__actions {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 4px;
   transform: translateY(-50%);
 
   display: none; /* revealed on row hover */
   align-items: center;
-  justify-content: center;
-
-  padding: 2px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
+  gap: 2px;
 }
 
 .file-tree__row:hover .file-tree__actions,
@@ -508,13 +505,24 @@ More-actions button (hover, right-aligned, overlaying the label)
   display: inline-flex;
 }
 
-.file-tree__actions svg {
+.file-tree__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+}
+
+.file-tree__action svg {
   display: block;
   width: 18px;
   height: 18px;
   /* Only shown on a hovered row (or while its menu is open): the icon's hover color. */
   fill: var(--sidebar-item-icon-color-hover);
 }
+
 
 /* --------------------------------------------------------------------------
 Drag-and-drop drop indicators
@@ -588,7 +596,10 @@ Drag-and-drop drop indicators
    for fingers. */
 @media (hover: none) {
   .file-tree__row {
-    padding: 12px 0;
+    height: 44px;
+  }
+
+  .file-tree__row {
     /* Holding a row lifts it: no selected text, and no preview of the link on iOS. */
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -603,13 +614,15 @@ Drag-and-drop drop indicators
   .file-tree__actions {
     display: inline-flex;
     right: 0;
-    width: 44px;
     height: 100%;
-    padding: 0;
-    box-sizing: border-box;
   }
 
-  .file-tree__actions svg {
+  .file-tree__action {
+    width: 44px;
+    height: 100%;
+  }
+
+  .file-tree__action svg {
     fill: var(--sidebar-item-icon-color);
   }
 

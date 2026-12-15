@@ -12,6 +12,7 @@
             "expand": "Seitenleiste ausklappen"
         },
         "titleBar": {
+            "brand": "yane.",
             "minimize": "Minimieren",
             "restore": "Wiederherstellen",
             "maximize": "Maximieren",
@@ -199,8 +200,8 @@
             "addPage": "Seite hinzufügen",
             "addCanvas": "Leinwand hinzufügen",
             "openInNewTab": "In neuem Tab öffnen",
-            "addFavourite": "Favorit hinzufügen",
-            "removeFavourite": "Favorit entfernen",
+            "addFavourite": "Pin hinzufügen",
+            "removeFavourite": "Pin entfernen",
             "revealExplorer": "Im Datei-Explorer anzeigen",
             "revealFinder": "Im Finder anzeigen"
         },
@@ -219,7 +220,7 @@
             "noResults": "Keine Seiten gefunden"
         },
         "favourites": {
-            "title": "Favoriten"
+            "title": "Angepinnt"
         },
         "recents": {
             "title": "Zuletzt geöffnet"

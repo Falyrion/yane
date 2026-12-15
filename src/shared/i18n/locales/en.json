@@ -12,6 +12,7 @@
       "expand": "Expand sidebar"
     },
     "titleBar": {
+      "brand": "yane.",
       "minimize": "Minimize",
       "restore": "Restore",
       "maximize": "Maximize",
@@ -199,8 +200,8 @@
       "addPage": "Add page",
       "addCanvas": "Add canvas",
       "openInNewTab": "Open in new tab",
-      "addFavourite": "Add favourite",
-      "removeFavourite": "Remove favourite",
+      "addFavourite": "Pin page",
+      "removeFavourite": "Remove pin",
       "revealExplorer": "Reveal in file explorer",
       "revealFinder": "Reveal in Finder"
     },
@@ -219,10 +220,10 @@
       "noResults": "No pages found"
     },
     "favourites": {
-      "title": "Favourites"
+      "title": "Pinned"
     },
     "recents": {
-      "title": "Recents"
+      "title": "Recently opened"
     },
     "search": {
       "label": "Search pages",

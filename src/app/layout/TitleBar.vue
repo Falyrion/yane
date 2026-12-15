@@ -141,8 +141,15 @@ onBeforeUnmount(() => {
       <TabList class="titlebar__tab-list" />
     </template>
 
+    <!-- The app's name, over the sidebar while it is open full width. -->
+    <span
+      v-if="showTabs && !isNarrow && !sidebarPrefs.collapsed"
+      class="titlebar__brand"
+      data-tauri-drag-region
+    >{{ t('app.titleBar.brand') }}</span>
+
     <TabStrip
-      v-else-if="showTabs"
+      v-if="showTabs && !isNarrow"
       class="titlebar__tabs"
       :class="{ 'titlebar__tabs--rail': sidebarPrefs.collapsed }"
       :right-edge="emptyRight"
@@ -209,7 +216,7 @@ onBeforeUnmount(() => {
 /* From the window's edge to the page: the sidebar's width (see Sidebar.vue) less the
    bar's own padding, or on macOS at least clear of the traffic lights. */
 .titlebar__tabs {
-  margin-left: calc(260px - 12px);
+  margin-left: calc(248px - 12px);
 }
 
 .titlebar__tabs--rail {
@@ -217,11 +224,31 @@ onBeforeUnmount(() => {
 }
 
 .titlebar--macos .titlebar__tabs {
-  margin-left: calc(260px - 78px);
+  margin-left: calc(248px - 78px);
 }
 
 .titlebar--macos .titlebar__tabs--rail {
   margin-left: 0;
+}
+
+/* The app's name over the sidebar, in line with its search field (the sidebar's 10px
+   padding). Out of the flow, so the tabs keep their place; on macOS it moves right
+   of the traffic lights. Dragging it moves the window, as the empty bar does. */
+.titlebar__brand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  color: var(--titlebar-brand-text-color);
+  font-size: var(--font-size-md);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.titlebar--macos .titlebar__brand {
+  left: 78px;
 }
 
 .titlebar__title {

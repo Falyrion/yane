@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 479 of them, with the value the Dark theme gives them
+Every token a theme can set: 482 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -300,7 +300,7 @@ A row of options with a thumb on the chosen one, in the colors of the sidebar an
 |---|---|---|
 | `--segment-radius` | `var(--radius-lg)` |  |
 | `--segment-track-background` | `var(--sidebar-background)` |  |
-| `--segment-thumb-background` | `var(--sidebar-item-background-hover)` |  |
+| `--segment-thumb-background` | `var(--color-background-hover)` |  |
 | `--segment-text-color` | `var(--color-icon)` |  |
 | `--segment-text-color-hover` | `var(--color-text-emphasis)` |  |
 | `--segment-text-color-selected` | `var(--color-text-bright)` |  |
@@ -378,6 +378,7 @@ Home and the welcome screen.
 |---|---|---|
 | `--titlebar-background` | `var(--color-background-app)` |  |
 | `--titlebar-title-text-color` | `var(--color-icon)` |  |
+| `--titlebar-brand-text-color` | `var(--color-text-quiet)` | "yane." over the sidebar |
 | `--titlebar-icon-color` | `var(--color-icon)` |  |
 | `--titlebar-button-background-hover` | `color-mix(in srgb, var(--color-tint) 10%, transparent)` |  |
 | `--titlebar-button-icon-color-hover` | `var(--color-text-emphasis)` |  |
@@ -395,19 +396,21 @@ Home and the welcome screen.
 | Token | Default | Used for |
 |---|---|---|
 | `--sidebar-background` | `var(--color-background-app)` |  |
-| `--sidebar-section-label-text-color` | `var(--color-text-faint)` |  |
+| `--sidebar-section-label-text-color` | `var(--color-text-subtle)` |  |
 | `--sidebar-item-text-color` | `var(--color-text-quiet)` |  |
 | `--sidebar-item-icon-color` | `var(--color-icon)` |  |
 | `--sidebar-item-text-color-hover` | `var(--color-text-emphasis)` |  |
 | `--sidebar-item-icon-color-hover` | `var(--sidebar-item-text-color-hover)` | Also the "more" dots on a page row |
-| `--sidebar-item-background-hover` | `var(--color-background-hover)` |  |
-| `--sidebar-item-background-selected` | `var(--color-background-hover)` | The open page's row |
-| `--sidebar-item-text-color-selected` | `var(--color-text-quiet)` |  |
-| `--sidebar-item-font-weight-selected` | `bold` |  |
+| `--sidebar-item-background-hover` | `color-mix(in srgb, var(--color-tint) 4%, transparent)` |  |
+| `--sidebar-item-background-selected` | `color-mix(in srgb, var(--color-tint) 8%, transparent)` | The open page's row |
+| `--sidebar-item-text-color-selected` | `var(--color-text-strong)` |  |
+| `--sidebar-item-font-weight-selected` | `var(--note-paragraph-bold-font-weight)` | As bold text in a note |
+| `--sidebar-footer-border-color` | `color-mix(in srgb, var(--color-tint) 6%, transparent)` | The line above the footer |
 | `--sidebar-footer-button-text-color` | `var(--color-text-faint)` | Home, Settings at the bottom |
-| `--sidebar-workspace-button-text-color` | `var(--color-text-faint)` |  |
-| `--sidebar-file-tree-drop-indicator-color` | `var(--color-info)` |  |
-| `--sidebar-file-tree-drop-target-background` | `var(--color-background-hover)` | A folder a page is dropped into |
+| `--sidebar-workspace-button-text-color` | `var(--color-text-quiet)` |  |
+| `--sidebar-file-tree-guide-color` | `color-mix(in srgb, var(--color-tint) 8%, transparent)` | The line beside sub-pages |
+| `--sidebar-file-tree-drop-indicator-color` | `var(--note-drop-cursor-color)` | The editor's drop line |
+| `--sidebar-file-tree-drop-target-background` | `var(--sidebar-item-background-selected)` | A page a page is dropped into |
 | `--sidebar-item-offset-hover` | `2px` | How far a row slides right on hover: sidebar, file tree, recent pages |
 | `--sidebar-file-tree-chevron-transition-duration` | `0.25s` | A folder's chevron pops and turns in on hover |
 
