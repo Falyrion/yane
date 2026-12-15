@@ -254,7 +254,7 @@
   ------------------------------------------------------------------------------------ */
 
   .sidebar-scroll::-webkit-scrollbar {
-    width: 10px;              /* thickness of the vertical bar */
+    width: 8px;              /* thickness of the vertical bar */
   }
 
   .sidebar-scroll::-webkit-scrollbar-track {

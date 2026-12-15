@@ -68,7 +68,7 @@
   ------------------------------------------------------------------------------------ */
 
   .main-content::-webkit-scrollbar {
-    width: 15px;              /* thickness of the vertical bar */
+    width: 12px;              /* thickness of the vertical bar */
   }
 
   .main-content::-webkit-scrollbar-track {

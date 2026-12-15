@@ -20,6 +20,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { CellSelection } from '@tiptap/pm/tables'
+import { NodeSelection } from '@tiptap/pm/state'
 import { editorColors } from './colors'
 import { useFlyout } from '@/shared/ui/flyout/useFlyout'
 import { isTouchScreen } from '@/shared/screen'
@@ -60,6 +61,14 @@ function shouldShow({ editor, state, from, to }) {
   // Selecting whole rows/columns/cells (via the table handles) gets the table's
   // own menu, not the text-formatting one.
   if (state.selection instanceof CellSelection) return false
+
+  // Nothing while something is dragged in the note. A block dragged by its handle is
+  // selected whole, as one block (a NodeSelection) or a range of them ('nodeRange',
+  // from the drag handle extension), and stays selected after the drop: whole
+  // blocks, no text to format.
+  if (editor.view.dragging) return false
+  if (state.selection instanceof NodeSelection && state.selection.node.isBlock) return false
+  if (state.selection.toJSON().type === 'nodeRange') return false
 
   return !state.selection.empty && from !== to
 }
