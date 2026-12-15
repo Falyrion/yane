@@ -216,15 +216,15 @@ onBeforeUnmount(() => {
 /* From the window's edge to the page: the sidebar's width (see Sidebar.vue) less the
    bar's own padding, or on macOS at least clear of the traffic lights. */
 .titlebar__tabs {
-  margin-left: calc(248px - 12px);
+  margin-left: calc(var(--sidebar-width) - 12px);
 }
 
 .titlebar__tabs--rail {
-  margin-left: calc(52px - 12px);
+  margin-left: calc(var(--sidebar-width-collapsed) - 12px);
 }
 
 .titlebar--macos .titlebar__tabs {
-  margin-left: calc(248px - 78px);
+  margin-left: calc(var(--sidebar-width) - 78px);
 }
 
 .titlebar--macos .titlebar__tabs--rail {

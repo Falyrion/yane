@@ -198,8 +198,8 @@
   }
 
   .sidebar {
-    width: 260px;
-    min-width: 260px;
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
 
     padding-left: 10px;
     padding-right: 10px;
@@ -410,9 +410,8 @@
   ------------------------------------------------------------------------------------ */
 
   .sidebar--collapsed {
-    /* The buttons' width (20px icon + 2 × 6px padding) plus the sidebar's padding. */
-    width: 52px;
-    min-width: 52px;
+    width: var(--sidebar-width-collapsed);
+    min-width: var(--sidebar-width-collapsed);
   }
 
   /* The quick actions take the footer buttons' shape, so the rail reads as one

@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 490 of them, with the value the Dark theme gives them
+Every token a theme can set: 492 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -411,6 +411,8 @@ Home and the welcome screen.
 | Token | Default | Used for |
 |---|---|---|
 | `--sidebar-background` | `var(--color-background-app)` |  |
+| `--sidebar-width` | `260px` | The title bar's tabs start where it ends |
+| `--sidebar-width-collapsed` | `52px` | The rail: the buttons' width (20px icon + 2 × 6px padding) plus the sidebar's padding |
 | `--sidebar-section-label-text-color` | `var(--color-text-subtle)` |  |
 | `--sidebar-item-text-color` | `var(--color-text-quiet)` |  |
 | `--sidebar-item-icon-color` | `var(--color-icon)` |  |

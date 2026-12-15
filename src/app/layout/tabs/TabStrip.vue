@@ -90,6 +90,7 @@ onMounted(revealActive)
           'is-active': item.id === activeId,
           'is-raised': item.id === raisedId,
           'is-separated': separated.has(item.id),
+          'is-first': item.id === order[0],
         }"
         :style="{ transform: transformOf(index) }"
         @pointerdown="onPointerDown($event, item.id)"
@@ -131,12 +132,12 @@ onMounted(revealActive)
 
 <style scoped>
 .tab-strip {
-  /* Space between the page's left edge and the first tab. From 28px on, the first tab
-     clears the page's rounded corner (20px, see PageWithSidebar.vue) with its own foot
-     (8px); with less, a gap shows between the two. */
-  --_first-tab-spacing: 40px;
+  /* Space between the page's left edge and the first tab. None: the first tab starts
+     at the page's edge, and open it runs straight down into the page, which then has no
+     rounded corner there (see PageWithSidebar.vue). */
+  /* --_first-tab-spacing: 40px; */
   /* --_first-tab-spacing: 30px; */
-  /* --_first-tab-spacing: 0px; */
+  --_first-tab-spacing: 0px;
   /* Radius of the curves the active tab widens into the page with. */
   --_tab-foot: 10px;
   /* Space between two tabs, with the separator in its middle. */
@@ -288,6 +289,12 @@ onMounted(revealActive)
     radial-gradient(circle at 0 0, transparent calc(var(--_tab-foot) - 0.5px), var(--titlebar-tab-background-active) var(--_tab-foot)) left / var(--_tab-foot) 100% no-repeat,
     radial-gradient(circle at 100% 0, transparent calc(var(--_tab-foot) - 0.5px), var(--titlebar-tab-background-active) var(--_tab-foot)) right / var(--_tab-foot) 100% no-repeat;
   pointer-events: none;
+}
+
+/* The first tab has no foot on the left: it runs straight down into the page. */
+.tab.is-active.is-first::after {
+  left: 0;
+  background-size: 0 0, var(--_tab-foot) 100%;
 }
 
 .tab__open {

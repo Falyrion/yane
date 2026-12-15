@@ -351,6 +351,8 @@ theme is active.
 
     /* Sidebar */
     --sidebar-background: var(--color-background-app);
+    --sidebar-width: 260px;                         /* The title bar's tabs start where it ends */
+    --sidebar-width-collapsed: 52px;                /* The rail: the buttons' width (20px icon + 2 × 6px padding) plus the sidebar's padding */
     --sidebar-section-label-text-color: var(--color-text-subtle);
     --sidebar-item-text-color: var(--color-text-quiet);
     --sidebar-item-icon-color: var(--color-icon);
