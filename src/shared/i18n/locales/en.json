@@ -9,7 +9,8 @@
       "home": "Home",
       "settings": "Settings",
       "collapse": "Collapse sidebar",
-      "expand": "Expand sidebar"
+      "expand": "Expand sidebar",
+      "browserNotice": "Persistent saves are only available in the desktop app"
     },
     "titleBar": {
       "brand": "yane.",

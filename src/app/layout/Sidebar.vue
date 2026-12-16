@@ -7,6 +7,12 @@
   import { WorkspaceSwitcher } from '@/features/workspace';
   import { useSidebarPrefsStore } from '@/features/settings';
   import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
+  import { isTauri } from '@/shared/platform';
+  import { openExternalUrl } from '@/shared/openExternalUrl';
+  import { DESKTOP_APP_URL } from '@/shared/repository';
+
+  // The browser demo keeps its pages in memory only (see the notice above the footer).
+  const browser = !isTauri()
 
   const filesStore = useFilesStore()
   const { pages } = storeToRefs(filesStore)
@@ -143,6 +149,19 @@
         />
       </nav>
 
+    </div>
+
+    <!-- --------------------------------------------------------------------
+    Browser demo notice: pages live only in memory there and are gone on reload,
+    so it says so for good, with a link to get the desktop app. Not in the rail.
+    --------------------------------------------------------------------- -->
+
+    <div v-if="browser && !collapsed" class="sidebar-notice" role="note">
+      <p class="sidebar-notice__text">{{ t('app.sidebar.browserNotice') }}</p>
+      <button type="button" class="sidebar-notice__action" @click="openExternalUrl(DESKTOP_APP_URL)">
+        {{ t('shared.toast.getDesktopApp') }}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5,21q-0.83,0-1.41-0.59T3,19V5Q3,4.17 3.59,3.59T5,3h7V5H5V19H19V12h2v7q0,0.82-0.59,1.41T19,21H5Zm4.7-5.3L8.3,14.3L17.6,5H14V3h7v7H19V6.4L9.7,15.7Z"/></svg>
+      </button>
     </div>
 
     <!-- --------------------------------------------------------------------
@@ -360,6 +379,75 @@
   ------------------------------------------------------------------------------------ */
 
   /* Home and Settings, then the workspace switcher in the free width, then the toggle. */
+  /* ------------------------------------------------------------------------------------
+  Browser demo notice, above the footer. Its button looks like the toast's (Toast.vue).
+  ------------------------------------------------------------------------------------ */
+
+  .sidebar-notice {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: var(--radius-sm);    /* As the page rows (PageList, FileTree) */
+    background: var(--sidebar-item-background-selected);
+  }
+
+  .sidebar-notice__text {
+    margin: 0;
+    color: var(--sidebar-item-text-color);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+
+  .sidebar-notice__action {
+    position: relative;       /* anchors the hover bridge below */
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    /* background: var(--button-primary-background); */
+    background: var(--sidebar-item-background-selected, 40%);
+    color: var(--button-primary-text-color);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition-property: background-color, transform;
+    transition-duration: var(--transition-duration);
+    transition-timing-function: var(--transition-timing-function);
+  }
+
+  .sidebar-notice__action svg {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    fill: currentColor;
+  }
+
+  .sidebar-notice__action:hover {
+    /* background: var(--button-primary-background-hover); */
+    transform: translateY(calc(-1 * var(--settings-theme-button-offset-hover)));
+  }
+
+  /* Fills the gap the lift opens under the button, so a cursor on its bottom edge
+     doesn't fall off it and make the hover flicker. */
+  .sidebar-notice__action:hover::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 calc(-1 * var(--settings-theme-button-offset-hover));
+  }
+
+  .sidebar-notice__action:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
   .sidebar-footer {
     display: flex;
     align-items: center;

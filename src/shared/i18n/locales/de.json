@@ -9,7 +9,8 @@
             "home": "Startseite",
             "settings": "Einstellungen",
             "collapse": "Seitenleiste einklappen",
-            "expand": "Seitenleiste ausklappen"
+            "expand": "Seitenleiste ausklappen",
+            "browserNotice": "Dauerhaftes Speichern ist nur mit der Desktop-App möglich"
         },
         "titleBar": {
             "brand": "yane.",

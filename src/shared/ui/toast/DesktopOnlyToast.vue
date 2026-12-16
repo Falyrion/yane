@@ -8,14 +8,14 @@
 import { useI18n } from 'vue-i18n'
 import { closeDesktopOnly, desktopOnlyToastOpen } from '@/shared/desktopOnly'
 import { openExternalUrl } from '@/shared/openExternalUrl'
-import { REPOSITORY_URL } from '@/shared/repository'
+import { DESKTOP_APP_URL } from '@/shared/repository'
 import Toast from './Toast.vue'
 
 const { t } = useI18n()
 
 function getDesktopApp() {
   closeDesktopOnly()
-  void openExternalUrl(`${REPOSITORY_URL}/releases/latest`)
+  void openExternalUrl(DESKTOP_APP_URL)
 }
 </script>
 
