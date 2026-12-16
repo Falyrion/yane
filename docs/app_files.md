@@ -114,7 +114,9 @@ Each folder in `.yane/templates/` is a template the Templates page can create a 
 └─ images/, pdf/, html/, boards/
 ```
 
-A new page gets a copy of these files under the same names. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app only reads the folder, and creates it when it is opened from the Templates page.
+A new page gets a copy of these files under the same names. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
+
+"Save as template" in a note's menu adds a template: it copies the page's `content.json`, `meta.json`, banner and asset folders into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
 

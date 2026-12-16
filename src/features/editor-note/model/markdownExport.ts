@@ -8,6 +8,7 @@ import {
 } from '@/features/editor-note/tiptap/extensions/timeline-block/timeline/items'
 import { rangeLabel } from '@/features/editor-note/tiptap/extensions/timeline-block/timeline/dates'
 import { i18n } from '@/shared/i18n'
+import { safeFileName } from '@/shared/fileName'
 
 // Turns a note into the Markdown file "Export as Markdown" writes into the page's
 // folder (notes/<pageUuid>/<title>.md). The editor's extensions do the actual
@@ -292,23 +293,9 @@ export function noteToMarkdown(doc: JSONContent, extensions: AnyExtension[], opt
 // File name
 // -----------------------------------------------------------------------------
 
-// Characters no file name may hold on Windows (the strictest of the platforms).
-const INVALID_FILE_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g
-// Names Windows reserves, with or without an extension.
-const RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i
-// Long enough for any title someone would type; well within path limits.
-const MAX_NAME_LENGTH = 120
-
 // The export's file name: the page's title, made safe for the file system.
 export function markdownFileName(title: string): string {
-  let name = title.replace(INVALID_FILE_CHARS, ' ').replace(/\s+/g, ' ').trim()
-  // Count characters, not UTF-16 units, so an emoji is never cut in half.
-  const chars = Array.from(name)
-  if (chars.length > MAX_NAME_LENGTH) name = chars.slice(0, MAX_NAME_LENGTH).join('').trim()
-  // Windows drops trailing dots and spaces from a name.
-  name = name.replace(/[. ]+$/, '')
-  if (!name) name = i18n.global.t('common.untitled')
-  if (RESERVED_NAME.test(name)) name = `_${name}`
+  let name = safeFileName(title, i18n.global.t('common.untitled'))
   // The banner's cleanup deletes every `banner.*` file in the page's folder that
   // meta.json doesn't name (see features/media/banner.ts), so the export must not be one.
   if (/^banner(\.|$)/.test(name)) name = name.replace(/^banner/, 'banner_')

@@ -3,7 +3,7 @@ import { join } from '@tauri-apps/api/path'
 import { getNotesRoot, WORKSPACE_DIRNAME } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
 import { revealInExplorer } from '@/shared/reveal'
-import { createMeta, resolveContent, resolveMeta, serializeMeta } from '@/features/pages/model/pageFile'
+import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta } from '@/features/pages/model/pageFile'
 import { parseGraph, serializeGraph } from '@/features/pages/model/pageLinks'
 import type { PageFileRead, PageLoadResult, PageMeta } from '@/features/pages/model/pageFile'
 import type { PageLinks } from '@/features/pages/model/pageLinks'
@@ -329,6 +329,29 @@ async function copyPageFiles(from: string, to: string, meta: PageMeta): Promise<
       if (entry.isFile) await copyFile(await join(source, entry.name), await join(target, entry.name))
     }
   }
+}
+
+// Copies page `uuid` as it is on disk into the folder `dir`: content.json, meta.json and
+// the files they refer to (laid out the same, so the copy reads as a page folder, e.g.
+// as a template). Writes already queued for the page finish first, so a save just made
+// is in the copy. meta.json goes last, so a copy cut short doesn't look complete.
+// Returns the page's meta. Throws when the page can't be read or copied.
+export async function copyPageToFolder(uuid: string, dir: string): Promise<PageMeta> {
+  const metaFile = await metaPath(uuid)
+  const contentFile = await contentPath(uuid)
+  await settleWrites(metaFile)
+  await settleWrites(contentFile)
+
+  const metaText = await readTextFile(metaFile)
+  const meta = parseMeta(metaText)
+  if (!meta) throw new Error('meta.json is damaged')
+  const content = await readTextFile(contentFile)
+
+  await mkdir(dir, { recursive: true })
+  await copyPageFiles(await pageDir(uuid), dir, meta)
+  await writeTextFile(await join(dir, 'content.json'), content)
+  await writeTextFile(await join(dir, 'meta.json'), metaText)
+  return meta
 }
 
 // Writes a page's body. Returns false once the page is deleted. The folder is never

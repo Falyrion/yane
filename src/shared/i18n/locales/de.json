@@ -251,6 +251,8 @@
         "title": "Templates",
         "text": "Ein Template ist eine vorbereitete Seite, mit der du starten kannst. Wähle eines aus, um eine Kopie davon in deinen Arbeitsbereich einzufügen. Änderungen an der Kopie verändern das Template nicht.",
         "createFailed": "Aus „{title}“ konnte keine Seite erstellt werden.",
+        "saved": "„{title}“ wurde als Vorlage gespeichert.",
+        "show": "Vorlagen anzeigen",
         "builtIn": {
             "title": "Integrierte Templates"
         },
@@ -455,6 +457,7 @@
             "exportMarkdown": "Als Markdown exportieren",
             "exportPdf": "Als PDF exportieren",
             "print": "Drucken",
+            "template": "Als Vorlage speichern",
             "revealExplorer": "Im Datei-Explorer anzeigen",
             "revealFinder": "Im Finder anzeigen",
             "delete": "Seite löschen",
@@ -466,7 +469,9 @@
             "bannerSave": "Das Banner konnte nicht gespeichert werden.",
             "exportTitle": "Export",
             "exportMarkdown": "Die Notiz konnte nicht als Markdown exportiert werden.",
-            "print": "Der Druckdialog konnte nicht geöffnet werden."
+            "print": "Der Druckdialog konnte nicht geöffnet werden.",
+            "templateTitle": "Vorlage",
+            "templateSave": "Die Seite konnte nicht als Vorlage gespeichert werden."
         },
         "addBanner": "Banner hinzufügen",
         "changeIcon": "Icon ändern",

@@ -19,6 +19,7 @@ import { collectHtmlRefs } from '@/features/editor-note/tiptap/extensions/html-b
 import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-reference/pageLinks'
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
+import { savePageAsTemplate } from '@/features/templates'
 import './notePrint.css'
 import { useI18n } from 'vue-i18n'
 
@@ -98,7 +99,7 @@ function onNoteLeft(uuid: string, raw: string) {
   if (doc) pruneAssets(uuid, doc)
 }
 
-const { content, meta: loadedMeta, loading, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
+const { content, meta: loadedMeta, flush, loading, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
   type: 'note',
   emptyContent: EMPTY_DOC_JSON,
   isValidContent: isNoteDoc,
@@ -448,6 +449,25 @@ async function exportMarkdown() {
   }
 }
 
+// Copies the note, as it is now, into the workspace's templates folder. Edits not yet
+// autosaved are saved first, so they're in the template. Does nothing outside the
+// desktop app (see savePageAsTemplate).
+let savingTemplate = false
+async function saveAsTemplate() {
+  if (savingTemplate) return
+  savingTemplate = true
+  const uuid = props.uuid
+  try {
+    await flush()
+    await savePageAsTemplate(uuid, meta.title)
+  } catch (err) {
+    console.error(`[templates] couldn't save ${uuid} as a template:`, err)
+    await notifyError(t('editorNote.errors.templateTitle'), t('editorNote.errors.templateSave'))
+  } finally {
+    savingTemplate = false
+  }
+}
+
 // Opens the print dialog for the note, where it can be saved as a PDF. The page is
 // set up for it on `beforeprint` (see below).
 async function printNote() {
@@ -580,6 +600,7 @@ onBeforeUnmount(() => {
           @banner="pickBanner"
           @export-markdown="exportMarkdown"
           @export-pdf="printNote"
+          @save-template="saveAsTemplate"
           @reveal="revealPageInExplorer(props.uuid)"
           @delete="deletePage(props.uuid)"
           @close="close"

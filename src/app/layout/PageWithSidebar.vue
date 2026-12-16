@@ -6,6 +6,7 @@
   import { useTabsStore } from '@/features/pages';
   import { useSidebarPrefsStore } from '@/features/settings';
   import { UpdateToast } from '@/features/updates';
+  import { TemplateSavedToast } from '@/features/templates';
   import { isMacOS, isTauri } from '@/shared/platform';
 
   // Every view scrolls in the same pane, so a different one starts at its top. Pages
@@ -33,8 +34,14 @@
     <Sidebar />
 
     <main ref="pane" class="main-content" :class="{ 'main-content--joined': joinsFirstTab }" :inert="drawerOpen">
+      
+      <!-- Router view to currently active site -->
       <router-view />
+
+      <!-- Toasts -->
       <UpdateToast />
+      <TemplateSavedToast />
+
     </main>
     
   </div>
@@ -57,14 +64,7 @@
     overflow-y: auto;  /* Editor scrolls independently of the sidebar */
     position: relative; /* Containing block for the editor's loading overlay (EditFile) */
 
-    /* margin-top: 5px; */
-    /* margin-bottom: 10px; */
-    /* margin-right: 5px; */
-    /* border-radius: 30px; */
-
-    /* border-top-left-radius: 20px; */
     border-top-left-radius: 14px;
-    /* border-top-left-radius: 0px; */
   }
 
   .main-content--joined {

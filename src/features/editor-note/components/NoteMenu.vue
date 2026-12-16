@@ -23,6 +23,7 @@ const emit = defineEmits<{
   banner: []
   exportMarkdown: []
   exportPdf: []
+  saveTemplate: []
   reveal: []
   delete: []
   close: []
@@ -85,6 +86,15 @@ const emit = defineEmits<{
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16,8V5H8V8H6V3H18V8H16ZM4,10q0,0 0.29,0T5,10H19q0.43,0 0.71,0T20,10H18H6H4Zm14,2.5q0.43,0 0.71-0.29Q19,11.93 19,11.5t-0.29-0.71T18,10.5t-0.71,0.29T17,11.5t0.29,0.71T18,12.5ZM16,19V15H8v4h8Zm2,2H6V17H2V11Q2,9.73 2.88,8.86T5,8H19q1.28,0 2.14,0.86Q22,9.73 22,11v6H18v4Zm2-6V11q0-0.43-0.29-0.71T19,10H5q-0.42,0-0.71,0.29T4,11v4H6V13H18v2h2Z"/></svg>
       </span>
       <span>{{ t('editorNote.menu.print') }}</span>
+    </button>
+
+    <!-- Copies the page into the workspace's templates folder. Does nothing outside the
+         desktop app, which has no such folder. -->
+    <button type="button" class="note-menu__item" role="menuitem" @click="emit('saveTemplate'); emit('close')">
+      <span class="note-menu__icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.65,13L11,7.35L16.65,1.7L22.3,7.35L16.65,13ZM3,11V3h8v8H3ZM13,21V13h8v8H13ZM3,21V13h8v8H3ZM5,9H9V5H5V9Zm11.68,1.2L19.5,7.38L16.68,4.55L13.85,7.38l2.82,2.82ZM15,19h4V15H15v4ZM5,19H9V15H5v4ZM9,9Zm4.85-1.63ZM9,15Zm6,0Z"/></svg>
+      </span>
+      <span>{{ t('editorNote.menu.template') }}</span>
     </button>
 
     <!-- ------------------------------------------------------------------

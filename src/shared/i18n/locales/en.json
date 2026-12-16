@@ -251,6 +251,8 @@
     "title": "Templates",
     "text": "A template is a ready-made page to start from. Pick one to create a copy of it in your workspace. Changing the copy never changes the template.",
     "createFailed": "No page could be created from \"{title}\".",
+    "saved": "\"{title}\" was saved as a template.",
+    "show": "Show templates",
     "builtIn": {
       "title": "Built-in templates"
     },
@@ -455,6 +457,7 @@
       "exportMarkdown": "Export as Markdown",
       "exportPdf": "Export as PDF",
       "print": "Print",
+      "template": "Save as template",
       "revealExplorer": "Reveal in file explorer",
       "revealFinder": "Reveal in Finder",
       "delete": "Delete page",
@@ -466,7 +469,9 @@
       "bannerSave": "The banner couldn't be saved.",
       "exportTitle": "Export",
       "exportMarkdown": "The note couldn't be exported as Markdown.",
-      "print": "The print dialog couldn't be opened."
+      "print": "The print dialog couldn't be opened.",
+      "templateTitle": "Template",
+      "templateSave": "The page couldn't be saved as a template."
     },
     "addBanner": "Add banner",
     "changeIcon": "Change icon",
