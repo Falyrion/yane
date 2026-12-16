@@ -8,6 +8,7 @@
   import { UpdateToast } from '@/features/updates';
   import { TemplateSavedToast } from '@/features/templates';
   import { isMacOS, isTauri } from '@/shared/platform';
+  import { DesktopOnlyToast } from '@/shared/ui/toast';
 
   // Every view scrolls in the same pane, so a different one starts at its top. Pages
   // share one view, and a note sets its own position (see EditFile).
@@ -41,6 +42,7 @@
       <!-- Toasts -->
       <UpdateToast />
       <TemplateSavedToast />
+      <DesktopOnlyToast />
 
     </main>
     

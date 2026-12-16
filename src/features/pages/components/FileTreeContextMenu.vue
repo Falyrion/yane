@@ -81,8 +81,8 @@ function toggleFavourite() {
 }
 
 // Open the page's folder (notes/<uuid>/) in the OS file explorer, highlighting
-// its content.json. No-op outside Tauri; the reveal is best-effort, so we close
-// the menu regardless.
+// its content.json. Outside Tauri it says this needs the desktop app; the reveal is
+// best-effort, so we close the menu regardless.
 function revealInExplorer() {
   if (!state.node) return
   void revealPageInExplorer(state.node.uuid)

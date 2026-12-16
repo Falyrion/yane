@@ -13,15 +13,19 @@ import { copyPageToFolder } from '@/features/pages'
 import { appFolderPath } from '@/features/workspace'
 import { i18n } from '@/shared/i18n'
 import { isTauri } from '@/shared/platform'
+import { showDesktopOnly } from '@/shared/desktopOnly'
 import { safeFileName } from '@/shared/fileName'
 
 // Copies page `uuid` into a new folder in the templates folder, which is created if
 // needed. An existing template is never replaced: a taken name gets a number. Returns
 // the title of the new template, or null outside the desktop app, where there's no
-// templates folder and nothing happens. Throws when it couldn't be saved, leaving
-// nothing behind.
+// templates folder: there it only says that this is a desktop app feature. Throws when
+// it couldn't be saved, leaving nothing behind.
 export async function savePageAsTemplate(uuid: string, title: string): Promise<string | null> {
-  if (!isTauri()) return null
+  if (!isTauri()) {
+    showDesktopOnly()
+    return null
+  }
 
   const root = await appFolderPath('templates')
   await mkdir(root, { recursive: true })

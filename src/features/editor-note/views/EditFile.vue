@@ -20,6 +20,7 @@ import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { savePageAsTemplate } from '@/features/templates'
+import { downloadTextFile } from '@/shared/downloadFile'
 import './notePrint.css'
 import { useI18n } from 'vue-i18n'
 
@@ -431,7 +432,8 @@ function repositionBanner(offsetY: number) {
 // -----------------------------------------------------------------------
 
 // Saves the note as <title>.md in its page folder, next to its images/, and shows
-// it in the file explorer. Exporting again replaces the file.
+// it in the file explorer. Exporting again replaces the file. The browser build has no
+// page folder, so there it's downloaded instead (without the images).
 async function exportMarkdown() {
   const uuid = props.uuid
   const title = meta.title
@@ -440,6 +442,11 @@ async function exportMarkdown() {
     pageTitle: (pageId: string) => filesStore.findPage(pageId)?.title ?? null,
   })
   if (markdown == null) return
+
+  if (!isTauri()) {
+    downloadTextFile(markdownFileName(title), markdown, 'text/markdown')
+    return
+  }
 
   try {
     await savePageExport(uuid, markdownFileName(title), markdown)

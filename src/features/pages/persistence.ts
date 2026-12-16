@@ -3,6 +3,7 @@ import { join } from '@tauri-apps/api/path'
 import { getNotesRoot, WORKSPACE_DIRNAME } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
 import { revealInExplorer } from '@/shared/reveal'
+import { showDesktopOnly } from '@/shared/desktopOnly'
 import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta } from '@/features/pages/model/pageFile'
 import { parseGraph, serializeGraph } from '@/features/pages/model/pageLinks'
 import type { PageFileRead, PageLoadResult, PageMeta } from '@/features/pages/model/pageFile'
@@ -406,11 +407,15 @@ export async function writePageView(uuid: string, view: unknown): Promise<boolea
 }
 
 // Reveals a page's folder (notes/<uuid>/) in the OS file explorer, selecting its
-// content.json, or the folder itself if that file is gone. No-op outside Tauri.
+// content.json, or the folder itself if that file is gone. Outside Tauri it only says
+// that this is a desktop app feature (see shared/desktopOnly.ts).
 // Best-effort: Any failure (path gone, OS refusal) is swallowed so the menu
 // action never throws. See revealInExplorer for how it's shown.
 export async function revealPageInExplorer(uuid: string): Promise<void> {
-  if (!isTauri()) return
+  if (!isTauri()) {
+    showDesktopOnly()
+    return
+  }
 
   try {
     const content = await contentPath(uuid)

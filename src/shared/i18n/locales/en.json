@@ -285,7 +285,9 @@
       "label": "Loading"
     },
     "toast": {
-      "close": "Close"
+      "close": "Close",
+      "desktopOnly": "This feature is only available in the desktop app.",
+      "getDesktopApp": "Get the desktop app"
     },
     "emojiPicker": {
       "search": "Search emoji",
