@@ -552,6 +552,47 @@ Inline code
 }
 
 /* --------------------------------------------------------------------------
+Spoiler
+
+Hidden text under a bar, until the reveal plugin puts .spoiler--revealed on the
+text inside (see extensions/spoiler). The mark's span wraps every other mark,
+so while hidden, everything in it is faded out: colour emoji, images, links and
+text backgrounds that a transparent text colour alone wouldn't hide. Links
+inside take no clicks then, so a click reveals instead of opening one.
+-------------------------------------------------------------------------- */
+
+.ProseMirror .spoiler {
+  padding: 0 1px;
+  border-radius: var(--radius-sm);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;  /* Each line of a wrapped spoiler gets its own rounded bar */
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ProseMirror .spoiler:not(:has(.spoiler--revealed)) {
+  background: var(--note-spoiler-background);
+  color: transparent;
+  cursor: pointer;
+}
+
+.ProseMirror .spoiler:not(:has(.spoiler--revealed)):hover {
+  background: var(--note-spoiler-background-hover);
+}
+
+.ProseMirror .spoiler:not(:has(.spoiler--revealed)) * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ProseMirror .spoiler:not(:has(.spoiler--revealed))::selection {
+  color: transparent;
+}
+
+.ProseMirror .spoiler:has(.spoiler--revealed) {
+  background: var(--note-spoiler-revealed-background);
+}
+
+/* --------------------------------------------------------------------------
 Codeblock
 -------------------------------------------------------------------------- */
 

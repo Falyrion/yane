@@ -25,6 +25,7 @@
   import { DragAutoScroll } from './extensions/drag-blocks/DragAutoScroll'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
+  import { Spoiler } from './extensions/spoiler/Spoiler'
   import { SelectionRing } from './extensions/selection-ring/SelectionRing'
   import { SlashCommand } from './extensions/slash-command/SlashCommand'
   import { Table } from './extensions/table/Table'
@@ -200,6 +201,8 @@
       TextStyle,  // Extension for textcolor and background color
       Color,
       BackgroundColor,
+      // Text hidden behind a bar until clicked, set from the bubble menu (see extensions/spoiler).
+      Spoiler,
 
       CodeBlock,
       Emoji,

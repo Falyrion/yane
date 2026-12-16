@@ -95,6 +95,8 @@ All tokens are in token_reference.md, one folder up.
     /* Note editor */
     --note-inline-code-background: #efebe3;
     --note-inline-code-text-color: #b0521c;
+    --note-spoiler-background: #d9d2c5;
+    --note-spoiler-background-hover: #ccc4b5;
     --note-list-marker-color: var(--color-icon);
     --note-framed-block-border: 1px solid var(--color-border);
     --note-divider-border: 1px solid var(--color-border-strong);

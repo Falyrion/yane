@@ -497,6 +497,7 @@
             "code": "Code",
             "superscript": "Hochgestellt",
             "subscript": "Tiefgestellt",
+            "spoiler": "Spoiler",
             "math": "Mathematik",
             "alignLeft": "Links",
             "alignCenter": "Zentriert",

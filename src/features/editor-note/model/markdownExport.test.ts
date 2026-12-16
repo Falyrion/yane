@@ -6,6 +6,7 @@ import Superscript from '@tiptap/extension-superscript'
 import { TextStyle, Color, BackgroundColor } from '@tiptap/extension-text-style'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Table } from '@/features/editor-note/tiptap/extensions/table/Table'
+import { Spoiler } from '@/features/editor-note/tiptap/extensions/spoiler/Spoiler'
 import Image from '@tiptap/extension-image'
 import { InlineMath, BlockMath } from '@tiptap/extension-mathematics'
 import BaseEmoji from '@tiptap/extension-emoji'
@@ -24,6 +25,7 @@ const extensions: AnyExtension[] = [
   StarterKit,
   Subscript,
   Superscript,
+  Spoiler,
   TextStyle,
   Color,
   BackgroundColor,
@@ -82,6 +84,36 @@ describe('noteToMarkdown', () => {
       ),
     )
     expect(md).toContain('**bold** under red H2O [link](https://example.com)')
+  })
+
+  it("writes a spoiler between ||, Discord's syntax, with the formatting inside it", () => {
+    const md = toMarkdown(
+      p(
+        text('The end: '),
+        text('he was ', [{ type: 'spoiler' }]),
+        text('a ghost', [{ type: 'spoiler' }, { type: 'bold' }]),
+        text(' all along.'),
+      ),
+    )
+    expect(md).toBe('# My note\n\nThe end: ||he was **a ghost**|| all along.\n')
+  })
+
+  it("escapes a | in a table cell, a spoiler's too, so it doesn't split the cell", () => {
+    const cell = (type: string, ...content: JSONContent[]): JSONContent => ({ type, content: [p(...content)] })
+    const md = toMarkdown({
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [cell('tableHeader', text('A')), cell('tableHeader', text('B'))] },
+        {
+          type: 'tableRow',
+          content: [
+            cell('tableCell', text('secret', [{ type: 'spoiler' }])),
+            cell('tableCell', text('a|b '), text('x|y', [{ type: 'code' }]), text(' c\\')),
+          ],
+        },
+      ],
+    })
+    expect(md).toContain('| \\|\\|secret\\|\\| | a\\|b `x\\|y` c\\\\ |')
   })
 
   it('drops alignment', () => {

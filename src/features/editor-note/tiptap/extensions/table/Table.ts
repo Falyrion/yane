@@ -1,11 +1,18 @@
 import { Extension } from '@tiptap/core'
-import { TableKit, TableCell, TableHeader } from '@tiptap/extension-table'
+import {
+  TableKit,
+  TableCell,
+  TableHeader,
+  Table as TableNode,
+  renderTableToMarkdown,
+} from '@tiptap/extension-table'
 
 /**
  * The editor's table support. TableKit bundles the four nodes a table needs
  * (`table`, `tableRow`, `tableHeader`, `tableCell`). Its two cell nodes are
  * swapped for versions with the extra attributes below, so registering this one
- * extension is still enough.
+ * extension is still enough. The table node is swapped too, so that a `|` in a
+ * cell's text is escaped when it is written to Markdown (see escapeCellPipes).
  *
  * `resizable` turns on the drag handles between columns (ProseMirror's column
  * resizing). Cells then carry an explicit `colwidth`, which the styling in
@@ -65,6 +72,22 @@ const NoteTableHeader = TableHeader.extend({
   },
 })
 
+// A cell's Markdown with each bare `|` escaped as `\|`, which GFM reads as a pipe in
+// the text instead of the end of the cell. Escapes already there (`\|`, `\\`) are
+// kept as they are. TableKit only does this inside code spans, so text like `a|b`
+// or a spoiler's `||` would otherwise split the cell.
+export function escapeCellPipes(markdown: string): string {
+  return markdown.replace(/\\[\s\S]|\|/g, (match) => (match === '|' ? '\\|' : match))
+}
+
+const NoteTableNode = TableNode.extend({
+  renderMarkdown: (node, h) =>
+    renderTableToMarkdown(node, {
+      ...h,
+      renderChildren: (nodes, separator) => escapeCellPipes(h.renderChildren(nodes, separator)),
+    }),
+})
+
 /** The cell attributes the controls can reset ("clear contents and formatting"). */
 export const CELL_FORMAT_ATTRS = ['align', 'verticalAlign', 'backgroundColor'] as const
 
@@ -74,10 +97,11 @@ export const Table = Extension.create({
   addExtensions() {
     return [
       TableKit.configure({
-        table: { resizable: true },
+        table: false,
         tableCell: false,
         tableHeader: false,
       }),
+      NoteTableNode.configure({ resizable: true }),
       NoteTableCell,
       NoteTableHeader,
     ]

@@ -451,6 +451,9 @@ theme is active.
     --note-inline-code-background: #292927;
     --note-inline-code-text-color: #d27b2b;
     --note-inline-code-font-family: var(--font-family-mono);
+    --note-spoiler-background: #2a2a2a;               /* The bar over hidden text */
+    --note-spoiler-background-hover: #2a2a2a;         /* The bar under the pointer */
+    --note-spoiler-revealed-background: #2a2a2a;  /* Behind spoiler text once it is shown */
 
     /* Lists and task lists */
     --note-list-padding-left: 1.3rem;

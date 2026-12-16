@@ -15,6 +15,7 @@ import { safeFileName } from '@/shared/fileName'
 // serializing (@tiptap/markdown reads each one's `renderMarkdown`); this module first
 // rewrites the document into what Markdown can say:
 //   - images point into the page's images/ folder, which sits next to the file
+//   - a spoiler is written between `||`, as in Discord
 //   - formatting Markdown has no syntax for (colour, underline, sub/superscript, etc.) is
 //     dropped, keeping the text; alignment is an attribute nothing renders anyway
 //   - a table of contents becomes a plain nested list of the headings
@@ -38,8 +39,9 @@ export interface MarkdownExportOptions {
   emoji: (name: string) => string | undefined
 }
 
-// Marks that have Markdown syntax. Any other mark is dropped and its text kept.
-const MARKDOWN_MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link'])
+// Marks that have Markdown syntax (a spoiler's is Discord's `||text||`). Any other
+// mark is dropped and its text kept.
+const MARKDOWN_MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link', 'spoiler'])
 
 // Where a page's images sit, relative to the exported file.
 const IMAGES_DIR = './images/'

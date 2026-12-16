@@ -84,6 +84,9 @@ Light+.
     /* Note editor */
     --note-inline-code-background: #f7f8fa;
     --note-inline-code-text-color: #141414;
+    --note-spoiler-background: #f3f3f3;
+    --note-spoiler-background-hover: #f3f3f3;
+    --note-spoiler-revealed-background: #f3f3f3;
     --note-list-marker-color: var(--color-icon);
     --note-task-list-checkbox-border-color: #7a7a7a;
     --note-framed-block-border: 1px solid #e6e6e6;
