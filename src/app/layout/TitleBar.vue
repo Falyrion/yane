@@ -31,6 +31,7 @@ import { useTabItems } from '@/app/layout/tabs/useTabItems'
 import { useTabShortcuts } from '@/app/layout/tabs/useTabShortcuts'
 import { useTabsStore } from '@/features/pages'
 import { useSidebarPrefsStore } from '@/features/settings'
+import Logo from '@/shared/ui/Logo.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -141,12 +142,12 @@ onBeforeUnmount(() => {
       <TabList class="titlebar__tab-list" />
     </template>
 
-    <!-- The app's name, over the sidebar while it is open full width. -->
+    <!-- The app's logo, over the sidebar while it is open full width. -->
     <span
       v-if="showTabs && !isNarrow && !sidebarPrefs.collapsed"
       class="titlebar__brand"
       data-tauri-drag-region
-    >{{ t('app.titleBar.brand') }}</span>
+    ><Logo :label="t('app.titleBar.brand')" /></span>
 
     <TabStrip
       v-if="showTabs && !isNarrow"
@@ -231,7 +232,7 @@ onBeforeUnmount(() => {
   margin-left: 0;
 }
 
-/* The app's name over the sidebar, in line with its search field (the sidebar's 10px
+/* The app's logo over the sidebar, in line with its search field (the sidebar's 10px
    padding). Out of the flow, so the tabs keep their place; on macOS it moves right
    of the traffic lights. Dragging it moves the window, as the empty bar does. */
 .titlebar__brand {
@@ -242,9 +243,15 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   color: var(--titlebar-brand-text-color);
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+}
+
+/* The logo's box reaches down to the bottom of the "y", so centring the box would set
+   the letters high. Moved down by that much, the middle of the lowercase letters is the
+   middle of the bar. Clicks go through to the span, which is the drag region. */
+.titlebar__brand .yane-logo {
+  height: 12px;
+  transform: translateY(6px);
+  pointer-events: none;
 }
 
 .titlebar--macos .titlebar__brand {
