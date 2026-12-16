@@ -2,6 +2,7 @@ import { watch } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
+import { showDesktopOnly } from '@/shared/desktopOnly'
 import { getNotesRoot, WORKSPACE_DIRNAME } from './notesRoot'
 
 // The folders in the workspace's .yane/ folder that users put their own files in. Either
@@ -34,8 +35,12 @@ export async function watchAppFolder(name: AppFolder, callback: () => void): Pro
   )
 }
 
-// Opens the folder in Explorer / Finder, creating it first if needed.
+// Opens the folder in Explorer / Finder, creating it first if needed. Outside Tauri it
+// only says that this is a desktop app feature (see shared/desktopOnly.ts).
 export async function openAppFolder(name: AppFolder): Promise<void> {
-  if (!isTauri()) return
+  if (!isTauri()) {
+    showDesktopOnly()
+    return
+  }
   await invoke('open_app_folder', { path: await appFolderPath(name) })
 }

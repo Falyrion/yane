@@ -205,8 +205,8 @@
         <p class="settings__info-text">{{ t('settings.theme.info') }}</p>
 
         <div class="theme-buttons">
-          <!-- Outside the desktop app there's no folder to open. -->
-          <button type="button" class="theme-button" :disabled="!isTauri()" @click="openFolder">
+          <!-- Outside the desktop app there's no folder to open: it says so instead. -->
+          <button type="button" class="theme-button" @click="openFolder">
             {{ t('settings.theme.openFolder') }}
           </button>
         </div>
@@ -349,7 +349,7 @@
           <button
             type="button"
             class="theme-button"
-            :disabled="!isTauri() || checkingForUpdates"
+            :disabled="checkingForUpdates"
             @click="updatesStore.checkNow"
           >
             {{ t('settings.updates.checkNow') }}

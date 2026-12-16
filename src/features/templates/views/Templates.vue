@@ -3,7 +3,6 @@
   import { useRouter } from 'vue-router';
   import { useI18n } from 'vue-i18n';
   import { openAppFolder, watchAppFolder } from '@/features/workspace';
-  import { isTauri } from '@/shared/platform';
   import TemplateCards from '../components/TemplateCards.vue';
   import { BUILT_IN_TEMPLATES } from '../builtInTemplates';
   import { addPageFromTemplate, type PageTemplate } from '../pageTemplate';
@@ -122,8 +121,8 @@
           {{ t('templates.createFailed', { title: failed.meta.title || t('common.untitled') }) }}
         </p>
 
-        <!-- Outside the desktop app there's no folder to open. -->
-        <button type="button" class="templates__button" :disabled="!isTauri()" @click="openFolder">
+        <!-- Outside the desktop app there's no folder to open: it says so instead. -->
+        <button type="button" class="templates__button" @click="openFolder">
           {{ t('templates.custom.openFolder') }}
         </button>
         <p v-if="folderError" class="templates__error" role="alert">{{ folderError }}</p>

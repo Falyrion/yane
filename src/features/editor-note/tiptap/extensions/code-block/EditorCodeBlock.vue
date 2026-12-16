@@ -31,6 +31,7 @@ import { useCodeBlockLanguageStore } from './codeBlockLanguageStore'
 import { codeExportExtension, codeExportFileName, codeExportText } from './codeExport'
 import { isTauri } from '@/shared/platform'
 import { revealInExplorer } from '@/shared/reveal'
+import { downloadTextFile } from '@/shared/downloadFile'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -137,10 +138,8 @@ function toggleLineWrap() {
 // dialog itself asks before replacing an existing file.
 //
 // Picking a path in the dialog allows writing to exactly that file (the dialog
-// plugin adds it to the fs scope), so no wider write permission is needed. Only
-// offered in the app: the browser build has no file system.
-const canExport = isTauri()
-
+// plugin adds it to the fs scope), so no wider write permission is needed. The
+// browser build has no file system, so there the file is downloaded under that name.
 async function exportFile() {
   closeMoreMenu()
   const code = props.node.textContent
@@ -149,6 +148,11 @@ async function exportFile() {
   const language = props.node.attrs.language
   const fileName = codeExportFileName(language)
   const extension = codeExportExtension(language)
+
+  if (!isTauri()) {
+    downloadTextFile(fileName, codeExportText(language, code))
+    return
+  }
 
   const [{ save, message }, { writeTextFile }, { downloadDir, join }] = await Promise.all([
     import('@tauri-apps/plugin-dialog'),
@@ -444,10 +448,9 @@ onBeforeUnmount(() => {
             </span>
           </button>
 
-          <span v-if="canExport" class="code-block__more-sep" aria-hidden="true" />
+          <span class="code-block__more-sep" aria-hidden="true" />
 
           <button
-            v-if="canExport"
             type="button"
             class="code-block__more-item"
             role="menuitem"

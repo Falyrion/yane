@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRootPathStore } from '@/features/workspace'
 import { checkLatestRelease, type UpdateResult } from '@/features/updates/model/release'
 import { isTauri } from '@/shared/platform'
+import { showDesktopOnly } from '@/shared/desktopOnly'
 // The app's version, set in package.json (see Settings.vue).
 import { version as appVersion } from '../../../../package.json'
 
@@ -33,7 +34,13 @@ export const useUpdatesStore = defineStore('updates', () => {
   }
 
   // User action: check now. Settings shows every outcome, so there's no toast.
+  // The browser demo is always the newest version, so there it only says that updates
+  // are a desktop app thing.
   async function checkNow(): Promise<void> {
+    if (!isTauri()) {
+      showDesktopOnly()
+      return
+    }
     if (checking.value) return
     checking.value = true
     result.value = null

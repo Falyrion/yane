@@ -5,6 +5,7 @@
   import { useRootPathStore } from '@/features/workspace/stores/rootPathStore';
   import { useI18n } from 'vue-i18n';
   import { isTauri } from '@/shared/platform';
+  import { showDesktopOnly } from '@/shared/desktopOnly';
 
   const { t } = useI18n();
 
@@ -69,8 +70,14 @@
 
   // The welcome page creates and opens workspaces. It opens as on the first start:
   // an earlier missing-workspace notice would show its list view instead.
+  // The browser demo has one workspace and no file system, so there it only says that
+  // this is a desktop app feature.
   function addWorkspace() {
     showMenu.value = false
+    if (!tauri) {
+      showDesktopOnly()
+      return
+    }
     rootPathStore.clearMissing()
     router.push('/welcome')
   }
@@ -153,13 +160,12 @@
 
       <div class="workspace-menu__divider" role="separator"></div>
 
-      <!-- Opens the welcome page, which creates or opens a workspace. Disabled in
-           the browser demo. -->
+      <!-- Opens the welcome page, which creates or opens a workspace. In the browser
+           demo it says that this needs the desktop app. -->
       <button
         type="button"
         class="workspace-menu__item"
         :title="t('workspace.switcher.addTitle')"
-        :disabled="!tauri"
         @click="addWorkspace"
       >
         <span class="workspace-menu__check">
