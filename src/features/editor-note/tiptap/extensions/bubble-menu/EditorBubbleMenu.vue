@@ -44,6 +44,7 @@ function shouldShow({ editor, state, from, to }) {
   if (editor.isActive('image')) return false
   if (editor.isActive('codeBlock')) return false
   if (editor.isActive('blockMath')) return false
+  if (editor.isActive('mermaidBlock')) return false
   if (editor.isActive('tocBlock')) return false
   // The whiteboard block is an atom; selecting it (on insert, or by arrow-keying
   // onto it) is a non-empty NodeSelection, which would otherwise trip the text

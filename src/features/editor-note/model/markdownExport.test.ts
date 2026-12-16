@@ -43,6 +43,7 @@ const extensions: AnyExtension[] = [
   Node.create({ name: 'timelineBlock', group: 'block', atom: true }),
   Node.create({ name: 'pdfBlock', group: 'block', atom: true }),
   Node.create({ name: 'htmlBlock', group: 'block', atom: true }),
+  Node.create({ name: 'mermaidBlock', group: 'block', atom: true, addAttributes: () => ({ code: { default: '' } }) }),
   Node.create({ name: 'callout', group: 'block', content: 'block+' }),
 ]
 
@@ -249,6 +250,15 @@ describe('noteToMarkdown', () => {
     expect(md).toContain('$$\nE=mc^2\n$$')
     expect(md).toContain('```ts\nconst a = 1\n```')
     expect(md).toMatch(/\n\n\| A +\| B +\|/)
+  })
+
+  it('writes a diagram as a mermaid fence, and leaves out an empty one', () => {
+    const md = toMarkdown(
+      { type: 'mermaidBlock', attrs: { code: 'flowchart LR\n    a --> b' } },
+      { type: 'mermaidBlock', attrs: { code: '  ' } },
+      p(text('After')),
+    )
+    expect(md).toBe('# My note\n\n```mermaid\nflowchart LR\n    a --> b\n```\n\nAfter\n')
   })
 
   it("writes a table column's alignment, and leaves out cell colors and vertical alignment", () => {

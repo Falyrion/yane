@@ -446,11 +446,12 @@ Math (equations)
   cursor: pointer;
 }
 
-/* Selected (editing): framed in the source field's border, with the source field
-   below the preview. The transparent border above keeps the frame from moving
+/* Editing (selected by a click or the arrow keys, not by a drag; see the node
+   view): framed in the source field's border, with the source field below the
+   preview. The transparent border above keeps the frame from moving
    the page. Within a selection over several blocks the shared block ring is drawn
    around the frame (see "Selected block" below). */
-.ProseMirror .math-block.is-selected {
+.ProseMirror .math-block.is-editing {
   border: var(--note-framed-block-border);
   cursor: default;
 }
@@ -485,11 +486,14 @@ Math (equations)
   color: var(--note-math-source-text-color);
   font-family: var(--note-math-source-font-family);
   font-size: var(--font-size-sm);
+  /* Every character as typed: the mono font would otherwise join "->", "<=" and the
+     like into a single glyph. */
+  font-variant-ligatures: none;
   line-height: 1.5;
   outline: none;
 }
 
-.ProseMirror .math-block.is-selected .math-block__source {
+.ProseMirror .math-block.is-editing .math-block__source {
   display: block;
 }
 
@@ -504,7 +508,7 @@ Math (equations)
   user-select: none;
 }
 
-.ProseMirror .math-block.is-selected .math-block__hint {
+.ProseMirror .math-block.is-editing .math-block__hint {
   display: block;
 }
 
@@ -532,6 +536,123 @@ Math (equations)
   color: var(--note-math-error-text-color);
   font-family: var(--note-math-source-font-family);
   font-size: 0.9em;
+}
+
+/* --------------------------------------------------------------------------
+Diagram (Mermaid)
+Laid out like the block equation above: the drawn diagram, and while the block
+is selected a source field and caption under it (extensions/mermaid-block).
+-------------------------------------------------------------------------- */
+
+.ProseMirror .mermaid-block {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.ProseMirror .mermaid-block.is-editing {
+  border: var(--note-framed-block-border);
+  cursor: default;
+}
+
+/* Mermaid's SVG, centered. It comes with width="100%" and a max-width of its own
+   size, so it shrinks to fit a narrow note but never grows past its size. */
+.ProseMirror .mermaid-block__preview {
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.ProseMirror .mermaid-block__preview svg {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* No shadows in diagrams. renderMermaid.ts turns off the theme's drop shadow, but
+   some diagram types (timeline, the "neo" look) add a shadow filter of their own.
+   Mermaid's styles are scoped to the SVG's id, so this needs !important. */
+.ProseMirror .mermaid-block__preview svg * {
+  filter: none !important;
+}
+
+/* Placeholder while Mermaid loads, and when the diagram has no source yet. */
+.ProseMirror .mermaid-block__preview.is-empty {
+  padding: 20px 0;
+  color: var(--note-mermaid-placeholder-text-color);
+  font-size: var(--font-size-md);
+  font-style: italic;
+}
+
+/* Mermaid's message for source it couldn't read. */
+.ProseMirror .mermaid-block__error {
+  margin: 8px 2px 0;
+  color: var(--note-mermaid-error-text-color);
+  font-family: var(--note-mermaid-source-font-family);
+  font-size: var(--font-size-xs);
+  font-variant-ligatures: none;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+/* Source editor, hidden until the block is selected (see the node view). */
+.ProseMirror .mermaid-block__source {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  resize: none;
+  overflow: hidden;
+  border: var(--note-framed-block-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--note-mermaid-source-text-color);
+  font-family: var(--note-mermaid-source-font-family);
+  font-size: var(--font-size-sm);
+  /* Every character as typed: the mono font would otherwise join "-->" and the like
+     into a single arrow glyph. */
+  font-variant-ligatures: none;
+  line-height: 1.5;
+  tab-size: 4;
+  outline: none;
+}
+
+.ProseMirror .mermaid-block.is-editing .mermaid-block__source {
+  display: block;
+}
+
+.ProseMirror .mermaid-block__source::placeholder {
+  color: var(--note-mermaid-placeholder-text-color);
+}
+
+/* Caption under the source ("Supports Mermaid diagrams. Learn more"), shown with it. */
+.ProseMirror .mermaid-block__hint {
+  display: none;
+  margin: 6px 2px 0;
+  color: var(--note-mermaid-hint-text-color);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  cursor: default;
+  user-select: none;
+}
+
+.ProseMirror .mermaid-block.is-editing .mermaid-block__hint {
+  display: block;
+}
+
+.ProseMirror .mermaid-block__hint a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ProseMirror .mermaid-block__hint a svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
 }
 
 /* --------------------------------------------------------------------------
@@ -953,7 +1074,7 @@ another (PDFs, page references) close up into a list. Inside a callout or
 quote the first and last child lose their margins (see those blocks).
 -------------------------------------------------------------------------- */
 
-.ProseMirror :is(.toc-block, blockquote, .callout, .code-block, .math-block, .tableWrapper, hr, .tiptap-image, .pdf-block, .html-block, .page-ref, .whiteboard-block, .timeline-block) {
+.ProseMirror :is(.toc-block, blockquote, .callout, .code-block, .math-block, .mermaid-block, .tableWrapper, hr, .tiptap-image, .pdf-block, .html-block, .page-ref, .whiteboard-block, .timeline-block) {
   margin: 0 0 var(--note-block-margin-bottom);
 }
 
@@ -972,7 +1093,7 @@ blocks (sketch, timeline) get it over their border, so the frame itself
 turns into the ring.
 -------------------------------------------------------------------------- */
 
-.ProseMirror:not(.has-node-selection) .ProseMirror-selectednode:is(.toc-block, blockquote, .callout, .code-block, .math-block, .page-ref, .pdf-block, .html-block),
+.ProseMirror:not(.has-node-selection) .ProseMirror-selectednode:is(.toc-block, blockquote, .callout, .code-block, .math-block, .mermaid-block, .page-ref, .pdf-block, .html-block),
 .ProseMirror:not(.has-node-selection) .tiptap-image.ProseMirror-selectednode .tiptap-image__frame {
   outline: 2px solid var(--note-block-ring-color-selected);
   outline-offset: 2px;

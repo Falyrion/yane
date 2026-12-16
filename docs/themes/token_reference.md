@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 495 of them, with the value the Dark theme gives them
+Every token a theme can set: 505 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -628,7 +628,7 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-table-add-button-background-hover` | `var(--color-fill-hover)` |  |
 | `--note-table-add-button-text-color-hover` | `var(--color-text-bright)` |  |
 
-### Image, math, PDF, HTML embed, page reference
+### Image
 
 | Token | Default | Used for |
 |---|---|---|
@@ -640,19 +640,61 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-image-broken-border-color` | `var(--color-border-strong)` |  |
 | `--note-image-broken-text-color` | `var(--note-muted-text-color)` |  |
 | `--note-image-caption-text-color` | `var(--note-muted-text-color)` |  |
+
+### Math
+
+| Token | Default | Used for |
+|---|---|---|
 | `--note-math-source-text-color` | `var(--note-text-color)` |  |
 | `--note-math-source-font-family` | `var(--font-family-mono)` | LaTeX while it is edited, and errors |
 | `--note-math-placeholder-text-color` | `var(--note-muted-text-color)` |  |
 | `--note-math-hint-text-color` | `var(--note-muted-text-color)` |  |
 | `--note-math-error-text-color` | `#ff6b6b` |  |
+
+### Mermaid block
+
+| Token | Default | Used for |
+|---|---|---|
+| `--note-mermaid-background` | `var(--color-background-page)` | What a diagram is drawn on; how dark it is decides whether Mermaid works out its other colours the dark or the light way |
+| `--note-mermaid-node-background` | `var(--color-background-inset)` | Boxes, actors, classes and other shapes in a diagram |
+
+### --note-mermaid-node-border-color
+
+Var(--color-border-strong);.
+
+| Token | Default | Used for |
+|---|---|---|
+| `--note-mermaid-node-border-color` | `var(--color-background-inset)` |  |
+| `--note-mermaid-text-color` | `var(--note-text-color)` | Labels in a diagram |
+| `--note-mermaid-line-color` | `var(--color-text-subtle)` | Arrows and lines in a diagram |
+| `--note-mermaid-source-text-color` | `var(--note-math-source-text-color)` |  |
+| `--note-mermaid-source-font-family` | `var(--note-math-source-font-family)` | Mermaid source while it is edited, and errors |
+| `--note-mermaid-placeholder-text-color` | `var(--note-math-placeholder-text-color)` |  |
+| `--note-mermaid-hint-text-color` | `var(--note-math-hint-text-color)` |  |
+| `--note-mermaid-error-text-color` | `var(--note-math-error-text-color)` |  |
+
+### PDF
+
+| Token | Default | Used for |
+|---|---|---|
 | `--note-pdf-block-text-color` | `var(--note-text-color)` |  |
 | `--note-pdf-block-name-placeholder-text-color` | `var(--color-icon)` |  |
+
+### HTML embed
+
+| Token | Default | Used for |
+|---|---|---|
 | `--note-html-block-title-text-color` | `var(--note-text-color)` | "Embed HTML", or that the file is missing |
 | `--note-html-block-hint-text-color` | `var(--note-muted-text-color)` | The warning and hint under it |
 | `--note-html-block-toolbar-border` | `var(--note-image-toolbar-border)` |  |
 | `--note-html-block-toolbar-button-text-color` | `var(--note-image-toolbar-button-text-color)` |  |
 | `--note-html-block-resize-handle-background` | `var(--note-image-resize-handle-background)` |  |
 | `--note-html-block-resize-handle-border-color` | `var(--note-image-resize-handle-border-color)` |  |
+
+### Page reference
+
+| Token | Default | Used for |
+|---|---|---|
 | `--note-page-reference-text-color` | `var(--note-text-color)` |  |
 | `--note-page-reference-deleted-text-color` | `var(--color-icon)` |  |
 

@@ -201,6 +201,14 @@ function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] 
       return [{ type: 'text', text: title, ...(marks ? { marks } : {}) }]
     }
 
+    // A ```mermaid fence, which GitHub, Obsidian and others draw as the diagram. An
+    // empty diagram is left out.
+    case 'mermaidBlock': {
+      const code = typeof node.attrs?.code === 'string' ? node.attrs.code : ''
+      if (!code.trim()) return []
+      return [{ type: 'codeBlock', attrs: { language: 'mermaid' }, content: [{ type: 'text', text: code }] }]
+    }
+
     // Its file and scripts have no Markdown form, so it leaves a note that it was there.
     case 'htmlBlock':
       return [paragraph(i18n.global.t('editorNote.html.exportPlaceholder'))]

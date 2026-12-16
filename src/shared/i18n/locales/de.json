@@ -567,6 +567,14 @@
             "hint": "Unterstützt LaTeX / KaTeX.",
             "learnMore": "Mehr erfahren"
         },
+        "mermaid": {
+            "empty": "Leeres Diagramm",
+            "loading": "Diagramm wird geladen…",
+            "sourceLabel": "Mermaid-Quelltext",
+            "placeholder": "Diagramm beschreiben…",
+            "hint": "Unterstützt Mermaid-Diagramme.",
+            "learnMore": "Mehr erfahren"
+        },
         "pageDeleted": "Seite gelöscht",
         "pdf": {
             "openFailed": "Das PDF konnte nicht geöffnet werden. Die Datei wurde vielleicht verschoben oder gelöscht.",
@@ -617,6 +625,7 @@
                 "custom": "Benutzerdefinierter Block",
                 "sketch": "Skizze",
                 "timeline": "Zeitleiste",
+                "diagram": "Mermaid-Diagramm",
                 "image": "Bild",
                 "video": "Video",
                 "audio": "Audio",

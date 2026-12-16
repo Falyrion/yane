@@ -14,6 +14,7 @@ import TextAlign from '@tiptap/extension-text-align'
 vi.mock('@/features/editor-note/tiptap/extensions/callout/EditorCallout.vue', () => ({ default: {} }))
 vi.mock('@/features/editor-note/tiptap/extensions/code-block/EditorCodeBlock.vue', () => ({ default: {} }))
 vi.mock('@/features/editor-note/tiptap/extensions/math/EditorBlockMath.vue', () => ({ default: {} }))
+vi.mock('@/features/editor-note/tiptap/extensions/mermaid-block/EditorMermaidBlock.vue', () => ({ default: {} }))
 vi.mock('@/features/editor-note/tiptap/extensions/table-of-contents/EditorTocBlock.vue', () => ({ default: {} }))
 vi.mock('@/features/editor-note/tiptap/extensions/timeline-block/EditorTimelineBlock.vue', () => ({ default: {} }))
 vi.mock('@/features/editor-note/tiptap/extensions/emoji/suggestion', () => ({ suggestion: {} }))
@@ -27,6 +28,7 @@ import { Callout } from '@/features/editor-note/tiptap/extensions/callout/Callou
 import { CodeBlock } from '@/features/editor-note/tiptap/extensions/code-block/CodeBlock'
 import { Emoji } from '@/features/editor-note/tiptap/extensions/emoji/Emoji'
 import { Mathematics } from '@/features/editor-note/tiptap/extensions/math/Mathematics'
+import { MermaidBlock } from '@/features/editor-note/tiptap/extensions/mermaid-block/MermaidBlock'
 import { Table } from '@/features/editor-note/tiptap/extensions/table/Table'
 import { TocBlock } from '@/features/editor-note/tiptap/extensions/table-of-contents/TocBlock'
 import { TimelineBlock } from '@/features/editor-note/tiptap/extensions/timeline-block/TimelineBlock'
@@ -54,6 +56,7 @@ const schema = getSchema([
   Table,
   Callout,
   ...Mathematics,
+  MermaidBlock,
   TocBlock,
   TimelineBlock,
   BulletList,

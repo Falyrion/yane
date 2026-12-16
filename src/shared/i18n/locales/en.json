@@ -567,6 +567,14 @@
       "hint": "Supports LaTeX / KaTeX.",
       "learnMore": "Learn more"
     },
+    "mermaid": {
+      "empty": "Empty diagram",
+      "loading": "Loading diagram…",
+      "sourceLabel": "Mermaid source",
+      "placeholder": "Describe a diagram…",
+      "hint": "Supports Mermaid diagrams.",
+      "learnMore": "Learn more"
+    },
     "pageDeleted": "Page deleted",
     "pdf": {
       "openFailed": "The PDF couldn't be opened. Its file may have been moved or deleted.",
@@ -617,6 +625,7 @@
         "custom": "Custom block",
         "sketch": "Sketch",
         "timeline": "Timeline",
+        "diagram": "Mermaid-Diagram",
         "image": "Image",
         "video": "Video",
         "audio": "Audio",

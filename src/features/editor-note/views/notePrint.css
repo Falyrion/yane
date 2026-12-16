@@ -110,6 +110,8 @@ html.note-printing :is(
   .tiptap-image__toolbar,
   .math-block__source,
   .math-block__hint,
+  .mermaid-block__source,
+  .mermaid-block__hint,
   .wb__toolbar,
   .wb__zoom,
   .wb__text-editor,

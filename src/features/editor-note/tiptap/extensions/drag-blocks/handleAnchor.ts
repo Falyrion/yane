@@ -16,7 +16,7 @@
 //     such as a callout's emoji or a code block's line numbers, doesn't count);
 //   - a <br>, which is what an empty line of text holds.
 // A divider lines up with its line. A block with none of these (an image, a
-// whiteboard, an HTML embed) keeps the handle at its top.
+// whiteboard, an HTML embed, a diagram) keeps the handle at its top.
 // -----------------------------------------------------------------------
 
 const ANCHOR_ATTRIBUTE = 'data-drag-handle-anchor'

@@ -6,18 +6,18 @@
 // with a click-to-edit block:
 //
 //   - normal state: just the KaTeX preview, centered;
-//   - selected (clicked, or arrowed onto): a LaTeX source <textarea> appears
-//     below the preview and is focused. Typing updates the preview live; the
-//     value is committed to the node's `latex` attribute on blur (one undo step
-//     per edit rather than one per keystroke). A small caption under it links to
-//     KaTeX's list of supported functions.
+//   - selected (clicked, or arrowed onto, but not dragged): a LaTeX source
+//     <textarea> appears below the preview and is focused. Typing updates the
+//     preview live; the value is committed to the node's `latex` attribute on
+//     blur (one undo step per edit rather than one per keystroke). A small
+//     caption under it links to KaTeX's list of supported functions.
 //
 // The source lives in the document (`attrs.latex`), so the note JSON always
 // reflects what's shown. The <textarea> is contenteditable="false" and stops its
 // own events so ProseMirror never treats it as content or acts on its keys.
 // -----------------------------------------------------------------------
 
-import { ref, watch, nextTick, onMounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { Selection } from '@tiptap/pm/state'
 import katex from 'katex'
@@ -81,20 +81,50 @@ watch(
   },
 )
 
-// Reveal + focus the source the moment the node is selected.
+// Whether the source field is open. It opens when the block is selected by a click
+// or the arrow keys, but not when it's selected because it's being dragged: the drag
+// handle selects it as the drag starts and the drop selects it where it lands (see
+// drag-blocks/DragSelection.ts). A click on the block opens it then.
+const editing = ref(false)
+
+function startEditing() {
+  editing.value = true
+  nextTick(() => {
+    autosize()
+    const el = sourceEl.value
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  })
+}
+
+// Immediate, since a moved block gets a new node view that may start out selected.
 watch(
   () => props.selected,
   (isSelected) => {
-    if (!isSelected) return
-    nextTick(() => {
-      autosize()
-      const el = sourceEl.value
-      if (!el) return
-      el.focus()
-      el.setSelectionRange(el.value.length, el.value.length)
-    })
+    if (!isSelected) {
+      editing.value = false
+      return
+    }
+    if (props.editor.storage.dragSelection?.selectedByDrag) return
+    startEditing()
   },
+  { immediate: true },
 )
+
+// A click on a block that's selected but closed (just dragged) opens the source.
+// Clicks in the source field itself stop before they get here.
+function onBlockClick() {
+  if (props.selected && !editing.value) startEditing()
+}
+
+// A drag that starts while the source is open closes it. The source was already
+// committed: pressing the drag handle took the focus from it.
+function onTransaction() {
+  if (editing.value && props.editor.view.dragging) editing.value = false
+}
+onMounted(() => props.editor.on('transaction', onTransaction))
+onBeforeUnmount(() => props.editor.off('transaction', onTransaction))
 
 function onInput(event) {
   draft.value = event.target.value
@@ -158,7 +188,12 @@ function onKeydown(event) {
 </script>
 
 <template>
-  <NodeViewWrapper class="math-block" :class="{ 'is-selected': selected }" data-type="math-block">
+  <NodeViewWrapper
+    class="math-block"
+    :class="{ 'is-editing': editing }"
+    data-type="math-block"
+    @click="onBlockClick"
+  >
     <!-- data-drag-handle-anchor: the block handle lines up with the formula. -->
     <div ref="previewEl" class="math-block__preview" contenteditable="false" data-drag-handle-anchor />
 

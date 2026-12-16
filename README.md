@@ -176,6 +176,7 @@ A thanks and shoutout to the major open-source projects that make this app possi
 - [Tauri](https://github.com/tauri-apps/tauri): Framework to create small, fast and secure cross-platform applications
 - [TipTap](https://github.com/ueberdosis/tiptap): Headless, rich text editor framework
 - [d3-force](https://github.com/d3/d3-force): To create interactive graph visualizations
+- [mermaid-js](https://github.com/mermaid-js/mermaid): To create flowcharts and diagrams
 
 # ✨ Contributing
 

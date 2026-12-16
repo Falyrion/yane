@@ -278,6 +278,12 @@ function cleanUrl(url) {
   return url?.replace(/^git\+/, '').replace(/^git:\/\//, 'https://').replace(/\.git$/, '') || null
 }
 
+// Packages whose package.json names no license, though their license file does. Checked
+// by hand: the name, and the license that file gives.
+const LICENSE_OVERRIDES = {
+  khroma: 'MIT', // A dependency of mermaid; its `license` file is the MIT license.
+}
+
 function npmPackages() {
   let out
   try {
@@ -291,7 +297,7 @@ function npmPackages() {
     const key = `${json.name}@${json.version}`
     if (seen.has(key)) continue
     const license = typeof json.license === 'string' ? json.license
-      : json.license?.type ?? json.licenses?.map((entry) => entry.type).join(' OR ')
+      : json.license?.type ?? json.licenses?.map((entry) => entry.type).join(' OR ') ?? LICENSE_OVERRIDES[json.name]
     if (!license) throw new Error(`${key}: package.json names no license`)
     const author = typeof json.author === 'string' ? json.author.replace(/\s*[<(].*$/, '') : json.author?.name
     seen.set(key, {

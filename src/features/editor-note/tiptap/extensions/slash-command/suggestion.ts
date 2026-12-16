@@ -26,6 +26,7 @@ import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/
 import { suggestionPlacement } from '@/features/editor-note/tiptap/menuPlacement'
 import { insertFiles } from '@/features/editor-note/tiptap/extensions/file-handler/fileHandler'
 import { useCodeBlockLanguageStore } from '@/features/editor-note/tiptap/extensions/code-block/codeBlockLanguageStore'
+import { EXAMPLE_DIAGRAM } from '@/features/editor-note/tiptap/extensions/mermaid-block/exampleDiagram'
 import { formatDate, formatDateTime, formatTime } from '@/features/editor-note/tiptap/extensions//time/dateTime.js'
 import { useFilesStore, useFileTreeCollapse } from '@/features/pages'
 import type { PageType } from '@/features/pages'
@@ -413,6 +414,20 @@ const items: SlashCommandItem[] = [
     keywords: ['timeline', 'gantt', 'roadmap', 'schedule', 'history', 'chronology', 'dates'],
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).insertTimelineBlock().run(),
+  },
+  {
+    title: 'editorNote.slashCommand.items.diagram',
+    section: 'editorNote.slashCommand.sections.visualizations',
+    // Material icon "flowchart"
+    // icon: 'M15,20V18H11V13H9v2H2V9H9v2h2V6h4V4h7v6H15V8H13v8h2V14h7v6H15Zm2-2h3V16H17v2ZM4,13H7V11H4v2ZM17,8h3V6H17V8Zm0,10V16v2ZM7,13V11v2ZM17,8V6V8Z',
+    // Material icon "account tree"
+    icon: 'M15,21V18H11V8H9v3H2V3H9V6h6V3h7v8H15V8H13v8h2V13h7v8H15ZM4,5V9V5ZM17,15v4V15ZM17,5V9V5Zm0,4h3V5H17V9Zm0,10h3V15H17v4ZM4,9H7V5H4V9Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['diagram', 'mermaid', 'flowchart', 'chart', 'graph', 'sequence', 'uml', 'gantt', 'mindmap'],
+    // Starts with a small example flowchart, drawn right away with its source field
+    // closed (see extensions/mermaid-block). It needs `pos`, like the equation above.
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).insertMermaidBlock({ code: EXAMPLE_DIAGRAM, pos: range.from }).run(),
   },
 
   // -----------------------------------------------------------------------

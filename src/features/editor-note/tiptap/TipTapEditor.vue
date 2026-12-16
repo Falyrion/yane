@@ -17,12 +17,14 @@
   import { Image } from './extensions/image/Image'
   import { MediaFileHandler } from './extensions/file-handler/fileHandler'
   import { Mathematics } from './extensions/math/Mathematics'
+  import { MermaidBlock } from './extensions/mermaid-block/MermaidBlock'
   import { PdfBlock } from './extensions/pdf-block/PdfBlock'
   import { HtmlBlock } from './extensions/html-block/HtmlBlock'
   import { Placeholder } from './extensions/placeholder/Placeholder'
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
   import { DragAutoScroll } from './extensions/drag-blocks/DragAutoScroll'
+  import { DragSelection } from './extensions/drag-blocks/DragSelection'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
   import { Spoiler } from './extensions/spoiler/Spoiler'
@@ -189,6 +191,9 @@
       DropCursorAnimation,
       // Scrolls the note while a drag is near its top or bottom edge.
       DragAutoScroll,
+      // Whether a block was just selected by being dragged, so the equation and diagram
+      // blocks keep their source fields closed then (see extensions/drag-blocks).
+      DragSelection,
       // Keeps the block drag handle visible while the pointer is on a table's controls.
       KeepHandleOverTable,
       // A colour swatch in front of colour codes like #A975FF.
@@ -233,6 +238,10 @@
       // `inlineMath` ($$…$$) and `blockMath` ($$$…$$$) nodes; blockMath has a Vue
       // node view for click-to-edit LaTeX (see extensions/math).
       ...Mathematics,
+
+      // Diagrams drawn by Mermaid from their text source, click-to-edit like a block
+      // equation. Mermaid itself loads with the first diagram (see extensions/mermaid-block).
+      MermaidBlock,
 
       // Headless table of contents: collects headings into `tocItems`, which the
       // EditorTableOfContents mini-map renders (see extensions/table-of-contents).
