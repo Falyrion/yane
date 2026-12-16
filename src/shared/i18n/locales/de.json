@@ -489,6 +489,7 @@
             "code": "Code",
             "superscript": "Hochgestellt",
             "subscript": "Tiefgestellt",
+            "math": "Mathematik",
             "alignLeft": "Links",
             "alignCenter": "Zentriert",
             "alignRight": "Rechts",

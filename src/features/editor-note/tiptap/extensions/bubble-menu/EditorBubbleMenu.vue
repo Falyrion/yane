@@ -153,27 +153,59 @@ function keepFocus(event) {
 // Text decorations
 // -----------------------------------------------------------------------
 
-// The inline marks moved out of the top level into their own fly-out. `mark` is
-// both the mark name (for isActive) and the argument to the generic toggleMark
-// command, so one handler drives them all. `icon` is Material Symbols path data.
-const textDecorations = [
-  { name: 'editorNote.bubbleMenu.bold', mark: 'bold', icon: 'M272-200v-560h221q65 0 120 40t55 111q0 51-23 78.5T643-489q25 11 55.5 41t30.5 88q0 82-63 121t-124 39H272Zm121-112h104q48 0 58.5-24.5T566-372q0-11-10.5-35.5T495-432H393v120Zm0-228h93q33 0 48-17t15-38q0-24-17-39t-44-15h-95v109Z' },
-  { name: 'editorNote.bubbleMenu.italic', mark: 'italic', icon: 'M200-200v-100h160l120-360H320v-100h400v100H580L460-300h140v100H200Z' },
-  { name: 'editorNote.bubbleMenu.underline', mark: 'underline', icon: 'M200-120v-80h560v80H200Zm280-160q-101 0-157-63t-56-167v-330h84v336q0 66 34.5 102t94.5 36q60 0 94.5-36t34.5-102v-336h84v330q0 104-56 167t-157 63Z' },
-  { name: 'editorNote.bubbleMenu.strikethrough', mark: 'strike', icon: 'M80-400v-80h800v80H80Zm340-160v-120H200v-120h560v120H540v120H420Zm0 400v-160h120v160H420Z' },
-  { name: 'editorNote.bubbleMenu.code', mark: 'code', icon: 'M320-240 80-480l240-240 57 57-184 183 183 183-56 57Zm320 0-57-57 184-183-183-183 56-57 240 240-240 240Z' },
+// The inline marks, and inline math, in their own fly-out. Each entry says how to
+// tell it is on (`isActive`, for the check), how to toggle it (`run`) and, if it
+// doesn't always apply, when it can (`can`). Toggling leaves the panel open, unlike
+// the color pickers, so several can be applied in one visit. `icon` is Material
+// Symbols path data.
 
-  { name: 'editorNote.bubbleMenu.superscript', mark: 'superscript', icon: 'M760-600v-80q0-17 11.5-28.5T800-720h80v-40H760v-40h120q17 0 28.5 11.5T920-760v40q0 17-11.5 28.5T880-680h-80v40h120v40H760ZM235-160l185-291-172-269h106l124 200h4l123-200h107L539-451l186 291H618L482-377h-4L342-160H235Z' },
-  // { name: 'Superscript', mark: 'superscript', icon: 'M576 96C576 84.9 570.3 74.6 560.8 68.8C551.3 63 539.6 62.4 529.7 67.4L497.7 83.4C481.9 91.3 475.5 110.5 483.4 126.3C489 137.5 500.3 144 512 144L512 224C494.3 224 480 238.3 480 256C480 273.7 494.3 288 512 288L576 288C593.7 288 608 273.7 608 256C608 238.3 593.7 224 576 224L576 96zM128 128C110.3 128 96 142.3 96 160C96 177.7 110.3 192 128 192L143.3 192L232.9 320L143.3 448L128 448C110.3 448 96 462.3 96 480C96 497.7 110.3 512 128 512L160 512C170.4 512 180.2 506.9 186.2 498.4L272 375.8L357.8 498.4C363.8 507 373.6 512 384 512L416 512C433.7 512 448 497.7 448 480C448 462.3 433.7 448 416 448L400.7 448L311.1 320L400.7 192L416 192C433.7 192 448 177.7 448 160C448 142.3 433.7 128 416 128L384 128C373.6 128 363.8 133.1 357.8 141.6L272 264.2L186.2 141.6C180.2 133.1 170.4 128 160 128L128 128' },
-  { name: 'editorNote.bubbleMenu.subscript', mark: 'subscript', icon: 'M760-160v-80q0-17 11.5-28.5T800-280h80v-40H760v-40h120q17 0 28.5 11.5T920-320v40q0 17-11.5 28.5T880-240h-80v40h120v40H760Zm-525-80 185-291-172-269h106l124 200h4l123-200h107L539-531l186 291H618L482-457h-4L342-240H235Z' },
-  // { name: 'Subscript', mark: 'subscript', icon: 'M128 128C110.3 128 96 142.3 96 160C96 177.7 110.3 192 128 192L143.3 192L232.9 320L143.3 448L128 448C110.3 448 96 462.3 96 480C96 497.7 110.3 512 128 512L160 512C170.4 512 180.2 506.9 186.2 498.4L272 375.8L357.8 498.4C363.8 507 373.6 512 384 512L416 512C433.7 512 448 497.7 448 480C448 462.3 433.7 448 416 448L400.7 448L311.1 320L400.7 192L416 192C433.7 192 448 177.7 448 160C448 142.3 433.7 128 416 128L384 128C373.6 128 363.8 133.1 357.8 141.6L272 264.2L186.2 141.6C180.2 133.1 170.4 128 160 128L128 128zM576 384C576 372.9 570.3 362.6 560.8 356.8C551.3 351 539.6 350.4 529.7 355.4L497.7 371.4C481.9 379.3 475.5 398.5 483.4 414.3C489 425.5 500.3 432 512 432L512 512C494.3 512 480 526.3 480 544C480 561.7 494.3 576 512 576L576 576C593.7 576 608 561.7 608 544C608 526.3 593.7 512 576 512L576 384z' },
-]
-
-// Toggle a mark. Unlike the color pickers, this leaves the panel open so
-// several decorations can be applied in one visit.
-function toggleDecoration(mark) {
-  props.editor.chain().focus().toggleMark(mark).run()
+// A mark: its name is both what isActive asks for and what toggleMark toggles.
+function markDecoration(name, mark, icon) {
+  return {
+    key: mark,
+    name,
+    icon,
+    isActive: (editor) => editor.isActive(mark),
+    run: (editor) => editor.chain().focus().toggleMark(mark).run(),
+  }
 }
+
+const textDecorations = [
+  // Boldness
+  markDecoration('editorNote.bubbleMenu.bold', 'bold', 'M272-200v-560h221q65 0 120 40t55 111q0 51-23 78.5T643-489q25 11 55.5 41t30.5 88q0 82-63 121t-124 39H272Zm121-112h104q48 0 58.5-24.5T566-372q0-11-10.5-35.5T495-432H393v120Zm0-228h93q33 0 48-17t15-38q0-24-17-39t-44-15h-95v109Z'),
+
+  // Italic
+  markDecoration('editorNote.bubbleMenu.italic', 'italic', 'M200-200v-100h160l120-360H320v-100h400v100H580L460-300h140v100H200Z'),
+
+  // Underline
+  markDecoration('editorNote.bubbleMenu.underline', 'underline', 'M200-120v-80h560v80H200Zm280-160q-101 0-157-63t-56-167v-330h84v336q0 66 34.5 102t94.5 36q60 0 94.5-36t34.5-102v-336h84v330q0 104-56 167t-157 63Z'),
+
+  // Strikethrough
+  markDecoration('editorNote.bubbleMenu.strikethrough', 'strike', 'M80-400v-80h800v80H80Zm340-160v-120H200v-120h560v120H540v120H420Zm0 400v-160h120v160H420Z'),
+
+  // Code
+  markDecoration('editorNote.bubbleMenu.code', 'code', 'M320-240 80-480l240-240 57 57-184 183 183 183-56 57Zm320 0-57-57 184-183-183-183 56-57 240 240-240 240Z'),
+
+  // Inline math 
+  // -> This is a node, not a mark: the selected text becomes an equation, or the
+  //    selected equation text again (see Mathematics.ts). Not for a selection across
+  //    several blocks.
+  {
+    key: 'inlineMath',
+    name: 'editorNote.bubbleMenu.math',
+    icon: 'M240-160v-80l260-240-260-240v-80h480v120H431l215 200-215 200h289v120H240Z',
+    isActive: (editor) => editor.isActive('inlineMath'),
+    can: (editor) => editor.can().toggleInlineMath(),
+    run: (editor) => editor.chain().focus().toggleInlineMath().run(),
+  },
+
+  // Superscript
+  markDecoration('editorNote.bubbleMenu.superscript', 'superscript', 'M760-600v-80q0-17 11.5-28.5T800-720h80v-40H760v-40h120q17 0 28.5 11.5T920-760v40q0 17-11.5 28.5T880-680h-80v40h120v40H760ZM235-160l185-291-172-269h106l124 200h4l123-200h107L539-451l186 291H618L482-377h-4L342-160H235Z'),
+
+  // Subscript
+  markDecoration('editorNote.bubbleMenu.subscript', 'subscript', 'M760-160v-80q0-17 11.5-28.5T800-280h80v-40H760v-40h120q17 0 28.5 11.5T920-320v40q0 17-11.5 28.5T880-240h-80v40h120v40H760Zm-525-80 185-291-172-269h106l124 200h4l123-200h107L539-531l186 291H618L482-457h-4L342-240H235Z'),
+  
+]
 
 // -----------------------------------------------------------------------
 // Text alignment
@@ -338,18 +370,19 @@ function onLinkInputBlur() {
       >
         <button
           v-for="d in textDecorations"
-          :key="d.mark"
+          :key="d.key"
           type="button"
           class="bubble-menu__item"
-          :class="{ 'is-active': editor.isActive(d.mark) }"
-          :aria-pressed="editor.isActive(d.mark)"
-          @click="toggleDecoration(d.mark)"
+          :class="{ 'is-active': d.isActive(editor) }"
+          :aria-pressed="d.isActive(editor)"
+          :disabled="d.can && !d.can(editor)"
+          @click="d.run(editor)"
         >
           <span class="bubble-menu__icon">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path :d="d.icon"/></svg>
           </span>
           <span class="bubble-menu__label">{{ t(d.name) }}</span>
-          <span class="bubble-menu__check" :class="{ 'is-shown': editor.isActive(d.mark) }" aria-hidden="true">
+          <span class="bubble-menu__check" :class="{ 'is-shown': d.isActive(editor) }" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/></svg>
           </span>
         </button>
@@ -609,6 +642,13 @@ function onLinkInputBlur() {
   transition-timing-function: var(--toolbar-button-transition-timing-function);
 }
 
+/* An option that doesn't apply to the selection (Math across several blocks). */
+.bubble-menu__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
 .bubble-menu__item:hover {
   background: var(--toolbar-button-background-hover);
   color: var(--toolbar-button-text-color-hover);
@@ -724,7 +764,7 @@ Color section
   left: 100%;
   display: flex;
   flex-direction: column;
-  min-width: 150px;
+  min-width: 180px;
   padding: var(--menu-padding);
   /* margin-left: 8px; */
   transform: translateX(8px);
@@ -749,7 +789,7 @@ Color section
 /* The link fly-out is a little wider to fit a URL, with the input sitting above
    the Apply / Remove rows. */
 .bubble-menu__link-panel {
-  min-width: 220px;
+  min-width: 180px;
   gap: 6px;
 }
 
