@@ -28,6 +28,8 @@ A feature-rich, all-in-one workspace that combines writing and visual thinking i
 
 A feature-rich, all-in-one workspace that combines writing and visual thinking in one app.
 
+![Screenshot of the note editor](./docs/images/note-editor.png)
+
 ## Features
 
 - **Feature-rich note editor**: Structure notes with different blocks, that allow fine-grained, block-level control. The feature-rich editor support many different blocks, like headings, checklists, tables, code blocks, formulas, images, sketches, timelines and much more.
