@@ -135,13 +135,18 @@ const items: SlashCommandItem[] = [
   // Section 'Pages'
   // -----------------------------------------------------------------------
 
+  // Add note page
   {
     title: 'editorNote.slashCommand.items.newPage',
     section: 'editorNote.slashCommand.sections.pages',
-    icon: 'M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z',
+    // icon: 'M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z',
+    icon: 'M11,18h2V15h3V13H13V10H11v3H8v2h3v3ZM6,22q-0.82,0-1.41-0.59T4,20V4Q4,3.17 4.59,2.59T6,2h8l6,6V20q0,0.82-0.59,1.41T18,22H6ZM13,9V4H6V20H18V9H13ZM6,4V9V4V9V20V4Z',
+    iconViewBox: '0 0 24 24',
     keywords: ['page', 'subpage', 'child', 'nested', 'new', 'note'],
     command: ({ editor, range }) => createChildPage(editor, range, 'note'),
   },
+
+  // Add canvas
   {
     title: 'editorNote.slashCommand.items.newCanvas',
     section: 'editorNote.slashCommand.sections.pages',
@@ -150,6 +155,8 @@ const items: SlashCommandItem[] = [
     keywords: ['whiteboard', 'canvas', 'board', 'subpage', 'child', 'new', 'page'],
     command: ({ editor, range }) => createChildPage(editor, range, 'whiteboard'),
   },
+
+  // Link existing page
   {
     title: 'editorNote.slashCommand.items.linkPage',
     section: 'editorNote.slashCommand.sections.pages',
@@ -167,6 +174,7 @@ const items: SlashCommandItem[] = [
   // Section 'Text & Structure'
   // -----------------------------------------------------------------------
 
+  // Headings
   {
     title: 'editorNote.slashCommand.items.heading1',
     section: 'editorNote.slashCommand.sections.text',
@@ -191,6 +199,8 @@ const items: SlashCommandItem[] = [
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).setNode('heading', { level: 3 }).run(),
   },
+
+  // Divider
   {
     title: 'editorNote.slashCommand.items.divider',
     section: 'editorNote.slashCommand.sections.text',
@@ -199,6 +209,8 @@ const items: SlashCommandItem[] = [
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
   },
+
+  // Emoji
   {
     title: 'editorNote.slashCommand.items.emoji',
     section: 'editorNote.slashCommand.sections.text',
@@ -209,6 +221,8 @@ const items: SlashCommandItem[] = [
       // opens the emoji suggestion menu (see ../emoji).
       editor.chain().focus().deleteRange(range).insertContent(':').run(),
   },
+
+  // Special character
   {
     title: 'editorNote.slashCommand.items.specialCharacter',
     section: 'editorNote.slashCommand.sections.text',
@@ -226,6 +240,7 @@ const items: SlashCommandItem[] = [
   // Section 'Lists & Data'
   // -----------------------------------------------------------------------
 
+  // Lists
   {
     title: 'editorNote.slashCommand.items.bulletList',
     section: 'editorNote.slashCommand.sections.lists',
@@ -286,6 +301,8 @@ const items: SlashCommandItem[] = [
         .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
         .run(),
   },
+
+  // Tables
   {
     title: 'editorNote.slashCommand.items.table4',
     section: 'editorNote.slashCommand.sections.lists',
@@ -317,6 +334,7 @@ const items: SlashCommandItem[] = [
   // Section 'Callouts & References'
   // -----------------------------------------------------------------------
 
+  // Table of content
   {
     title: 'editorNote.slashCommand.items.toc',
     section: 'editorNote.slashCommand.sections.references',
@@ -326,6 +344,7 @@ const items: SlashCommandItem[] = [
       editor.chain().focus().deleteRange(range).insertTocBlock().run(),
   },
 
+  // Quote
   {
     title: 'editorNote.slashCommand.items.quote',
     section: 'editorNote.slashCommand.sections.references',
@@ -334,6 +353,8 @@ const items: SlashCommandItem[] = [
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
   },
+
+  // Callout
   {
     title: 'editorNote.slashCommand.items.callout',
     section: 'editorNote.slashCommand.sections.references',
@@ -383,7 +404,7 @@ const items: SlashCommandItem[] = [
       editor.chain().focus().deleteRange(range).insertBlockMath({ latex: 'F = G \\frac{m_1 m_2}{r^2}', pos: range.from }).run(),
   },
 
-  // Custom block
+  // Custom block (Embed HTML)
   {
     title: 'editorNote.slashCommand.items.custom',
     section: 'editorNote.slashCommand.sections.advanced',
@@ -399,6 +420,7 @@ const items: SlashCommandItem[] = [
   // Section 'Visualizations'
   // -----------------------------------------------------------------------
 
+  // Whiteboard
   {
     title: 'editorNote.slashCommand.items.sketch',
     section: 'editorNote.slashCommand.sections.visualizations',
@@ -407,6 +429,8 @@ const items: SlashCommandItem[] = [
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).insertWhiteboardBlock().run(),
   },
+
+  // Timeline
   {
     title: 'editorNote.slashCommand.items.timeline',
     section: 'editorNote.slashCommand.sections.visualizations',
@@ -415,6 +439,8 @@ const items: SlashCommandItem[] = [
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).insertTimelineBlock().run(),
   },
+
+  // Mermaid diagram
   {
     title: 'editorNote.slashCommand.items.diagram',
     section: 'editorNote.slashCommand.sections.visualizations',
@@ -434,6 +460,7 @@ const items: SlashCommandItem[] = [
   // Section 'Media & Files'
   // -----------------------------------------------------------------------
 
+  // Image
   {
     title: 'editorNote.slashCommand.items.image',
     section: 'editorNote.slashCommand.sections.media',
@@ -446,6 +473,7 @@ const items: SlashCommandItem[] = [
       pickAndInsertFiles(editor, 'image/*')
     },
   },
+  
   // {
   //   title: 'editorNote.slashCommand.items.video',
   //   section: 'editorNote.slashCommand.sections.media',
@@ -462,6 +490,8 @@ const items: SlashCommandItem[] = [
   //   keywords: ['audio', 'media'],
   //   command: ({ editor, range }) => {},
   // },
+
+  // PDF
   {
     title: 'editorNote.slashCommand.items.pdf',
     section: 'editorNote.slashCommand.sections.media',
@@ -475,6 +505,8 @@ const items: SlashCommandItem[] = [
       pickAndInsertFiles(editor, 'application/pdf,.pdf')
     },
   },
+
+  // Embed HTML
   {
     title: 'editorNote.slashCommand.items.html',
     section: 'editorNote.slashCommand.sections.media',
