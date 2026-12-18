@@ -1,3 +1,4 @@
+import { SHAPE_FONT_SIZE } from '@/features/editor-whiteboard/items/shapes'
 import { STICKY_NOTE_COLORS, STICKY_NOTE_FONT_SIZE } from '@/features/editor-whiteboard/items/stickyNote'
 import { DEFAULT_FONT_SIZE, UNSET_FONT_SIZE } from '@/features/editor-whiteboard/items/text'
 import type { ItemStyle, StyleGroup } from '@/features/editor-whiteboard/items/types'
@@ -12,6 +13,7 @@ export interface StyleSetting {
   field: keyof ItemStyle // the field on the item
   label: string // the translation key of its name
   none?: string // the translation key of the null option's name, where there is one
+  noneMark?: 'auto' // how the null option looks: a slashed circle for "none", unless it means "automatic"
   control: 'color' | 'size' | 'lineStyle' | 'corners' | 'slider'
   options: readonly StyleOption[] // none for a slider, which has a range instead
   unset: StyleOption // what an item without this field is drawn with
@@ -124,8 +126,26 @@ const STICKY_NOTE_FONT_SIZE_SETTING: StyleSetting = {
   range: { min: 10, max: 40 },
 }
 
+// The text in a shape: its size, and a colour, or else one picked to read on the fill.
+// Only a shape with text shows these (see BoardSession.styleSettings).
+const SHAPE_TEXT_SIZE: StyleSetting = {
+  ...TEXT_FONT_SIZE,
+  unset: SHAPE_FONT_SIZE,
+  range: { min: 8, max: 72 },
+}
+
+const TEXT_COLOR: StyleSetting = {
+  field: 'textColor',
+  label: 'editorWhiteboard.styles.textColor',
+  none: 'editorWhiteboard.styles.autoTextColor',
+  noneMark: 'auto',
+  control: 'color',
+  unset: null,
+  options: [null, ...COLORS],
+}
+
 const SETTINGS: Record<StyleGroup, readonly StyleSetting[]> = {
-  shape: [COLOR, FILL, THICKNESS, LINE_STYLE],
+  shape: [COLOR, FILL, THICKNESS, LINE_STYLE, SHAPE_TEXT_SIZE, TEXT_COLOR],
   connector: [COLOR, THICKNESS, LINE_STYLE],
   pen: [COLOR, THICKNESS, LINE_STYLE],
   highlighter: [HIGHLIGHTER_COLOR, HIGHLIGHTER_THICKNESS],

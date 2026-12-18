@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 505 of them, with the value the Dark theme gives them
+Every token a theme can set: 506 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -426,7 +426,7 @@ Home and the welcome screen.
 | `--sidebar-footer-button-text-color` | `var(--color-text-faint)` | Home, Settings at the bottom |
 | `--sidebar-workspace-button-text-color` | `var(--color-text-quiet)` |  |
 | `--sidebar-file-tree-guide-color` | `color-mix(in srgb, var(--color-tint) 8%, transparent)` | The line beside sub-pages |
-| `--sidebar-file-tree-drop-indicator-color` | `var(--note-drop-cursor-color)` | The editor's drop line |
+| `--sidebar-file-tree-drop-indicator-color` | `var(--color-focus)` | The editor's drop line |
 | `--sidebar-file-tree-drop-target-background` | `var(--sidebar-item-background-selected)` | A page a page is dropped into |
 | `--sidebar-item-offset-hover` | `2px` | How far a row slides right on hover: sidebar, file tree, recent pages |
 | `--sidebar-file-tree-chevron-transition-duration` | `0.25s` | A folder's chevron pops and turns in on hover |
@@ -769,10 +769,11 @@ A selected tool is shown with the hover fill, not the accent.
 |---|---|---|
 | `--whiteboard-canvas-background` | `var(--color-background-page)` |  |
 | `--whiteboard-canvas-grid-dot-color` | `color-mix(in srgb, var(--color-tint) 20%, transparent)` |  |
-| `--whiteboard-selection-color` | `var(--note-drop-cursor-color)` | Outlines and handles, in step with the editor's drop line |
+| `--whiteboard-selection-color` | `var(--color-focus)` | Outlines and handles |
 | `--whiteboard-selection-box-background` | `color-mix(in srgb, var(--whiteboard-selection-color) 12%, transparent)` |  |
 | `--whiteboard-selection-handle-fill-color` | `#ffffff` |  |
 | `--whiteboard-sticky-note-shadow-color` | `rgb(0 0 0 / 60%)` |  |
+| `--whiteboard-shape-text-color` | `var(--color-text-strong)` | Text in a shape without a fill, as in a note |
 | `--whiteboard-image-placeholder-fill-color` | `#4a4f55` |  |
 | `--whiteboard-image-missing-icon-color` | `#8a8f95` |  |
 | `--whiteboard-click-spark-color` | `var(--color-text-bright)` | Sparks where the Select tool clicks on empty space |

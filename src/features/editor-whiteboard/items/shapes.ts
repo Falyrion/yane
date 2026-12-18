@@ -1,9 +1,15 @@
+import { onBoardFontChanged } from '@/features/editor-whiteboard/items/text'
+import { drawWrappedText, wrapLines } from '@/features/editor-whiteboard/items/textLayout'
+import { boxTransformed } from '@/features/editor-whiteboard/items/transform'
 import { distanceToSegment, inflate, pointInPolygon, tenth } from '@/features/editor-whiteboard/model/geometry'
 import { BOX_ANCHORS } from '@/features/editor-whiteboard/items/types'
-import type { Anchors, BoardItem, CanvasContext, DrawContext, ItemStyle, ItemType } from '@/features/editor-whiteboard/items/types'
+import type { Box, Matrix } from '@/features/editor-whiteboard/model/geometry'
+import type { Anchors, BoardItem, CanvasContext, DrawContext, ItemStyle, ItemType, ResizeLimits } from '@/features/editor-whiteboard/items/types'
 
 // Closed shapes filling their box. A click anywhere inside counts, not only on the
 // stroke, and an unfilled one still shows only its outline.
+//
+// A shape can hold text, centred in it and wrapped to fit (see "Text in a shape" below).
 
 const strokeWidthOf = (item: BoardItem) => (typeof item.strokeWidth === 'number' ? item.strokeWidth : 2)
 const strokeOf = (item: BoardItem) => (typeof item.stroke === 'string' ? item.stroke : '#888888')
@@ -30,7 +36,214 @@ function paint(dc: DrawContext, item: BoardItem) {
   dc.ctx.stroke()
 }
 
-export const rectType: ItemType = {
+// -----------------------------------------------------------------------
+// Text in a shape
+//
+// `text` is centred in the shape, both ways, and wraps to the width of its text area:
+// the part of the box that stays inside the outline. Its size is `fontSize`, and its
+// colour `textColor`, or else one that reads on the fill. Like a sticky note, a shape
+// with text is never shorter than its text: `minH` is the height it was given, and `h`
+// is that or what the text needs, if that's more. Resizing wraps the text again rather
+// than stretching it.
+//
+// It's edited through an HTML <textarea> over the canvas (see BoardCanvas.vue), so the
+// two have to agree on the font, the line height and where lines break.
+// -----------------------------------------------------------------------
+
+export const SHAPE_FONT_SIZE = 16 // for text in a shape saved without a size
+export const SHAPE_FONT_WEIGHT = 500
+export const SHAPE_TEXT_LINE_HEIGHT = 1.3
+const DARK_TEXT = '#1d1d1f'
+const LIGHT_TEXT = '#ffffff'
+const MIN_TEXT_WIDTH = 2 // in font sizes: a resize leaves room for a couple of letters
+
+// Where text goes in each kind, as fractions of the box (x0, y0, x1, y1), and how far it
+// keeps from that area's edges, in world units. Boxes get padding of their own. The
+// others' areas already keep clear of their slanted or curved outlines: an ellipse's is
+// the largest box inside it, a triangle's the lower half, a star's its middle.
+const TEXT_AREAS: Record<string, { area: readonly [number, number, number, number], padding: number }> = {
+  rect: { area: [0, 0, 1, 1], padding: 10 },
+  roundedRect: { area: [0, 0, 1, 1], padding: 12 },
+  ellipse: { area: [0.146, 0.146, 0.854, 0.854], padding: 4 },
+  triangle: { area: [0.25, 0.5, 0.75, 1], padding: 4 },
+  diamond: { area: [0.25, 0.25, 0.75, 0.75], padding: 4 },
+  hexagon: { area: [0.15, 0.2, 0.85, 0.8], padding: 4 },
+  star: { area: [0.38, 0.34, 0.62, 0.61], padding: 2 },
+}
+
+// Whether a kind of item can hold text in it this way.
+export const holdsShapeText = (type: string): boolean => Object.hasOwn(TEXT_AREAS, type)
+
+export const shapeText = (item: BoardItem): string => (typeof item.text === 'string' ? item.text : '')
+export const shapeFontSize = (item: BoardItem): number => (typeof item.fontSize === 'number' ? item.fontSize : SHAPE_FONT_SIZE)
+const shapeMinHeight = (item: BoardItem) => (typeof item.minH === 'number' ? item.minH : item.h)
+
+// How wide the text area is in a shape this wide, which is all that wrapping depends on.
+function textWidth(type: string, w: number): number {
+  const { area, padding } = TEXT_AREAS[type]
+  return Math.max((area[2] - area[0]) * w - 2 * padding, 1)
+}
+
+// How tall a shape has to be to fit this many lines in its text area.
+function heightFor(item: BoardItem, lines: number): number {
+  const { area, padding } = TEXT_AREAS[item.type]
+  return tenth((lines * shapeFontSize(item) * SHAPE_TEXT_LINE_HEIGHT + 2 * padding) / (area[3] - area[1]))
+}
+
+const wrapAt = (item: BoardItem, w: number) => wrapLines(shapeText(item), textWidth(item.type, w), shapeFontSize(item), SHAPE_FONT_WEIGHT)
+
+// The text area, in world units, with its padding taken off.
+export function shapeTextArea(item: BoardItem): Box {
+  const { area, padding } = TEXT_AREAS[item.type]
+  const x0 = item.x + area[0] * item.w + padding
+  const y0 = item.y + area[1] * item.h + padding
+  return {
+    x0,
+    y0,
+    x1: Math.max(item.x + area[2] * item.w - padding, x0 + 1),
+    y1: Math.max(item.y + area[3] * item.h - padding, y0 + 1),
+  }
+}
+
+// Where lines break only changes with a new item, since items are never changed in place,
+// or with a new font, and it's too slow to work out again each time a tile is drawn.
+let linesByItem = new WeakMap<BoardItem, string[]>()
+
+onBoardFontChanged(() => {
+  linesByItem = new WeakMap()
+})
+
+// The lines a shape's text breaks into.
+export function shapeTextLines(item: BoardItem): string[] {
+  let lines = linesByItem.get(item)
+  if (!lines) {
+    lines = wrapAt(item, item.w)
+    linesByItem.set(item, lines)
+  }
+  return lines
+}
+
+// A copy holding different text, at the height that takes. Without any text, it goes
+// back to the height it was given and keeps nothing of the text.
+export function withShapeText(item: BoardItem, text: string): BoardItem {
+  if (text === '') {
+    const out: BoardItem = { ...item, h: shapeMinHeight(item) }
+    delete out.text
+    delete out.minH
+    return out
+  }
+  const minH = shapeMinHeight(item)
+  const out: BoardItem = { ...item, text, minH }
+  const lines = wrapAt(out, out.w)
+  out.h = Math.max(minH, heightFor(out, lines.length))
+  linesByItem.set(out, lines)
+  return out
+}
+
+// Whether a colour is light enough that dark text reads better on it than white, by
+// which of the two has more contrast with it.
+function isLight(color: string): boolean {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color)?.[1]
+  if (!hex) return true
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const channel = parseInt(full.slice(i, i + 2), 16) / 255
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179
+}
+
+// The colour a shape's text is drawn in: its own, or one that reads on its fill. On a
+// shape with no fill, the text sits on the board, so it takes the theme's text colour.
+export function shapeTextColor(item: BoardItem, boardText: string): string {
+  if (typeof item.textColor === 'string') return item.textColor
+  const fill = fillOf(item)
+  if (!fill) return boardText
+  return isLight(fill) ? DARK_TEXT : LIGHT_TEXT
+}
+
+function paintText(dc: DrawContext, item: BoardItem, lines = shapeTextLines(item)) {
+  const fontSize = shapeFontSize(item)
+  const area = shapeTextArea(item)
+  const height = lines.length * fontSize * SHAPE_TEXT_LINE_HEIGHT
+  drawWrappedText(dc, {
+    lines,
+    fontSize,
+    weight: SHAPE_FONT_WEIGHT,
+    lineHeight: SHAPE_TEXT_LINE_HEIGHT,
+    color: shapeTextColor(item, dc.theme.shapeText),
+    x: (area.x0 + area.x1) / 2,
+    top: area.y0 + (area.y1 - area.y0 - height) / 2,
+    width: area.x1 - area.x0,
+    align: 'center',
+  })
+}
+
+const PLACEHOLDER_OPACITY = 0.5
+
+// A faint hint where the text would go, for a shape with none yet, turned with the shape.
+// It's drawn on the overlay while the shape is selected, never on the board.
+export function paintShapePlaceholder(dc: DrawContext, item: BoardItem, label: string): void {
+  if (!holdsShapeText(item.type) || shapeText(item) !== '' || label === '') return
+  const { ctx } = dc
+  const lines = wrapLines(label, textWidth(item.type, item.w), shapeFontSize(item), SHAPE_FONT_WEIGHT)
+  const base = ctx.getTransform()
+  if (item.rotation) {
+    const cx = item.x + item.w / 2
+    const cy = item.y + item.h / 2
+    ctx.translate(cx, cy)
+    ctx.rotate((item.rotation * Math.PI) / 180)
+    ctx.translate(-cx, -cy)
+  }
+  ctx.globalAlpha = PLACEHOLDER_OPACITY
+  paintText(dc, item, lines)
+  ctx.globalAlpha = 1
+  ctx.setTransform(base)
+}
+
+// A kind of shape, able to hold text. Everything about the text only comes into play
+// once it has some: a shape without text resizes, moves and draws as it always has.
+function holdingText(type: ItemType): ItemType {
+  return {
+    ...type,
+    reflows: (item) => shapeText(item) !== '',
+    draw(dc, item) {
+      type.draw(dc, item)
+      if (shapeText(item) !== '') paintText(dc, item)
+    },
+    resizeLimits(item, w): ResizeLimits | null {
+      if (shapeText(item) === '') return null
+      const minW = (MIN_TEXT_WIDTH * shapeFontSize(item) + 2 * TEXT_AREAS[item.type].padding) / (TEXT_AREAS[item.type].area[2] - TEXT_AREAS[item.type].area[0])
+      const needed = heightFor(item, wrapAt(item, Math.max(w, minW)).length)
+      return { minW, minH: needed, sameH: Math.max(shapeMinHeight(item), needed) }
+    },
+    // Moving doesn't change where its lines break.
+    moved(item, dx, dy) {
+      const out = { ...item, x: tenth(item.x + dx), y: tenth(item.y + dy) }
+      const lines = linesByItem.get(item)
+      if (lines) linesByItem.set(out, lines)
+      return out
+    },
+    // As a sticky note does: it takes the new box, and its text wraps to fit, however tall
+    // that makes it. Dragging a side in and out again ends at the height it started with.
+    transformed(item: BoardItem, m: Matrix) {
+      const box = boxTransformed(item, m)
+      if (shapeText(item) === '') return box
+      const lines = box.w === item.w ? shapeTextLines(item) : wrapAt(item, box.w)
+      const needed = heightFor(item, lines.length)
+      const minH = box.h > needed ? box.h : Math.min(shapeMinHeight(item), box.h)
+      const out: BoardItem = { ...box, h: Math.max(box.h, needed), minH }
+      linesByItem.set(out, lines)
+      return out
+    },
+    // Its text takes room by its font size, which may be new.
+    restyled(item) {
+      return shapeText(item) === '' ? item : withShapeText(item, shapeText(item))
+    },
+  }
+}
+
+const rectShape: ItemType = {
   styleGroup: 'shape',
   anchors: BOX_ANCHORS,
   gridSnap: 'moveAndResize',
@@ -63,7 +276,7 @@ export function roundedBoxPath(ctx: CanvasContext, x: number, y: number, w: numb
   ctx.closePath()
 }
 
-export const roundedRectType: ItemType = {
+const roundedRectShape: ItemType = {
   styleGroup: 'shape',
   anchors: BOX_ANCHORS,
   gridSnap: 'moveAndResize',
@@ -82,7 +295,7 @@ export const roundedRectType: ItemType = {
   },
 }
 
-export const ellipseType: ItemType = {
+const ellipseShape: ItemType = {
   styleGroup: 'shape',
   anchors: BOX_ANCHORS,
   gridSnap: 'moveAndResize',
@@ -127,7 +340,7 @@ const STAR_ANCHORS: Anchors = {
   left: [STAR[16], STAR[17]],
 }
 
-function polygonType(fractions: number[], anchors: Anchors = BOX_ANCHORS): ItemType {
+function polygonShape(fractions: number[], anchors: Anchors = BOX_ANCHORS): ItemType {
   const vertices = (item: BoardItem) => {
     const out = new Array<number>(fractions.length)
     for (let i = 0; i < fractions.length; i += 2) {
@@ -164,7 +377,10 @@ function polygonType(fractions: number[], anchors: Anchors = BOX_ANCHORS): ItemT
   }
 }
 
-export const triangleType = polygonType(TRIANGLE, TRIANGLE_ANCHORS)
-export const diamondType = polygonType(DIAMOND)
-export const hexagonType = polygonType(HEXAGON)
-export const starType = polygonType(STAR, STAR_ANCHORS)
+export const rectType = holdingText(rectShape)
+export const roundedRectType = holdingText(roundedRectShape)
+export const ellipseType = holdingText(ellipseShape)
+export const triangleType = holdingText(polygonShape(TRIANGLE, TRIANGLE_ANCHORS))
+export const diamondType = holdingText(polygonShape(DIAMOND))
+export const hexagonType = holdingText(polygonShape(HEXAGON))
+export const starType = holdingText(polygonShape(STAR, STAR_ANCHORS))

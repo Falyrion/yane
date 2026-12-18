@@ -433,6 +433,8 @@
       "fontSize": "Font size",
       "noFill": "No fill",
       "noBorder": "No border",
+      "textColor": "Text color",
+      "autoTextColor": "Automatic",
       "lineStyles": {
         "solid": "Solid",
         "dashed": "Dashed",

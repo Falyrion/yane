@@ -104,7 +104,7 @@ A page is only ever open in one tab: opening it again switches to that tab.
 | Text tool | `T` |
 | Sticky note tool | `N` |
 | Add an image from a file | `I` |
-| Move or resize without snapping to the grid (with Snap to grid on) | `Alt` + drag |
+| Move, resize or draw a shape without snapping to the grid (with Snap to grid on) | `Alt` + drag |
 | Add to or remove from the selection | `Shift` + click / `Shift` + drag |
 | Select all | `Mod-A` |
 | Clear the selection, or cancel a drag | `Esc` |
@@ -115,7 +115,7 @@ A page is only ever open in one tab: opening it again switches to that tab.
 | Bring to front / Send to back | `Mod-Shift-]` / `Mod-Shift-[` |
 | Undo | `Mod-Z` |
 | Redo | `Mod-Y` / `Mod-Shift-Z` |
-| Edit a text label or sticky note | Double-click |
+| Edit a text label or sticky note, or write in a shape | Double-click, or `Enter` with it selected |
 | Open the page a page reference links to | Double-click |
 | Commit text / New line in text / Cancel text | `Enter` / `Shift-Enter` / `Esc` |
 

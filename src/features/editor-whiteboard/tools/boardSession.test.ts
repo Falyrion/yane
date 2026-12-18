@@ -3,7 +3,7 @@ import { connectorEnds, curveOf, linkOf, makeConnector } from '@/features/editor
 import { makeImage } from '@/features/editor-whiteboard/items/image'
 import { makePen } from '@/features/editor-whiteboard/items/pen'
 import { anchorPoint, hitTestItem, itemBounds } from '@/features/editor-whiteboard/items/registry'
-import { makeBoxShape } from '@/features/editor-whiteboard/items/shapes'
+import { makeBoxShape, withShapeText } from '@/features/editor-whiteboard/items/shapes'
 import { makeStickyNote } from '@/features/editor-whiteboard/items/stickyNote'
 import { makeText } from '@/features/editor-whiteboard/items/text'
 import { DrawContext } from '@/features/editor-whiteboard/items/types'
@@ -467,8 +467,8 @@ describe('text', () => {
     expectUndoRedo(board, session, before)
   })
 
-  it('edits on a double-click in select, and only for text', () => {
-    const { session } = open(makeText('t', 'old', 0, 0, 20, '#fff'), rect('r', 200, 0))
+  it('edits on a double-click in select, and only for what holds text', () => {
+    const { session } = open(makeText('t', 'old', 0, 0, 20, '#fff'), makeImage('i', 'images/a.png', 200, 0, 100, 100))
     session.editTextAt(5, 5)
     expect(session.textEdit?.item?.id).toBe('t')
     session.cancelTextEdit()
@@ -517,6 +517,99 @@ describe('text', () => {
     session.textEdit!.text = 'typed'
     session.setTool('pen')
     expect(board.scene.items[0]).toMatchObject({ text: 'typed' })
+  })
+})
+
+describe('text in a shape', () => {
+  const LONG = Array.from({ length: 40 }, () => 'word').join(' ')
+  const fields = (session: BoardSession) => session.styleSettings().settings.map((setting) => setting.field)
+  // What the overlay shows in the board's place.
+  const shown = (session: BoardSession) => (session as unknown as { preview: { items: BoardItem[] } | null }).preview?.items[0]
+
+  it('is written on a double-click, keeping the shape on show while it is', () => {
+    const { session } = open(rect('r', 0, 0, 200, 100))
+    session.editTextAt(50, 50)
+    expect(session.textEdit?.shape?.id).toBe('r')
+    expect(session.hidden.has('r')).toBe(true)
+    expect(shown(session)).toMatchObject({ id: 'r', w: 200, h: 100 })
+  })
+
+  it('is written with the text tool too', () => {
+    const { session } = open(rect('r', 0, 0, 200, 100))
+    session.setTool('text')
+    press(session, [50, 50])
+    expect(session.textEdit?.shape?.id).toBe('r')
+  })
+
+  it('is written on Enter with one shape selected', () => {
+    const { session } = open(rect('r', 0, 0, 200, 100), rect('q', 300, 0))
+    session.setSelection(['r', 'q'])
+    expect(session.editSelection()).toBe(false)
+    session.setSelection(['r'])
+    expect(session.editSelection()).toBe(true)
+    expect(session.textEdit?.shape?.id).toBe('r')
+  })
+
+  it('grows the shape while it is typed', () => {
+    const { session } = open(rect('r', 0, 0, 200, 100))
+    session.editTextAt(50, 50)
+    session.setEditText(LONG)
+    expect(shown(session)!.h).toBeGreaterThan(100)
+    expect(shown(session)!.text).toBeUndefined() // the editor shows it instead
+  })
+
+  it('goes in as one undoable change', () => {
+    const { board, session } = open(rect('r', 0, 0, 200, 100))
+    const before = snapshot(board)
+    session.editTextAt(50, 50)
+    session.commitTextEdit('hello')
+    expect(board.get('r')).toMatchObject({ text: 'hello', h: 100 })
+    expect(session.hidden.size).toBe(0)
+    expectUndoRedo(board, session, before)
+  })
+
+  it('keeps the shape when emptied', () => {
+    const { board, session } = open(rect('r', 0, 0, 200, 100))
+    session.editTextAt(50, 50)
+    session.commitTextEdit(LONG)
+    session.editTextAt(50, 50)
+    session.commitTextEdit('  ')
+    expect(board.liveCount).toBe(1)
+    expect(board.get('r')).toMatchObject({ h: 100 })
+    expect(board.get('r')!.text).toBeUndefined()
+  })
+
+  it('changes nothing when cancelled, or left as it was', () => {
+    const { board, session } = open(rect('r', 0, 0, 200, 100))
+    const before = snapshot(board)
+    session.editTextAt(50, 50)
+    session.setEditText('typed')
+    session.cancelTextEdit()
+    session.editTextAt(50, 50)
+    session.commitTextEdit('')
+    expect(snapshot(board)).toBe(before)
+    expect(board.canUndo).toBe(false)
+  })
+
+  it('shows its size and colour settings only for a shape with text', () => {
+    const { session } = open(rect('r', 0, 0, 200, 100), withShapeText(rect('t', 300, 0, 200, 100), 'hi'))
+    session.setSelection(['r'])
+    expect(fields(session)).not.toContain('fontSize')
+    expect(fields(session)).not.toContain('textColor')
+    session.setSelection(['t'])
+    expect(fields(session)).toEqual(expect.arrayContaining(['fontSize', 'textColor']))
+    session.setSelection([])
+    session.editTextAt(50, 50)
+    expect(fields(session)).toEqual(expect.arrayContaining(['fontSize', 'textColor']))
+  })
+
+  it('takes a new size and colour while it is written', () => {
+    const { board, session } = open(rect('r', 0, 0, 200, 100))
+    session.editTextAt(50, 50)
+    session.setStyle({ fontSize: 30, textColor: '#ff0000' })
+    expect(session.styleSettings().values).toMatchObject({ fontSize: 30, textColor: '#ff0000' })
+    session.commitTextEdit('hello')
+    expect(board.get('r')).toMatchObject({ text: 'hello', fontSize: 30, textColor: '#ff0000' })
   })
 })
 

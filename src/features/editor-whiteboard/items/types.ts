@@ -143,10 +143,10 @@ export interface ItemType {
   // resized as well.
   gridSnap?: 'move' | 'moveAndResize'
   // For kinds that lay themselves out again when resized, rather than being stretched,
-  // which a preview of a resize has to show.
-  reflows?: boolean
-  // How small a resize can make the item, at a given width.
-  resizeLimits?(item: BoardItem, w: number): ResizeLimits
+  // which a preview of a resize has to show. Some only do when they hold text.
+  reflows?: boolean | ((item: BoardItem) => boolean)
+  // How small a resize can make the item, at a given width, if it has limits at all.
+  resizeLimits?(item: BoardItem, w: number): ResizeLimits | null
   // What marks the item as selected and counts for a marquee, for kinds that paint well
   // past it, as with a shadow. Otherwise, that's everything it paints.
   outline?(item: BoardItem): Box
@@ -184,5 +184,6 @@ export interface ItemStyle {
   lineStyle: LineStyle
   fill?: string | null // on shapes, where null or nothing leaves them unfilled, and on sticky notes
   corners?: Corners // on images, where nothing means rounded
-  fontSize?: number // on text and sticky notes
+  fontSize?: number // on text, sticky notes, and the text in shapes
+  textColor?: string | null // the text in shapes, where null or nothing picks one that reads on the fill
 }

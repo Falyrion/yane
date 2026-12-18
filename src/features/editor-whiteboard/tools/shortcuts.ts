@@ -8,6 +8,7 @@ export type BoardCommand =
   | 'duplicate' | 'addImage'
   | 'bringToFront' | 'sendToBack' | 'bringForward' | 'sendBackward'
   | 'fit' | 'zoomTo100'
+  | 'editText'
   | { tool: ToolName }
 
 type KeyInput = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>
@@ -56,6 +57,7 @@ export function commandFor(event: KeyInput): BoardCommand | null {
 
   if (event.key === 'Delete' || event.key === 'Backspace') return 'delete'
   if (event.key === 'Escape') return 'escape'
+  if (event.key === 'Enter') return shift ? null : 'editText'
   if (shift) return code === 'Digit1' ? 'fit' : null
   if (letter === 'i') return 'addImage'
   const tool = letter ? TOOL_KEYS[letter] : undefined

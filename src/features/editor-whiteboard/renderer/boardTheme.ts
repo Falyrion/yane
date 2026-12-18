@@ -12,6 +12,7 @@ export interface BoardTheme {
   selectionBox: string // the marquee's fill
   handleFill: string // inside the handles and anchor dots
   stickyNoteShadow: string
+  shapeText: string // text in a shape with no fill, where it sits on the board itself
   imagePlaceholder: string // an image that is still loading
   imageMissingMark: string // the cross on an image whose file is gone
   clickSpark: string // the sparks where the Select tool clicks on empty space
@@ -41,6 +42,7 @@ export const DEFAULT_BOARD_THEME: BoardTheme = {
   selectionBox: 'rgba(110, 168, 254, 0.12)',
   handleFill: '#ffffff',
   stickyNoteShadow: 'rgba(0, 0, 0, 0.6)',
+  shapeText: '#f0efed',
   imagePlaceholder: '#4a4f55',
   imageMissingMark: '#8a8f95',
   clickSpark: '#ffffff',
@@ -72,6 +74,7 @@ export function readBoardTheme(): BoardTheme {
     selectionBox: readColorToken('--whiteboard-selection-box-background', d.selectionBox),
     handleFill: readColorToken('--whiteboard-selection-handle-fill-color', d.handleFill),
     stickyNoteShadow: readColorToken('--whiteboard-sticky-note-shadow-color', d.stickyNoteShadow),
+    shapeText: readColorToken('--whiteboard-shape-text-color', d.shapeText),
     imagePlaceholder: readColorToken('--whiteboard-image-placeholder-fill-color', d.imagePlaceholder),
     imageMissingMark: readColorToken('--whiteboard-image-missing-icon-color', d.imageMissingMark),
     clickSpark: readColorToken('--whiteboard-click-spark-color', d.clickSpark),

@@ -3,7 +3,7 @@ import { makeImage } from '@/features/editor-whiteboard/items/image'
 import { isPageReference, makePageReference, paintPageReferenceHover } from '@/features/editor-whiteboard/items/pageReference'
 import { smoothPath, makePen } from '@/features/editor-whiteboard/items/pen'
 import { anchorPoint, canResize, canRotate, drawItems, isClickThrough, isLinkable, isNearBox, itemBounds, itemOutline, moveItem, opacityOf, pointBesideBox, reflowsOnResize, resizeLimitsOf, restyleItem, snapsWhenMoved, snapsWhenResized, styleGroupOf, transformItem } from '@/features/editor-whiteboard/items/registry'
-import { makeBoxShape } from '@/features/editor-whiteboard/items/shapes'
+import { holdsShapeText, makeBoxShape, paintShapePlaceholder, shapeFontSize, shapeText, withShapeText } from '@/features/editor-whiteboard/items/shapes'
 import { makeStickyNote, stickyNoteColor, stickyNoteFontSize, stickyNoteMinHeight, stickyNoteTilt, tiltFor, withStickyNoteText } from '@/features/editor-whiteboard/items/stickyNote'
 import { defaultStyles, sharedSettings, styleForGroup } from '@/features/editor-whiteboard/items/styles'
 import { makeText, textFontSize, withText } from '@/features/editor-whiteboard/items/text'
@@ -119,7 +119,13 @@ export interface TextEdit {
   rotation: number
   text: string
   stickyNote: { w: number, minH: number, tilt: number } | null // what else there is to a sticky note
+  // The shape this is the text of, as styled so far, or null for a label or sticky note.
+  // Its own text is left as it was: `text` is what's being written.
+  shape: BoardItem | null
 }
+
+// The settings only text in a shape has, which a shape without text doesn't show.
+const SHAPE_TEXT_FIELDS = new Set<string>(['fontSize', 'textColor'])
 
 // Items drawn on the overlay instead of on the board, moved by a transform. Arrows
 // following them are worked out one by one, so they don't take the transform.
@@ -164,6 +170,7 @@ export class BoardSession {
   readonly selection = new Set<string>()
   readonly hidden = new Set<string>()
   styles: GroupStyles = defaultStyles()
+  addTextLabel = '' // the hint in a selected shape without text, in the app's language
   toolName: ToolName = 'select'
   textEdit: TextEdit | null = null
 
@@ -393,6 +400,13 @@ export class BoardSession {
 
     const hovered = this.hoveredPageReference
     if (hovered && !this.preview && !this.hidden.has(hovered.id)) paintPageReferenceHover(dc, hovered)
+
+    // A shape on its own in the selection shows where its text would go.
+    if (this.selection.size === 1 && !this.preview && !this.textEdit) {
+      const [id] = this.selection
+      const item = this.board.get(id)
+      if (item && !this.hidden.has(id)) paintShapePlaceholder(dc, item, this.addTextLabel)
+    }
 
     this.tool.paint?.(dc)
     this.paintAnchorDots(dc)
@@ -909,7 +923,7 @@ export class BoardSession {
   // The groups that style changes apply to right now: the text being typed, else the
   // selected items, else what the tool draws.
   private styledGroups(): Set<StyleGroup> {
-    if (this.textEdit) return new Set([this.textEdit.stickyNote ? 'stickyNote' : 'text'])
+    if (this.textEdit) return new Set([this.textEdit.stickyNote ? 'stickyNote' : this.textEdit.shape ? 'shape' : 'text'])
     const types = this.selection.size > 0 ? this.selectedItems().map((item) => item.type) : [this.toolName]
     const groups = new Set<StyleGroup>()
     for (const type of types) {
@@ -921,14 +935,20 @@ export class BoardSession {
 
   // What the settings panel shows: the settings shared by everything being styled, and
   // their values on the first selected item, or else on what's next to be drawn.
+  // A shape's text settings only show for a shape with text, or one being written in.
   styleSettings(): StyleSettings {
     const groups = this.styledGroups()
-    const settings = sharedSettings(groups)
+    const withText = this.textEdit?.shape || this.selectedItems().some((item) => holdsShapeText(item.type) && shapeText(item) !== '')
+    const settings = groups.has('shape') && !withText
+      ? sharedSettings(groups).filter((setting) => !SHAPE_TEXT_FIELDS.has(setting.field))
+      : sharedSettings(groups)
     const values: StyleValues = {}
     const item = this.textEdit ? null : this.selectedItems()[0]
     const [group] = groups
+    const shape = this.textEdit?.shape
     for (const { field, unset } of settings) {
-      if (this.textEdit) values[field] = field === 'fontSize' ? this.textEdit.fontSize : this.textEdit.color
+      if (shape) values[field] = field === 'fontSize' ? this.textEdit!.fontSize : (shape[field] ?? unset) as StyleOption
+      else if (this.textEdit) values[field] = field === 'fontSize' ? this.textEdit.fontSize : this.textEdit.color
       else if (item) values[field] = (item[field] ?? unset) as StyleOption
       else values[field] = (this.styles[group] as StyleValues)[field]
     }
@@ -993,6 +1013,13 @@ export class BoardSession {
 
   private styleTextEdit(patch: Partial<ItemStyle>) {
     const edit = this.textEdit!
+    if (edit.shape) {
+      const style = styleForGroup('shape', patch)
+      edit.shape = { ...edit.shape, ...style }
+      if (style.fontSize !== undefined) edit.fontSize = style.fontSize
+      this.previewEditedShape()
+      return
+    }
     const style = styleForGroup(edit.stickyNote ? 'stickyNote' : 'text', patch)
     const color = edit.stickyNote ? style.fill : style.stroke
     if (color) edit.color = color
@@ -1005,7 +1032,7 @@ export class BoardSession {
 
   beginNewText(x: number, y: number): void {
     const { stroke, fontSize } = this.styles.text
-    this.textEdit = { item: null, x, y, fontSize, color: stroke, rotation: 0, text: '', stickyNote: null }
+    this.textEdit = { item: null, x, y, fontSize, color: stroke, rotation: 0, text: '', stickyNote: null, shape: null }
     this.host.uiChanged()
   }
 
@@ -1023,26 +1050,64 @@ export class BoardSession {
       rotation: 0,
       text: '',
       stickyNote: { w: placed.w, minH: stickyNoteMinHeight(placed), tilt: stickyNoteTilt(placed) },
+      shape: null,
     }
     this.host.uiChanged()
   }
 
+  // A shape stays on show while its text is written, on the overlay and without its text,
+  // which the editor shows instead. It grows as the text does.
   beginTextEdit(item: BoardItem): void {
     this.showAnchors(null)
     this.setSelection([])
     this.setHidden([item.id])
     const sticky = item.type === 'stickyNote'
+    const shape = holdsShapeText(item.type)
     this.textEdit = {
       item,
       x: item.x,
       y: item.y,
-      fontSize: sticky ? stickyNoteFontSize(item) : textFontSize(item),
-      color: sticky ? stickyNoteColor(item) : item.stroke as string,
+      fontSize: sticky ? stickyNoteFontSize(item) : shape ? shapeFontSize(item) : textFontSize(item),
+      color: sticky ? stickyNoteColor(item) : shape ? '' : item.stroke as string,
       rotation: item.rotation ?? 0,
       text: String(item.text ?? ''),
       stickyNote: sticky ? { w: item.w, minH: stickyNoteMinHeight(item), tilt: stickyNoteTilt(item) } : null,
+      shape: shape ? item : null,
     }
+    if (shape) this.previewEditedShape()
     this.host.uiChanged()
+  }
+
+  // The shape being written in, as it would be with the text so far: at the height that
+  // takes, and in the style it has been given meanwhile.
+  editedShape(text = this.textEdit?.text ?? ''): BoardItem | null {
+    const edit = this.textEdit
+    if (!edit?.shape) return null
+    return withShapeText(edit.shape, text.trim() === '' ? '' : text)
+  }
+
+  private previewEditedShape() {
+    const shape = this.editedShape()
+    if (!shape) return
+    const bare: BoardItem = { ...shape }
+    delete bare.text
+    this.setPreview({ items: [bare], matrix: null })
+  }
+
+  // What's in the editor now, as it's typed.
+  setEditText(text: string): void {
+    if (!this.textEdit) return
+    this.textEdit.text = text
+    if (this.textEdit.shape) this.previewEditedShape()
+  }
+
+  // Starts writing in the one selected item, if it has text or can hold some.
+  editSelection(): boolean {
+    if (this.selection.size !== 1 || this.textEdit) return false
+    const [item] = this.selectedItems()
+    if (!item || !holdsText(item)) return false
+    this.beginTextEdit(item)
+    return true
   }
 
   // An emptied label goes away, and text that never had anything in it never existed.
@@ -1050,6 +1115,10 @@ export class BoardSession {
   commitTextEdit(text: string): void {
     const edit = this.textEdit
     if (!edit) return
+    if (edit.shape && edit.item) {
+      this.commitShapeText(edit.item, this.editedShape(text)!)
+      return
+    }
     this.textEdit = null
     const sticky = edit.stickyNote
     const empty = !sticky && text.trim() === ''
@@ -1081,6 +1150,19 @@ export class BoardSession {
     this.host.uiChanged()
   }
 
+  // A shape keeps itself whatever happens to its text: emptied, it only loses the text.
+  private commitShapeText(before: BoardItem, after: BoardItem) {
+    this.textEdit = null
+    this.setHidden([])
+    if (JSON.stringify(after) === JSON.stringify(before)) {
+      this.holdPreviewUntilDrawn([before])
+    } else {
+      this.apply({ kind: 'replace', items: [after] })
+      this.holdPreviewUntilDrawn([after])
+    }
+    this.host.uiChanged()
+  }
+
   cancelTextEdit(): void {
     if (!this.textEdit) return
     const item = this.textEdit.item
@@ -1090,12 +1172,15 @@ export class BoardSession {
     this.host.uiChanged()
   }
 
-  // Double-click: edits the text under the pointer, if any.
+  // Double-click: edits the text under the pointer, if any, or in the shape there.
   editTextAt(x: number, y: number): void {
     const item = this.itemAt(x, y)
-    if (item?.type === 'text' || item?.type === 'stickyNote') this.beginTextEdit(item)
+    if (item && holdsText(item)) this.beginTextEdit(item)
   }
 }
+
+// Whether an item is text, or something to write text in.
+const holdsText = (item: BoardItem) => item.type === 'text' || item.type === 'stickyNote' || holdsShapeText(item.type)
 
 // -----------------------------------------------------------------------
 // Pen: the stroke stays on the overlay until the pen lifts.
@@ -1341,7 +1426,8 @@ class EraserTool implements Tool {
 }
 
 // -----------------------------------------------------------------------
-// Text: a click on a label edits it, and a click anywhere else starts a new one.
+// Text: a click on a label edits it, as a click in a shape edits the text in it, and a
+// click anywhere else starts a new label.
 // -----------------------------------------------------------------------
 
 class TextTool implements Tool {
@@ -1354,7 +1440,7 @@ class TextTool implements Tool {
   up({ x, y }: PointerInput) {
     const { session } = this
     const item = session.itemAt(x, y)
-    if (item?.type === 'text') session.beginTextEdit(item)
+    if (item && (item.type === 'text' || holdsShapeText(item.type))) session.beginTextEdit(item)
     else session.beginNewText(x, y)
   }
 

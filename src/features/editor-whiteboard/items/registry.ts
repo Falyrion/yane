@@ -85,7 +85,8 @@ export function snapsWhenResized(item: BoardItem): boolean {
 
 // Whether a resize lays an item out again, rather than stretching it.
 export function reflowsOnResize(item: BoardItem): boolean {
-  return !!typeOf(item)?.reflows
+  const reflows = typeOf(item)?.reflows
+  return typeof reflows === 'function' ? reflows(item) : !!reflows
 }
 
 // How small a resize can make an item at a given width, or null if it has no limits of its own.

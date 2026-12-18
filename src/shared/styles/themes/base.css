@@ -638,6 +638,7 @@ theme is active.
     --whiteboard-selection-box-background: color-mix(in srgb, var(--whiteboard-selection-color) 12%, transparent);
     --whiteboard-selection-handle-fill-color: #ffffff;
     --whiteboard-sticky-note-shadow-color: rgb(0 0 0 / 60%);
+    --whiteboard-shape-text-color: var(--color-text-strong);  /* Text in a shape without a fill, as in a note */
     --whiteboard-image-placeholder-fill-color: #4a4f55;
     --whiteboard-image-missing-icon-color: #8a8f95;
     --whiteboard-click-spark-color: var(--color-text-bright);  /* Sparks where the Select tool clicks on empty space */

@@ -82,7 +82,7 @@ const flyoutsLeft = computed(() => position.value.left + size.value.width + FLYO
 // of its rows on a narrow screen (see useFlyout). Only one is open at a time.
 // -----------------------------------------------------------------------
 
-type Panel = 'color' | 'fill' | 'thickness' | 'lineStyle' | 'corners' | 'fontSize' | 'arrange'
+type Panel = 'color' | 'fill' | 'thickness' | 'lineStyle' | 'corners' | 'fontSize' | 'textColor' | 'arrange'
 
 // A drag on the slider keeps its panel open, even if it strays off the panel.
 const sliding = ref(false)
@@ -107,6 +107,10 @@ const fillSetting = computed(() => props.styleSettings.settings.find((setting) =
 const activeFill = computed(() => (fillSetting.value ? props.styleSettings.values[fillSetting.value.field] ?? null : null))
 
 const colorLabel = (setting: StyleSetting, option: StyleOption) => (option === null ? t(setting.none ?? setting.label) : String(option))
+
+// The colour of the text in a shape, which can also be picked to read on the fill.
+const textColorSetting = computed(() => props.styleSettings.settings.find((setting) => setting.control === 'color' && setting.field === 'textColor') ?? null)
+const activeTextColor = computed(() => (textColorSetting.value ? props.styleSettings.values[textColorSetting.value.field] ?? null : null))
 
 // -----------------------------------------------------------------------
 // Line thickness
@@ -554,6 +558,67 @@ function pick(setting: StyleSetting, option: StyleOption) {
     </div>
 
     <!-- ------------------------------------------------------------------
+    Sub-menu for the colour of the text in a shape: the coloured dots, and one for a
+    colour picked to read on the fill
+    ------------------------------------------------------------------- -->
+
+    <!-- Button to open the text colour menu. Its dot shows the current colour. -->
+    <div
+      v-if="textColorSetting"
+      class="selection-menu__flyout-group"
+      :class="{ 'is-open': openPanel === 'textColor' }"
+      @pointerenter="onEnter($event, 'textColor')"
+      @pointerleave="onLeave"
+    >
+      <button
+        type="button"
+        class="selection-menu__item"
+        role="menuitem"
+        aria-haspopup="menu"
+        :aria-expanded="openPanel === 'textColor'"
+        @click="toggle('textColor')"
+      >
+        <span class="selection-menu__icon">
+          <span
+            class="selection-menu__swatch selection-menu__swatch--small"
+            :class="{ 'selection-menu__swatch--auto': activeTextColor === null }"
+            :style="activeTextColor === null ? undefined : { backgroundColor: String(activeTextColor) }"
+          />
+        </span>
+        <span class="selection-menu__label">{{ t(textColorSetting.label) }}</span>
+        <span class="selection-menu__chevron" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor"><path d="M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z"/></svg>
+        </span>
+      </button>
+
+      <!-- Text colour menu -->
+      <div
+        v-show="openPanel === 'textColor'"
+        class="selection-menu__flyout selection-menu__flyout--colors"
+        role="radiogroup"
+        :aria-label="t(textColorSetting.label)"
+        @pointerenter="onEnter($event, 'textColor')"
+        @pointerleave="onLeave"
+      >
+        <button
+          v-for="option in textColorSetting.options"
+          :key="String(option)"
+          type="button"
+          class="selection-menu__color"
+          :class="{ 'is-active': activeTextColor === option }"
+          role="radio"
+          :aria-checked="activeTextColor === option"
+          :title="colorLabel(textColorSetting, option)"
+          :aria-label="colorLabel(textColorSetting, option)"
+          @click="pick(textColorSetting, option)"
+        >
+          <span v-if="option === null" class="selection-menu__swatch selection-menu__swatch--auto" />
+          <span v-else class="selection-menu__swatch" :style="{ backgroundColor: String(option) }" />
+        </button>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------------
     Sub-menu for layer order. Its buttons leave it open, so the selection can be
     moved several steps in one visit.
     ------------------------------------------------------------------- -->
@@ -825,6 +890,11 @@ Color
   width: 16px;
   height: 16px;
   margin: 1px;
+}
+
+/* Half light, half dark, for a colour picked to read on the fill. */
+.selection-menu__swatch--auto {
+  background: linear-gradient(135deg, #ffffff 50%, #1d1d1f 50%);
 }
 
 /* An empty circle with a line through it, for no fill at all. */

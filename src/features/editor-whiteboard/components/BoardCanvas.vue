@@ -8,6 +8,7 @@ import { saveImage } from '@/features/media'
 import { useFilesStore } from '@/features/pages'
 import { isPageReference, pageReferenceTarget } from '@/features/editor-whiteboard/items/pageReference'
 import { itemBounds } from '@/features/editor-whiteboard/items/registry'
+import { SHAPE_FONT_WEIGHT, SHAPE_TEXT_LINE_HEIGHT, shapeTextArea, shapeTextColor, shapeTextLines } from '@/features/editor-whiteboard/items/shapes'
 import { STICKY_NOTE_CONTACT_SHADOW_BLUR, STICKY_NOTE_CONTACT_SHADOW_OFFSET, STICKY_NOTE_CORNER, STICKY_NOTE_FONT_WEIGHT, STICKY_NOTE_LINE_HEIGHT, STICKY_NOTE_PADDING, STICKY_NOTE_SHADOW_BLUR, STICKY_NOTE_SHADOW_OFFSET, STICKY_NOTE_TEXT_COLOR, stickyNoteHeight } from '@/features/editor-whiteboard/items/stickyNote'
 import { refreshBoardFont, TEXT_LINE_HEIGHT } from '@/features/editor-whiteboard/items/text'
 import { centredCamera, fitBox, panBy, screenToWorld, zoomAt, zoomStep } from '@/features/editor-whiteboard/model/camera'
@@ -109,6 +110,12 @@ const session = new BoardSession(props.board, {
     sparks.value?.spark(screenX, screenY)
   },
 })
+
+// The hint in a selected shape without text follows the app's language.
+watch(() => t('editorWhiteboard.canvas.addText'), (label) => {
+  session.addTextLabel = label
+  overlay?.request()
+}, { immediate: true })
 
 // Sparks where the Select tool clicks on empty space, in the theme's spark colour.
 const sparks = ref<ClickSparkHandle | null>(null)
@@ -374,6 +381,7 @@ const editorStyle = computed(() => {
     color: edit.color,
     transform: edit.rotation ? `rotate(${edit.rotation}deg)` : undefined,
   }
+  if (edit.shape) return { ...style, ...shapeEditorStyle.value }
   if (!edit.stickyNote) return style
   return {
     ...style,
@@ -382,6 +390,32 @@ const editorStyle = computed(() => {
     fontWeight: String(STICKY_NOTE_FONT_WEIGHT),
     lineHeight: String(STICKY_NOTE_LINE_HEIGHT),
     color: STICKY_NOTE_TEXT_COLOR,
+  }
+})
+
+// Text in a shape goes over the shape's text area, at the height the shape has grown to
+// so far. A textarea can't centre its text from top to bottom, so padding above it does,
+// worked out from the lines the canvas would draw. It turns about the shape's middle,
+// which needn't be the middle of the text area, as in a triangle.
+const shapeEditorStyle = computed(() => {
+  void uiRevision.value // its style changes on the same object
+  const edit = textEdit.value
+  const shape = edit?.shape && session.editedShape(editText.value)
+  if (!edit || !shape) return {}
+  const { x, y, zoom } = camera.value
+  const area = shapeTextArea(shape)
+  const height = shapeTextLines(shape).length * edit.fontSize * SHAPE_TEXT_LINE_HEIGHT
+  const above = Math.max(0, (area.y1 - area.y0 - height) / 2)
+  return {
+    left: `${(area.x0 - x) * zoom}px`,
+    top: `${(area.y0 - y) * zoom}px`,
+    width: `${(area.x1 - area.x0) * zoom}px`,
+    height: `${(area.y1 - area.y0) * zoom}px`,
+    paddingTop: `${above * zoom}px`,
+    fontWeight: String(SHAPE_FONT_WEIGHT),
+    lineHeight: String(SHAPE_TEXT_LINE_HEIGHT),
+    color: shapeTextColor(shape, theme.shapeText),
+    transformOrigin: `${(shape.x + shape.w / 2 - area.x0) * zoom}px ${(shape.y + shape.h / 2 - area.y0) * zoom}px`,
   }
 })
 
@@ -620,6 +654,7 @@ function run(command: BoardCommand): boolean {
     case 'sendBackward': session.sendBackward(); return true
     case 'fit': fit(); return true
     case 'zoomTo100': zoomTo(1); return true
+    case 'editText': return session.editSelection()
     case 'escape':
       if (session.busy) session.cancelPress()
       else session.setSelection([])
@@ -752,7 +787,7 @@ function onPaste(event: ClipboardEvent) {
 
 function autosizeEditor() {
   const el = textarea.value
-  if (!el || session.textEdit?.stickyNote) return // a sticky note's size follows from its text
+  if (!el || session.textEdit?.stickyNote || session.textEdit?.shape) return // their size follows from their text
   el.style.width = '0px'
   el.style.height = '0px'
   el.style.width = `${el.scrollWidth + 2}px`
@@ -760,7 +795,7 @@ function autosizeEditor() {
 }
 
 function onEditorInput() {
-  if (session.textEdit) session.textEdit.text = editText.value
+  session.setEditText(editText.value)
   autosizeEditor()
 }
 
@@ -920,9 +955,13 @@ onBeforeUnmount(() => {
       ref="textarea"
       v-model="editText"
       class="board-view__text-editor"
-      :class="{ 'board-view__text-editor--sticky-note': textEdit.stickyNote }"
+      :class="{
+        'board-view__text-editor--wrapped': textEdit.stickyNote || textEdit.shape,
+        'board-view__text-editor--sticky-note': textEdit.stickyNote,
+        'board-view__text-editor--shape': textEdit.shape,
+      }"
       :style="editorStyle"
-      :wrap="textEdit.stickyNote ? 'soft' : 'off'"
+      :wrap="textEdit.stickyNote || textEdit.shape ? 'soft' : 'off'"
       :placeholder="textEdit.stickyNote ? t('editorWhiteboard.canvas.addText') : undefined"
       spellcheck="false"
       @input="onEditorInput"
@@ -1068,10 +1107,15 @@ onBeforeUnmount(() => {
   }
 
   /* The same wrapping as the canvas does: see wrapText. */
-  .board-view__text-editor--sticky-note {
+  .board-view__text-editor--wrapped {
     box-sizing: border-box;
     white-space: pre-wrap;
     overflow-wrap: break-word;
+  }
+
+  /* Centred, as the canvas draws it (see paintText in shapes.ts). */
+  .board-view__text-editor--shape {
+    text-align: center;
   }
 
   .board-view__text-editor--sticky-note::placeholder {

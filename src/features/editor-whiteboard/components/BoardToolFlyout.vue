@@ -115,7 +115,8 @@ const pillThickness = (setting: StyleSetting, width: StyleOption) => (
             :aria-label="optionLabel(setting, option)"
             @click="pick(setting, option)"
           >
-            <span v-if="setting.control === 'color' && option === null" class="board-flyout__swatch board-flyout__swatch--none" />
+            <span v-if="setting.control === 'color' && option === null && setting.noneMark === 'auto'" class="board-flyout__swatch board-flyout__swatch--auto" />
+            <span v-else-if="setting.control === 'color' && option === null" class="board-flyout__swatch board-flyout__swatch--none" />
             <span v-else-if="setting.control === 'color'" class="board-flyout__swatch" :style="{ backgroundColor: String(option) }" />
             <span v-else-if="setting.control === 'size'" class="board-flyout__size-pill" :style="{ height: pillThickness(setting, option) + 'px' }" />
             <!-- The line styles are also CSS border styles, so the preview needs no mapping. -->
@@ -246,6 +247,11 @@ const pillThickness = (setting: StyleSetting, width: StyleOption) => (
 
 .is-active > .board-flyout__swatch {
   box-shadow: 0 0 0 2px var(--swatch-ring-gap-color), 0 0 0 4px var(--swatch-ring-color-selected);
+}
+
+/* Half light, half dark, for a colour picked to read on what's behind it. */
+.board-flyout__swatch--auto {
+  background: linear-gradient(135deg, #ffffff 50%, #1d1d1f 50%);
 }
 
 /* An empty circle with a line through it, for no color at all. */

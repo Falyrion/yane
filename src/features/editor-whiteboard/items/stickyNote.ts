@@ -1,4 +1,5 @@
-import { baselineOffset, boardFontFamily, measuringContext, onBoardFontChanged } from '@/features/editor-whiteboard/items/text'
+import { onBoardFontChanged } from '@/features/editor-whiteboard/items/text'
+import { drawWrappedText, wrapLines } from '@/features/editor-whiteboard/items/textLayout'
 import { boxTransformed } from '@/features/editor-whiteboard/items/transform'
 import { inflate, tenth } from '@/features/editor-whiteboard/model/geometry'
 import { BOX_ANCHORS } from '@/features/editor-whiteboard/items/types'
@@ -34,12 +35,8 @@ const WIDTH = 180
 const HEIGHT = 136
 const MIN_WIDTH = 80 // room for most words, without breaking them
 const TILTS = [-1, 0, 1] // in degrees
-const fontName = (fontSize: number) => `${STICKY_NOTE_FONT_WEIGHT} ${fontSize}px ${boardFontFamily()}`
 
 const SHADOW_ABOVE_PX = 40 // smaller than this on screen, nobody can tell, and blurring costs
-const LEGIBLE_PX = 5 // below this on-screen font size, a line is drawn as a bar
-const BARS_ABOVE_PX = 2 // and below this, there's only the paper
-const ESTIMATED_CHAR_WIDTH = 0.55 // where no canvas exists to measure with
 
 const fillOf = (item: BoardItem) => (typeof item.fill === 'string' ? item.fill : STICKY_NOTE_COLORS[0])
 
@@ -51,39 +48,10 @@ export const stickyNoteFontSize = (item: BoardItem) => (typeof item.fontSize ===
 // One of the tilts a new sticky note can have, for a random number from 0 up to 1.
 export const tiltFor = (random: number) => TILTS[Math.min(Math.floor(random * TILTS.length), TILTS.length - 1)]
 
-// Breaks text into lines no wider than `width`, as a textarea does: after spaces and
-// hyphens, with spaces at the end of a line not counting, and in the middle of a word
-// only if that word doesn't fit on a line of its own.
-export function wrapText(text: string, width: number, measure: (line: string) => number): string[] {
-  const lines: string[] = []
-  for (const paragraph of text.split('\n')) {
-    let line = ''
-    for (const piece of paragraph.match(/\s+|[^\s-]+-*|-+/g) ?? []) {
-      if (measure((line + piece).trimEnd()) <= width) {
-        line += piece
-        continue
-      }
-      if (line) lines.push(line)
-      line = ''
-      for (const char of piece) {
-        if (line && measure(line + char) > width) {
-          lines.push(line)
-          line = ''
-        }
-        line += char
-      }
-    }
-    lines.push(line)
-  }
-  return lines
-}
+// Where it was first written, and where its tests still find it.
+export { wrapText } from '@/features/editor-whiteboard/items/textLayout'
 
-function wrapped(text: string, w: number, fontSize: number): string[] {
-  const ctx = measuringContext()
-  if (ctx) ctx.font = fontName(fontSize)
-  const measure = (line: string) => (ctx ? ctx.measureText(line).width : line.length * fontSize * ESTIMATED_CHAR_WIDTH)
-  return wrapText(text, Math.max(w - 2 * STICKY_NOTE_PADDING, 1), measure)
-}
+const wrapped = (text: string, w: number, fontSize: number) => wrapLines(text, w - 2 * STICKY_NOTE_PADDING, fontSize, STICKY_NOTE_FONT_WEIGHT)
 
 // How tall this many lines of text are, with the padding around them.
 const writtenHeight = (lines: number, fontSize: number) => tenth(lines * fontSize * STICKY_NOTE_LINE_HEIGHT + 2 * STICKY_NOTE_PADDING)
@@ -191,27 +159,17 @@ export const stickyNoteType: ItemType = {
       ctx.shadowOffsetY = 0
     }
 
-    const fontSize = stickyNoteFontSize(item)
-    const fontPx = fontSize * zoom
-    if (fontPx < BARS_ABOVE_PX) return
-    const lines = linesOf(item)
-    const x = item.x + STICKY_NOTE_PADDING
-    const top = item.y + STICKY_NOTE_PADDING
-    const lineHeight = fontSize * STICKY_NOTE_LINE_HEIGHT
-    dc.fill(STICKY_NOTE_TEXT_COLOR)
-    if (fontPx < LEGIBLE_PX) {
-      const room = item.w - 2 * STICKY_NOTE_PADDING
-      for (let i = 0; i < lines.length; i++) {
-        const width = Math.min(lines[i].length * fontSize * ESTIMATED_CHAR_WIDTH, room)
-        ctx.fillRect(x, top + i * lineHeight + lineHeight * 0.25, width, Math.max(lineHeight * 0.5, dc.pixel))
-      }
-      return
-    }
-    dc.font(fontName(fontSize))
-    const baseline = baselineOffset(fontSize, STICKY_NOTE_LINE_HEIGHT)
-    for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], x, top + baseline + i * lineHeight)
-    }
+    drawWrappedText(dc, {
+      lines: linesOf(item),
+      fontSize: stickyNoteFontSize(item),
+      weight: STICKY_NOTE_FONT_WEIGHT,
+      lineHeight: STICKY_NOTE_LINE_HEIGHT,
+      color: STICKY_NOTE_TEXT_COLOR,
+      x: item.x + STICKY_NOTE_PADDING,
+      top: item.y + STICKY_NOTE_PADDING,
+      width: item.w - 2 * STICKY_NOTE_PADDING,
+      align: 'left',
+    })
   },
   hitTest(item, x, y, tolerance) {
     return x >= item.x - tolerance && x <= item.x + item.w + tolerance && y >= item.y - tolerance && y <= item.y + item.h + tolerance

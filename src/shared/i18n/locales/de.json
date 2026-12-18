@@ -433,6 +433,8 @@
             "fontSize": "Schriftgröße",
             "noFill": "Keine Füllung",
             "noBorder": "Kein Rahmen",
+            "textColor": "Textfarbe",
+            "autoTextColor": "Automatisch",
             "lineStyles": {
                 "solid": "Durchgezogen",
                 "dashed": "Gestrichelt",
