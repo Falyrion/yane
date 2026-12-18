@@ -17,6 +17,16 @@ export function snappedMove(box: Box, dx: number, dy: number): { dx: number, dy:
   return { dx: nearestLine(box.x0 + dx) - box.x0, dy: nearestLine(box.y0 + dy) - box.y0 }
 }
 
+// One axis of a shape being drawn from where the press was to where the pointer is: both
+// ends on the nearest grid lines, and at least a cell apart. When both ends round to the
+// same line, the shape takes the cell on the pointer's side of it.
+export function snappedDrawSpan(from: number, to: number): [number, number] {
+  const start = nearestLine(from)
+  const end = nearestLine(to)
+  if (end !== start) return [start, end]
+  return [start, to >= start ? start + GRID_CELL : start - GRID_CELL]
+}
+
 // One axis of a resize: the edges the pointer moved go to the nearest grid line, and the
 // box stays at least a cell across. An edge that stayed put stays where it is.
 function snappedSpan(from0: number, from1: number, to0: number, to1: number): [number, number] {

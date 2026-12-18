@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRID_CELL, nearestLine, snappedMove, snappedResize } from './grid'
+import { GRID_CELL, nearestLine, snappedDrawSpan, snappedMove, snappedResize } from './grid'
 
 const box = (x0: number, y0: number, x1: number, y1: number) => ({ x0, y0, x1, y1 })
 
@@ -9,6 +9,18 @@ describe('nearestLine', () => {
     expect(nearestLine(11)).toBe(0)
     expect(nearestLine(13)).toBe(GRID_CELL)
     expect(nearestLine(-13)).toBe(-GRID_CELL)
+  })
+})
+
+describe('snappedDrawSpan', () => {
+  it('puts both ends of a drag on the nearest grid lines, either way', () => {
+    expect(snappedDrawSpan(5, 100)).toEqual([0, 96])
+    expect(snappedDrawSpan(100, 5)).toEqual([96, 0])
+  })
+
+  it('keeps the ends a cell apart, on the side the pointer is', () => {
+    expect(snappedDrawSpan(30, 32)).toEqual([24, 48])
+    expect(snappedDrawSpan(30, 20)).toEqual([24, 0])
   })
 })
 

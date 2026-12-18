@@ -1835,6 +1835,39 @@ describe('snap to grid', () => {
     expect(session.handleTarget()).toMatchObject({ x: 24, y: 24 })
   })
 
+  it('draws a shape with its corners on the grid', () => {
+    const { board, session } = snapping()
+    session.setTool('rect')
+    drag(session, [5, 7], [100, 60])
+    expect(board.scene.items[0]).toMatchObject({ x: 0, y: 0, w: 96, h: 72 })
+  })
+
+  it('draws a shape at least a cell across, on the side the pointer went', () => {
+    const { board, session } = snapping()
+    session.setTool('ellipse')
+    drag(session, [30, 30], [20, 40])
+    expect(board.scene.items[0]).toMatchObject({ x: 0, y: 24, w: 24, h: 24 })
+  })
+
+  it('draws a shape freely on a board without snapping, or with Alt held', () => {
+    const plain = open()
+    plain.session.setTool('rect')
+    drag(plain.session, [5, 7], [100, 60])
+    expect(plain.board.scene.items[0]).toMatchObject({ x: 5, y: 7, w: 95, h: 53 })
+
+    const held = snapping()
+    held.session.setTool('rect')
+    drag(held.session, [5, 7], [100, 60], true)
+    expect(held.board.scene.items[0]).toMatchObject({ x: 5, y: 7, w: 95, h: 53 })
+  })
+
+  it('still makes no shape from a stray click', () => {
+    const { board, session } = snapping()
+    session.setTool('rect')
+    drag(session, [30, 30], [30.5, 30.5])
+    expect(board.scene.items).toHaveLength(0)
+  })
+
   it('moves freely on a board without snapping, or with Alt held', () => {
     const plain = open(rect('a', 5, 7))
     drag(plain.session, [50, 50], [80, 70])

@@ -8,7 +8,7 @@ import { makeStickyNote, stickyNoteColor, stickyNoteFontSize, stickyNoteMinHeigh
 import { defaultStyles, sharedSettings, styleForGroup } from '@/features/editor-whiteboard/items/styles'
 import { makeText, textFontSize, withText } from '@/features/editor-whiteboard/items/text'
 import { boxesMeet, rotatedBox, tenth } from '@/features/editor-whiteboard/model/geometry'
-import { snappedMove } from '@/features/editor-whiteboard/model/grid'
+import { snappedDrawSpan, snappedMove } from '@/features/editor-whiteboard/model/grid'
 import { bringForward, bringToFront, sendBackward, sendToBack } from '@/features/editor-whiteboard/model/reorder'
 import { arrowsLinkedTo, followLinks, withArrowsFollowing } from '@/features/editor-whiteboard/tools/links'
 import type { ArrowLink, ConnectorEnd } from '@/features/editor-whiteboard/items/connector'
@@ -1157,6 +1157,7 @@ class DragShapeTool implements Tool {
   private startY = 0
   private id = ''
   private current: BoardItem | null = null
+  private dragged = { w: 0, h: 0 } // how far the pointer has gone from the press
 
   constructor(
     private readonly session: BoardSession,
@@ -1168,18 +1169,28 @@ class DragShapeTool implements Tool {
     this.startY = y
     this.id = crypto.randomUUID()
     this.current = null
+    this.dragged = { w: 0, h: 0 }
   }
 
-  move({ x, y }: PointerInput) {
-    this.current = makeBoxShape(this.id, this.type, this.startX, this.startY, x, y, this.session.styles.shape)
-    this.session.setPreview({ items: [this.current], matrix: null })
+  // On a board that snaps, the shape's corners go to the grid, as they would when
+  // resized, unless Alt is held.
+  move({ x, y, alt }: PointerInput) {
+    const { startX, startY, session } = this
+    this.dragged = { w: Math.abs(x - startX), h: Math.abs(y - startY) }
+    const snaps = session.snapsToGrid && !alt && snapsWhenResized({ type: this.type } as BoardItem)
+    const [x0, x1] = snaps ? snappedDrawSpan(startX, x) : [startX, x]
+    const [y0, y1] = snaps ? snappedDrawSpan(startY, y) : [startY, y]
+    this.current = makeBoxShape(this.id, this.type, x0, y0, x1, y1, session.styles.shape)
+    session.setPreview({ items: [this.current], matrix: null })
   }
 
+  // A stray click is told by how far the pointer went, since a snapped shape is never
+  // smaller than a grid cell.
   up() {
     const item = this.current
     this.current = null
     const minSize = MIN_SHAPE_PX / this.session.zoom
-    if (!item || item.w < minSize || item.h < minSize) {
+    if (!item || this.dragged.w < minSize || this.dragged.h < minSize) {
       this.session.setPreview(null)
       return
     }
