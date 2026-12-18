@@ -23,8 +23,12 @@ export const STICKY_NOTE_FONT_WEIGHT = 500
 export const STICKY_NOTE_FONT_SIZE = 15 // for a new one, and one saved without a size
 export const STICKY_NOTE_PADDING = 14
 export const STICKY_NOTE_CORNER = 3
-export const STICKY_NOTE_SHADOW_OFFSET = 6
-export const STICKY_NOTE_SHADOW_BLUR = 16
+// Two shadows, as paper casts: a soft, deep one that lifts it off the board, and a
+// tight one along its edges that keeps it from looking like it floats.
+export const STICKY_NOTE_SHADOW_OFFSET = 8
+export const STICKY_NOTE_SHADOW_BLUR = 22
+export const STICKY_NOTE_CONTACT_SHADOW_OFFSET = 1
+export const STICKY_NOTE_CONTACT_SHADOW_BLUR = 3
 
 const WIDTH = 180
 const HEIGHT = 136
@@ -169,12 +173,17 @@ export const stickyNoteType: ItemType = {
 
     // A canvas's shadow is measured in pixels, whatever the transform.
     const shadow = Math.max(item.w, item.h) * zoom >= SHADOW_ABOVE_PX
+    dc.fill(fillOf(item))
     if (shadow) {
+      // The paper is filled once under each shadow. Its colour is opaque, so the second
+      // fill only adds the tight shadow around its edges.
       ctx.shadowColor = dc.theme.stickyNoteShadow
       ctx.shadowBlur = STICKY_NOTE_SHADOW_BLUR * zoom
       ctx.shadowOffsetY = STICKY_NOTE_SHADOW_OFFSET * zoom
+      ctx.fill()
+      ctx.shadowBlur = STICKY_NOTE_CONTACT_SHADOW_BLUR * zoom
+      ctx.shadowOffsetY = STICKY_NOTE_CONTACT_SHADOW_OFFSET * zoom
     }
-    dc.fill(fillOf(item))
     ctx.fill()
     if (shadow) {
       ctx.shadowColor = 'transparent'

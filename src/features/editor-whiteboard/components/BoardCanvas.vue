@@ -8,7 +8,7 @@ import { saveImage } from '@/features/media'
 import { useFilesStore } from '@/features/pages'
 import { isPageReference, pageReferenceTarget } from '@/features/editor-whiteboard/items/pageReference'
 import { itemBounds } from '@/features/editor-whiteboard/items/registry'
-import { STICKY_NOTE_CORNER, STICKY_NOTE_FONT_WEIGHT, STICKY_NOTE_LINE_HEIGHT, STICKY_NOTE_PADDING, STICKY_NOTE_SHADOW_BLUR, STICKY_NOTE_SHADOW_OFFSET, STICKY_NOTE_TEXT_COLOR, stickyNoteHeight } from '@/features/editor-whiteboard/items/stickyNote'
+import { STICKY_NOTE_CONTACT_SHADOW_BLUR, STICKY_NOTE_CONTACT_SHADOW_OFFSET, STICKY_NOTE_CORNER, STICKY_NOTE_FONT_WEIGHT, STICKY_NOTE_LINE_HEIGHT, STICKY_NOTE_PADDING, STICKY_NOTE_SHADOW_BLUR, STICKY_NOTE_SHADOW_OFFSET, STICKY_NOTE_TEXT_COLOR, stickyNoteHeight } from '@/features/editor-whiteboard/items/stickyNote'
 import { refreshBoardFont, TEXT_LINE_HEIGHT } from '@/features/editor-whiteboard/items/text'
 import { centredCamera, fitBox, panBy, screenToWorld, zoomAt, zoomStep } from '@/features/editor-whiteboard/model/camera'
 import { BoardImages } from '@/features/editor-whiteboard/renderer/boardImages'
@@ -408,7 +408,10 @@ const stickyNotePaperStyle = computed(() => {
     ...stickyNoteBoxStyle.value,
     background: edit.color,
     borderRadius: `${STICKY_NOTE_CORNER * zoom}px`,
-    boxShadow: `0 ${STICKY_NOTE_SHADOW_OFFSET * zoom}px ${STICKY_NOTE_SHADOW_BLUR * zoom}px var(--whiteboard-sticky-note-shadow-color)`,
+    boxShadow: [
+      `0 ${STICKY_NOTE_CONTACT_SHADOW_OFFSET * zoom}px ${STICKY_NOTE_CONTACT_SHADOW_BLUR * zoom}px var(--whiteboard-sticky-note-shadow-color)`,
+      `0 ${STICKY_NOTE_SHADOW_OFFSET * zoom}px ${STICKY_NOTE_SHADOW_BLUR * zoom}px var(--whiteboard-sticky-note-shadow-color)`,
+    ].join(', '),
     transform: edit.stickyNote.tilt ? `rotate(${edit.stickyNote.tilt}deg)` : undefined,
   }
 })

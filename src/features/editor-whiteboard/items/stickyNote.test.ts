@@ -228,13 +228,18 @@ describe('sticky note', () => {
       return { calls, ctx, fillText, fillRect }
     }
 
+    // The paper is filled once under each of its two shadows.
     it('tilts the paper and turns back before the text', () => {
       const angle = (Math.PI / 180).toFixed(4)
-      expect(draw(1).calls).toEqual([`rotate ${angle}`, `rotate -${angle}`, 'fill', 'text'])
+      expect(draw(1).calls).toEqual([`rotate ${angle}`, `rotate -${angle}`, 'fill', 'fill', 'text'])
     })
 
     it('does not turn anything without a tilt', () => {
-      expect(draw(0).calls).toEqual(['fill', 'text'])
+      expect(draw(0).calls).toEqual(['fill', 'fill', 'text'])
+    })
+
+    it('fills the paper once when too small on screen for a shadow', () => {
+      expect(draw(0, 0.1, '').calls).toEqual(['fill'])
     })
 
     it('has a soft shadow up close, and leaves none switched on', () => {

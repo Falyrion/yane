@@ -40,7 +40,7 @@ export const DEFAULT_BOARD_THEME: BoardTheme = {
   selection: '#6ea8fe',
   selectionBox: 'rgba(110, 168, 254, 0.12)',
   handleFill: '#1e1e1e',
-  stickyNoteShadow: 'rgba(0, 0, 0, 0.35)',
+  stickyNoteShadow: 'rgba(0, 0, 0, 0.6)',
   imagePlaceholder: '#4a4f55',
   imageMissingMark: '#8a8f95',
   clickSpark: '#ffffff',
