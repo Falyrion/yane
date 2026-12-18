@@ -1,8 +1,8 @@
 import type { Box } from '@/features/editor-whiteboard/model/geometry'
 
-// The board's grid: the lines it draws, and what moving and resizing snap to when the
+// The board's grid: the dots it draws, and what moving and resizing snap to when the
 // board has snapping on. Snapping always uses this cell, even when zoomed out so far
-// that the drawn grid leaves out lines.
+// that the drawn grid leaves out dots.
 
 export const GRID_CELL = 24 // world units between grid lines
 

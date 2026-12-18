@@ -116,7 +116,7 @@ Light+.
     --note-whiteboard-block-handle-fill-color: #ffffff;
 
     /* Whiteboard */
-    --whiteboard-canvas-grid-line-color: #e6e6e6;
+    --whiteboard-canvas-grid-dot-color: #cccccc;
     --whiteboard-selection-box-background: #1e96eb14;
     --whiteboard-selection-handle-fill-color: #ffffff;
     --whiteboard-sticky-note-shadow-color: rgb(0 0 0 / 20%);

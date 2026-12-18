@@ -25,7 +25,8 @@ const MAX_TIERS_UP = 4 // how much coarser a stand-in tile may be
 const SHARP_AFTER_MS = 120
 const SHARP_MAX_ITEMS = 8000 // beyond this, a sharp pass would be a visible hitch
 const INVALIDATE_ALL_OVER = 2000 // changes at once where dropping every tile is cheaper
-const GRID_MIN_PX = 6
+const GRID_MIN_PX = 16 // closest the grid's dots come on screen
+const GRID_DOT_RADIUS_PX = 1.1
 
 interface Tile {
   canvas: OffscreenCanvas
@@ -101,22 +102,24 @@ export class TileRenderer implements BoardRenderer {
     ctx.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0)
     if (!gridColor) return
 
-    // Zoomed out, only every fifth line stays, so it never turns into a solid fill.
+    // A dot where grid lines would cross, the same size on screen at any zoom. Zoomed
+    // out, only every fifth dot stays, so they never crowd into a texture.
     let cell = GRID_CELL
     while (cell * zoom < GRID_MIN_PX) cell *= 5
+    const r = GRID_DOT_RADIUS_PX / zoom
+    // A repaint covers only part of a tile, so a dot just outside it that reaches in is
+    // drawn too, or the repaint would cut it in half.
+    const x0 = Math.ceil((box.x0 - r) / cell) * cell
+    const y0 = Math.ceil((box.y0 - r) / cell) * cell
     ctx.beginPath()
-    for (let x = Math.ceil(box.x0 / cell) * cell; x <= box.x1; x += cell) {
-      ctx.moveTo(x, box.y0)
-      ctx.lineTo(x, box.y1)
+    for (let x = x0; x <= box.x1 + r; x += cell) {
+      for (let y = y0; y <= box.y1 + r; y += cell) {
+        ctx.moveTo(x + r, y)
+        ctx.arc(x, y, r, 0, 2 * Math.PI)
+      }
     }
-    for (let y = Math.ceil(box.y0 / cell) * cell; y <= box.y1; y += cell) {
-      ctx.moveTo(box.x0, y)
-      ctx.lineTo(box.x1, y)
-    }
-    ctx.setLineDash([])
-    ctx.strokeStyle = gridColor
-    ctx.lineWidth = 1 / zoom
-    ctx.stroke()
+    ctx.fillStyle = gridColor
+    ctx.fill()
   }
 
   invalidate(changed: Box[]): void {

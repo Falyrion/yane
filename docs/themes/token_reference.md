@@ -768,7 +768,7 @@ A selected tool is shown with the hover fill, not the accent.
 | Token | Default | Used for |
 |---|---|---|
 | `--whiteboard-canvas-background` | `var(--color-background-page)` |  |
-| `--whiteboard-canvas-grid-line-color` | `color-mix(in srgb, var(--color-tint) 7%, transparent)` |  |
+| `--whiteboard-canvas-grid-dot-color` | `color-mix(in srgb, var(--color-tint) 20%, transparent)` |  |
 | `--whiteboard-selection-color` | `var(--color-focus)` |  |
 | `--whiteboard-selection-box-background` | `color-mix(in srgb, var(--whiteboard-selection-color) 12%, transparent)` |  |
 | `--whiteboard-selection-handle-fill-color` | `#1e1e1e` |  |

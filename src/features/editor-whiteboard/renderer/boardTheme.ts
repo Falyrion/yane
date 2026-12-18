@@ -7,7 +7,7 @@ import { readColorToken } from '@/shared/themeTokens'
 
 export interface BoardTheme {
   background: string
-  gridLine: string
+  gridDot: string
   selection: string // selection outlines, the marquee's edge, the handles, anchor dots
   selectionBox: string // the marquee's fill
   handleFill: string // inside the handles and anchor dots
@@ -36,7 +36,7 @@ export interface BoardTheme {
 // for any token a theme leaves out.
 export const DEFAULT_BOARD_THEME: BoardTheme = {
   background: '#191919',
-  gridLine: 'rgba(255, 255, 255, 0.07)',
+  gridDot: 'rgba(255, 255, 255, 0.2)',
   selection: '#6ea8fe',
   selectionBox: 'rgba(110, 168, 254, 0.12)',
   handleFill: '#1e1e1e',
@@ -67,7 +67,7 @@ export function readBoardTheme(): BoardTheme {
   const card = (name: string, fallback: string) => readColorToken(`--whiteboard-page-reference-card-${name}`, fallback)
   return {
     background: readColorToken('--whiteboard-canvas-background', d.background),
-    gridLine: readColorToken('--whiteboard-canvas-grid-line-color', d.gridLine),
+    gridDot: readColorToken('--whiteboard-canvas-grid-dot-color', d.gridDot),
     selection: readColorToken('--whiteboard-selection-color', d.selection),
     selectionBox: readColorToken('--whiteboard-selection-box-background', d.selectionBox),
     handleFill: readColorToken('--whiteboard-selection-handle-fill-color', d.handleFill),

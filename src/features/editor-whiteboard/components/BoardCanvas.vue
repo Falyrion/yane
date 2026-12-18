@@ -262,7 +262,7 @@ function backgroundColor(): string {
 }
 
 function currentBackdrop(): Backdrop {
-  return { color: backgroundColor(), gridColor: props.board.scene.settings.showGrid ? theme.gridLine : null }
+  return { color: backgroundColor(), gridColor: props.board.scene.settings.showGrid ? theme.gridDot : null }
 }
 
 // Reads the theme's colours again and draws everything with them.
