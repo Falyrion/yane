@@ -769,9 +769,9 @@ A selected tool is shown with the hover fill, not the accent.
 |---|---|---|
 | `--whiteboard-canvas-background` | `var(--color-background-page)` |  |
 | `--whiteboard-canvas-grid-dot-color` | `color-mix(in srgb, var(--color-tint) 20%, transparent)` |  |
-| `--whiteboard-selection-color` | `var(--color-focus)` |  |
+| `--whiteboard-selection-color` | `var(--note-drop-cursor-color)` | Outlines and handles, in step with the editor's drop line |
 | `--whiteboard-selection-box-background` | `color-mix(in srgb, var(--whiteboard-selection-color) 12%, transparent)` |  |
-| `--whiteboard-selection-handle-fill-color` | `#1e1e1e` |  |
+| `--whiteboard-selection-handle-fill-color` | `#ffffff` |  |
 | `--whiteboard-sticky-note-shadow-color` | `rgb(0 0 0 / 60%)` |  |
 | `--whiteboard-image-placeholder-fill-color` | `#4a4f55` |  |
 | `--whiteboard-image-missing-icon-color` | `#8a8f95` |  |

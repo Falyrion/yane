@@ -30,7 +30,12 @@ export interface HandleEvents {
 // Until setColors() is called, which the board does with its theme's colours.
 const COLOR = DEFAULT_BOARD_THEME.selection
 const ANCHOR_FILL = DEFAULT_BOARD_THEME.handleFill
-const END_RADIUS_PX = 6
+// The resize handles are small squares with softened corners, and the line around the
+// selection is a little heavier than a hairline so it holds up against busy content.
+const HANDLE_PX = 10
+const HANDLE_CORNER_PX = 2
+const BORDER_PX = 2
+const END_RADIUS_PX = 4
 const END_STROKE_PX = 2
 const MIN_BOX_PX = 8
 const SAME_PX = 1e-6 // closer than this, an edge of the box hasn't moved
@@ -73,10 +78,12 @@ export class SelectionHandles {
     this.stage.add(this.layer)
 
     this.transformer = new Konva.Transformer({
-      rotationSnaps: [0, 90, 180, 270],
-      rotateAnchorOffset: 24,
-      anchorSize: 9,
+      rotationSnaps: [0, 45, 90, 135, 180, 225, 270, 315],
+      rotateAnchorOffset: 25,
+      anchorSize: HANDLE_PX,
+      anchorCornerRadius: HANDLE_CORNER_PX,
       borderStroke: COLOR,
+      borderStrokeWidth: BORDER_PX,
       anchorStroke: COLOR,
       // The same outline as a connector's ends, so all handles read equally blue.
       anchorStrokeWidth: END_STROKE_PX,

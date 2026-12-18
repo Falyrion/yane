@@ -39,7 +39,7 @@ export const DEFAULT_BOARD_THEME: BoardTheme = {
   gridDot: 'rgba(255, 255, 255, 0.2)',
   selection: '#6ea8fe',
   selectionBox: 'rgba(110, 168, 254, 0.12)',
-  handleFill: '#1e1e1e',
+  handleFill: '#ffffff',
   stickyNoteShadow: 'rgba(0, 0, 0, 0.6)',
   imagePlaceholder: '#4a4f55',
   imageMissingMark: '#8a8f95',
