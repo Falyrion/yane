@@ -492,22 +492,19 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
-/* A tool with more settings grows to the right while active, to fit a chevron saying so.
-   The padding keeps its icon and name where they were. */
+/* A tool with more settings shows a small caret in its top-right corner while active,
+   pointing at where its flyout opens. It sits over the button, so the button keeps its
+   width and the tools beside it don't move when the active tool changes. */
 .board-toolbar__btn--settings {
   position: relative;
 }
 
-.board-toolbar__btn--settings.is-active {
-  width: 76px;
-  padding-right: 16px;
-}
-
 .board-toolbar__chevron {
   position: absolute;
-  top: 50%;
-  right: 2px;
-  transform: translateY(-50%);
+  top: 1px;
+  right: 1px;
+  opacity: 0.8;
+  pointer-events: none;
 }
 
 .board-toolbar__btn:hover:not(:disabled) {
