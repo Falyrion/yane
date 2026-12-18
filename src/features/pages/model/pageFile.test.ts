@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta } from './pageFile'
+import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta, WHITEBOARD_INITIAL_CONTENT } from './pageFile'
 
 const isObject = (parsed: unknown) => !!parsed && typeof parsed === 'object'
 
@@ -88,5 +88,11 @@ describe('resolveContent', () => {
   it('passes on a failed read', () => {
     expect(resolveContent({ kind: 'missing' }, isObject)).toEqual({ status: 'missing' })
     expect(resolveContent({ kind: 'unreadable' }, isObject)).toEqual({ status: 'unreadable' })
+  })
+})
+
+describe('a new whiteboard', () => {
+  it('shows its grid and snaps to it', () => {
+    expect(JSON.parse(WHITEBOARD_INITIAL_CONTENT).settings).toEqual({ showGrid: true, snapToGrid: true })
   })
 })

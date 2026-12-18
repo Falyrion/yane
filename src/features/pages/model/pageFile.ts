@@ -45,8 +45,9 @@ export function parseBanner(value: unknown): PageBanner | null {
 // Serialized empty TipTap document: the body of a freshly created note.
 export const NOTE_INITIAL_CONTENT = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph' }] })
 
-// Serialized empty scene: the body of a freshly created whiteboard.
-export const WHITEBOARD_INITIAL_CONTENT = JSON.stringify({ version: 1, items: [] })
+// Serialized empty scene: the body of a freshly created whiteboard. A new board shows its
+// grid and snaps to it. Boards saved without these settings keep both off, as they were.
+export const WHITEBOARD_INITIAL_CONTENT = JSON.stringify({ version: 1, settings: { showGrid: true, snapToGrid: true }, items: [] })
 
 export const INITIAL_CONTENT: Record<PageType, string> = {
   note: NOTE_INITIAL_CONTENT,
