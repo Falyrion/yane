@@ -113,7 +113,7 @@ function onClose() {
   max-width: none;
   padding: 0;
   border: 0;
-  border-radius: var(--dialog-radius);
+  border-radius: var(--radius-xl);
   background: var(--dialog-background);
   box-shadow: var(--dialog-shadow);
   color: var(--dialog-body-text-color);
@@ -192,7 +192,7 @@ function onClose() {
   min-width: 84px;
   padding: 8px 14px;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--button-secondary-background);
   color: var(--button-secondary-text-color);
   font-family: inherit;
