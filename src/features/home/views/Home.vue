@@ -77,50 +77,50 @@
         <!-- <p class="home__section-text">
           Everything you make here is saved as files in this workspace folder. Pick where to begin.
         </p> -->
-      </section>
 
-      <section class="home__cards">
+        <div class="home__cards">
 
-        <button type="button" class="home-card" @click="createPage('note')">
-          <!-- A few lines of "text": a heading and paragraph lines -->
-          <span class="home-card__preview home-card__preview--note" aria-hidden="true">
-            <span class="home-card__line home-card__line--heading"></span>
-            <span class="home-card__line" style="width: 88%"></span>
-            <span class="home-card__line" style="width: 76%"></span>
-            <span class="home-card__line" style="width: 82%"></span>
-            <span class="home-card__line" style="width: 40%"></span>
-          </span>
-
-          <span class="home-card__body">
-            <span class="home-card__name">
-              <svg class="home-card__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z"/></svg>
-              {{ t('home.newPage') }}
+          <button type="button" class="home-card" @click="createPage('note')">
+            <!-- A few lines of "text": a heading and paragraph lines -->
+            <span class="home-card__preview home-card__preview--note" aria-hidden="true">
+              <span class="home-card__line home-card__line--heading"></span>
+              <span class="home-card__line" style="width: 88%"></span>
+              <span class="home-card__line" style="width: 76%"></span>
+              <span class="home-card__line" style="width: 82%"></span>
+              <span class="home-card__line" style="width: 40%"></span>
             </span>
-            <span class="home-card__text">{{ t('home.newPageText') }}</span>
-          </span>
-        </button>
 
-        <button type="button" class="home-card" @click="createPage('whiteboard')">
-
-          <!-- A small board: two boxes joined by a line and a pen stroke -->
-          <span class="home-card__preview home-card__preview--canvas" aria-hidden="true">
-            <svg width="200" height="96" viewBox="0 0 200 96">
-              <rect x="14" y="14" width="64" height="40" rx="6" fill="none" stroke="var(--home-card-preview-whiteboard-icon-color)" stroke-width="1.6" />
-              <rect x="120" y="44" width="64" height="40" rx="6" fill="none" stroke="var(--home-card-preview-note-icon-color)" stroke-width="1.6" />
-              <path d="M78 34 C100 34 98 64 120 64" fill="none" stroke="var(--home-card-preview-note-icon-color)" stroke-width="1.6" />
-              <path d="M24 80 q10 -10 20 0 t20 0 t20 0" fill="none" stroke="var(--home-card-preview-squiggle-color)" stroke-width="1.6" />
-            </svg>
-          </span>
-
-          <span class="home-card__body">
-            <span class="home-card__name">
-              <svg class="home-card__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.48,16.83l8.38-8.38l-1.3-1.3l-8.38,8.38l1.3,1.3ZM5.95,19q-2.5-0.13-3.73-1.05T1,15.28q0-1.63 1.34-2.64t3.71-1.21q0.97-0.07 1.46-0.31Q8,10.88 8,10.45Q8,9.8 7.26,9.48T4.83,9L5,7Q7.58,7.2 8.79,8.04T10,10.45q0,1.32-0.96,2.07q-0.96,0.75-2.84,0.9q-1.6,0.13-2.4,0.59T3,15.28q0,0.87 0.7,1.26T6.05,17l-0.1,2Zm7,0.18L8.83,15.05L18.38,5.5Q18.88,5 19.56,5t1.19,0.5L22.5,7.25Q23,7.75 23,8.44T22.5,9.63l-9.55,9.55ZM8.98,20q-0.42,0.1-0.75-0.23T8,19.02l0.83-3.97l4.13,4.13L8.98,20Z"/></svg>
-              {{ t('home.newCanvas') }}
+            <span class="home-card__body">
+              <span class="home-card__name">
+                <svg class="home-card__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z"/></svg>
+                {{ t('home.newPage') }}
+              </span>
+              <span class="home-card__text">{{ t('home.newPageText') }}</span>
             </span>
-            <span class="home-card__text">{{ t('home.newCanvasText') }}</span>
-          </span>
-        </button>
+          </button>
 
+          <button type="button" class="home-card" @click="createPage('whiteboard')">
+
+            <!-- A small board: two boxes joined by a line and a pen stroke -->
+            <span class="home-card__preview home-card__preview--canvas" aria-hidden="true">
+              <svg width="200" height="96" viewBox="0 0 200 96">
+                <rect x="14" y="14" width="64" height="40" rx="6" fill="none" stroke="var(--home-card-preview-whiteboard-icon-color)" stroke-width="1.6" />
+                <rect x="120" y="44" width="64" height="40" rx="6" fill="none" stroke="var(--home-card-preview-note-icon-color)" stroke-width="1.6" />
+                <path d="M78 34 C100 34 98 64 120 64" fill="none" stroke="var(--home-card-preview-note-icon-color)" stroke-width="1.6" />
+                <path d="M24 80 q10 -10 20 0 t20 0 t20 0" fill="none" stroke="var(--home-card-preview-squiggle-color)" stroke-width="1.6" />
+              </svg>
+            </span>
+
+            <span class="home-card__body">
+              <span class="home-card__name">
+                <svg class="home-card__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.48,16.83l8.38-8.38l-1.3-1.3l-8.38,8.38l1.3,1.3ZM5.95,19q-2.5-0.13-3.73-1.05T1,15.28q0-1.63 1.34-2.64t3.71-1.21q0.97-0.07 1.46-0.31Q8,10.88 8,10.45Q8,9.8 7.26,9.48T4.83,9L5,7Q7.58,7.2 8.79,8.04T10,10.45q0,1.32-0.96,2.07q-0.96,0.75-2.84,0.9q-1.6,0.13-2.4,0.59T3,15.28q0,0.87 0.7,1.26T6.05,17l-0.1,2Zm7,0.18L8.83,15.05L18.38,5.5Q18.88,5 19.56,5t1.19,0.5L22.5,7.25Q23,7.75 23,8.44T22.5,9.63l-9.55,9.55ZM8.98,20q-0.42,0.1-0.75-0.23T8,19.02l0.83-3.97l4.13,4.13L8.98,20Z"/></svg>
+                {{ t('home.newCanvas') }}
+              </span>
+              <span class="home-card__text">{{ t('home.newCanvasText') }}</span>
+            </span>
+          </button>
+
+        </div>
       </section>
 
       <!-- ------------------------------------------------------------------
@@ -202,11 +202,15 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    padding-top: 24px;
+    gap: 48px;
   }
 
+  /* A section title, with a divider line below it as on the other pages. */
   .home__title {
-    margin: 0;
+    margin: 0 0 12px;
+    padding-bottom: 12px;
+    border-bottom: var(--page-section-divider-border);
     font-size: var(--font-size-3xl);
     font-weight: 700;
     color: var(--app-text-color);
@@ -214,20 +218,14 @@
   }
 
   /* ------------------------------------------------------------------------------------
-  Sections: a divider line, a title and the section's content
+  Sections: a title with a divider line below it, and the section's content
   ------------------------------------------------------------------------------------ */
 
   .home__section {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding-top: 24px;
-    border-top: var(--page-section-divider-border);
-  }
 
-  /* The first section opens the page, so there's nothing above it to divide off. */
-  .home__section:first-child {
-    border-top: none;
   }
 
   .home__section-title {
@@ -260,9 +258,6 @@
   .home__cards--recent {
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
     gap: 12px;
-    /* With the section's 12px gap, 40px below the title: the same space the first
-       section leaves above its cards (.home__inner's gap). */
-    margin-top: 28px;
   }
 
   /* Translucent fills so the cards read on every theme's page color. */
