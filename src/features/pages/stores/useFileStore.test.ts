@@ -89,6 +89,37 @@ describe('creating pages', () => {
   })
 })
 
+describe('addImportedPage', () => {
+  const meta = { version: 1, type: 'note' as const, title: 'Imported' }
+
+  it('writes the page under the uuid it was given, as the last child of its parent', async () => {
+    const store = useFilesStore()
+    const parent = await store.addPageAtRoot('note')
+
+    const page = await store.addImportedPage(parent!.uuid, { uuid: 'chosen', meta, content: '{"type":"doc"}' })
+    expect(page).toEqual({ uuid: 'chosen', type: 'note', title: 'Imported' })
+    expect(createPageOnDisk).toHaveBeenLastCalledWith('chosen', meta, '{"type":"doc"}', undefined)
+    expect(store.findPage(parent!.uuid)?.children?.map((child) => child.uuid)).toEqual(['chosen'])
+    // A page made from a file keeps its title rather than opening to be named.
+    expect(store.takeNewNote('chosen')).toBe(false)
+  })
+
+  it('adds the page at the root without a parent, or once the parent is gone', async () => {
+    const store = useFilesStore()
+    await store.addImportedPage(null, { uuid: 'a', meta, content: '{}' })
+    await store.addImportedPage('gone', { uuid: 'b', meta, content: '{}' })
+    expect(store.pages.map((page) => page.uuid)).toEqual(['a', 'b'])
+  })
+
+  it('deletes the folder and links nothing in when the page could not be written', async () => {
+    const store = useFilesStore()
+    vi.mocked(createPageOnDisk).mockRejectedValueOnce(new Error('disk full'))
+    expect(await store.addImportedPage(null, { uuid: 'c', meta, content: '{}' })).toBeNull()
+    expect(removePageFromDisk).toHaveBeenCalledWith('c')
+    expect(store.pages).toEqual([])
+  })
+})
+
 describe('setPageMeta', () => {
   it("keeps the page's type when saving its title and icon", async () => {
     const store = useFilesStore()

@@ -3,8 +3,8 @@ Single, app-level context menu for file-tree nodes. Mounted once (in the
 Sidebar); it reads the shared open-menu state from `useFileTreeContextMenu` and
 renders itself teleported to <body>, positioned at the kebab button that opened
 it or at the cursor for a right-click on a row. A right-click on empty sidebar
-space opens it without a page (the root menu): then it only holds "Add page" and
-"Add canvas", which add at the top of the tree.
+space opens it without a page (the root menu): then it only holds "Add page",
+"Add canvas" and "Import Markdown", which add at the top of the tree.
 Holds structural/navigation actions only. Title and icon are edited in the
 editor header (meta.json is their source of truth). Rows in the sidebar's
 Favourites and Recents sections open this menu too.
@@ -26,6 +26,11 @@ import { useI18n } from 'vue-i18n'
 import { isMacOS } from '@/shared/platform'
 
 const { t } = useI18n()
+
+// `importMarkdown` asks to import Markdown files as children of the page with that
+// uuid, or at the tree's root (null). The note editor does the importing, which this
+// feature can't reach, so the app passes it on (see Sidebar).
+const emit = defineEmits<{ importMarkdown: [parentUuid: string | null] }>()
 
 // macOS calls its file manager Finder; elsewhere it's the file explorer.
 const mac = isMacOS()
@@ -59,6 +64,12 @@ async function createChild(type: PageType) {
   if (!child) return
   expand(parentUuid)
   router.push(`/edit-file/${child.uuid}`)
+}
+
+function importMarkdown() {
+  const parentUuid = state.root ? null : state.node?.uuid ?? null
+  close()
+  emit('importMarkdown', parentUuid)
 }
 
 function openInNewTab() {
@@ -190,6 +201,16 @@ onBeforeUnmount(() => {
           <PageIcon type="whiteboard" width="18" height="18" />
         </span>
         <span class="file-tree-menu__label">{{ t('pages.contextMenu.addCanvas') }}</span>
+      </button>
+
+      <div class="file-tree-menu__divider"></div>
+
+      <!-- Import Markdown files as children, or at the root from the root menu -->
+      <button type="button" class="file-tree-menu__item" @click.prevent="importMarkdown">
+        <span class="file-tree-menu__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11,16V7.85l-2.6,2.6L7,9l5-5l5,5l-1.4,1.45L13,7.85V16H11ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z"/></svg>
+        </span>
+        <span class="file-tree-menu__label">{{ t('pages.contextMenu.importMarkdown') }}</span>
       </button>
 
       <!-- The rest act on a page, so the root menu leaves them out. -->

@@ -3,7 +3,8 @@
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
   import { useI18n } from 'vue-i18n';
-  import { FavouritePages, FileTree, FileTreeContextMenu, RecentPages, useFilesStore, useFileTreeContextMenu, useSearchPages, type PageType } from '@/features/pages';
+  import { FavouritePages, FileTree, FileTreeContextMenu, RecentPages, useFilesStore, useFileTreeCollapse, useFileTreeContextMenu, useSearchPages, type PageType } from '@/features/pages';
+  import { importMarkdownFiles } from '@/features/editor-note';
   import { WorkspaceSwitcher } from '@/features/workspace';
   import { useSidebarPrefsStore } from '@/features/settings';
   import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
@@ -51,6 +52,19 @@
     if (node) router.push(`/edit-file/${node.uuid}`)
   }
 
+  // -----------------------------------------------------------------------
+  // Import Markdown (the file tree's menu)
+  // -----------------------------------------------------------------------
+  // Makes a page of each picked file under `parentUuid` (or at the root), then shows
+  // the parent open and the first new page in the editor.
+  const { expand } = useFileTreeCollapse()
+  async function importMarkdown(parentUuid: string | null) {
+    const { pages: imported } = await importMarkdownFiles(parentUuid)
+    if (imported.length === 0) return
+    if (parentUuid) expand(parentUuid)
+    router.push(`/edit-file/${imported[0].uuid}`)
+  }
+
   // The search opens over the page, not over the drawer.
   function search() {
     closeDrawer()
@@ -60,9 +74,10 @@
   // -----------------------------------------------------------------------
   // Right-click on empty space
   // -----------------------------------------------------------------------
-  // Opens the file tree's menu with only "Add page" and "Add canvas", which add
-  // at the tree root. Page rows (in the tree, Favourites and Recents) open the menu
-  // for their page; other controls (quick actions, the footer) keep no menu at all.
+  // Opens the file tree's menu with only "Add page", "Add canvas" and "Import
+  // Markdown", which add at the tree root. Page rows (in the tree, Favourites and
+  // Recents) open the menu for their page; other controls (quick actions, the
+  // footer) keep no menu at all.
   function onContextMenu(event: MouseEvent) {
     // The rail has no file tree to add pages to.
     if (collapsed.value) return
@@ -202,7 +217,7 @@
     </footer>
 
     <!-- Single shared context menu for all file-tree rows (teleports to body). -->
-    <FileTreeContextMenu />
+    <FileTreeContextMenu @import-markdown="importMarkdown" />
 
   </aside>
 </template>

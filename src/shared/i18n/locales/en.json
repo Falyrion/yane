@@ -204,7 +204,8 @@
       "addFavourite": "Pin page",
       "removeFavourite": "Remove pin",
       "revealExplorer": "Reveal in file explorer",
-      "revealFinder": "Reveal in Finder"
+      "revealFinder": "Reveal in Finder",
+      "importMarkdown": "Import Markdown"
     },
     "error": {
       "title": "This page couldn't be opened",
@@ -477,6 +478,12 @@
       "print": "The print dialog couldn't be opened.",
       "templateTitle": "Template",
       "templateSave": "The page couldn't be saved as a template."
+    },
+    "import": {
+      "title": "Import",
+      "filterName": "Markdown",
+      "failedFiles": "These files couldn't be imported: {files}",
+      "missingAssets": "{n} image or PDF wasn't found and was left as text. | {n} images or PDFs weren't found and were left as text."
     },
     "addBanner": "Add banner",
     "changeIcon": "Change icon",

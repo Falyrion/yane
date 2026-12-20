@@ -204,7 +204,8 @@
             "addFavourite": "Pin hinzufügen",
             "removeFavourite": "Pin entfernen",
             "revealExplorer": "Im Datei-Explorer anzeigen",
-            "revealFinder": "Im Finder anzeigen"
+            "revealFinder": "Im Finder anzeigen",
+            "importMarkdown": "Markdown importieren"
         },
         "error": {
             "title": "Diese Seite konnte nicht geöffnet werden",
@@ -477,6 +478,12 @@
             "print": "Der Druckdialog konnte nicht geöffnet werden.",
             "templateTitle": "Vorlage",
             "templateSave": "Die Seite konnte nicht als Vorlage gespeichert werden."
+        },
+        "import": {
+            "title": "Import",
+            "filterName": "Markdown",
+            "failedFiles": "Diese Dateien konnten nicht importiert werden: {files}",
+            "missingAssets": "{n} Bild oder PDF wurde nicht gefunden und ist als Text geblieben. | {n} Bilder oder PDFs wurden nicht gefunden und sind als Text geblieben."
         },
         "addBanner": "Banner hinzufügen",
         "changeIcon": "Icon ändern",

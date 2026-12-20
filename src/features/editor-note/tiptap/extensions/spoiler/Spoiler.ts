@@ -115,6 +115,21 @@ export const Spoiler = Mark.create({
 
   renderMarkdown: (node, h) => `||${h.renderChildren(node)}||`,
 
+  // Read back from `||text||` by the Markdown import. The text may hold other
+  // formatting, but must not start or end with a space, as with `**bold**`.
+  markdownTokenizer: {
+    name: 'spoiler',
+    level: 'inline',
+    start: (src: string) => src.indexOf('||'),
+    tokenize: (src, _tokens, lexer) => {
+      const match = /^\|\|(?=\S)([\s\S]*?\S)\|\|/.exec(src)
+      if (!match) return undefined
+      return { type: 'spoiler', raw: match[0], text: match[1], tokens: lexer.inlineTokens(match[1]) }
+    },
+  },
+
+  parseMarkdown: (token, h) => h.applyMark('spoiler', h.parseInline(token.tokens ?? [])),
+
   addCommands() {
     return {
       toggleSpoiler: () => ({ commands }) => commands.toggleMark(this.name),

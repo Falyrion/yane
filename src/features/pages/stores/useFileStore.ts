@@ -214,9 +214,13 @@ export const useFilesStore = defineStore('files', () => {
     // laid out like a page's) its banner and files too. The node mirrors the new page's
     // meta. Resolves only once the files are on disk, so opening the page can't race
     // the write and report it as missing (see loadPage). Returns null when the files
-    // couldn't be written, leaving nothing behind on disk.
-    async function makePage(type: PageType, template?: { meta: PageMeta, content: string, filesFrom?: string }): Promise<PageNode | null> {
-        const uuid = crypto.randomUUID()
+    // couldn't be written, leaving nothing behind on disk (its whole folder goes, with
+    // anything already saved into it). `uuid` is a new one unless given.
+    async function makePage(
+        type: PageType,
+        template?: { meta: PageMeta, content: string, filesFrom?: string },
+        uuid: string = crypto.randomUUID(),
+    ): Promise<PageNode | null> {
         // A banner is a file, so it only comes along with the others.
         const { icon, banner } = template?.meta ?? {}
         const look = { ...(icon ? { icon } : {}), ...(banner && template?.filesFrom ? { banner } : {}) }
@@ -267,6 +271,23 @@ export const useFilesStore = defineStore('files', () => {
 
         pages.value.push(node)
         saveIndex().catch((err) => console.error('Failed to save index.json on add page', err))
+        return node
+    }
+
+    // Create a page from an imported file (see the note editor's Markdown import) as
+    // the last child of `parentUuid`, or at the bottom of the tree root without one or
+    // once that page is gone. `uuid` is chosen beforehand, so the page's files (its
+    // images, say) can be saved into its folder first; they're deleted with it when
+    // the page can't be written. Returns the new page, or null when it couldn't be.
+    async function addImportedPage(parentUuid: string | null, page: { uuid: string, meta: PageMeta, content: string }): Promise<PageNode | null> {
+        const node = await makePage(page.meta.type, { meta: page.meta, content: page.content }, page.uuid)
+        if (!node) return null
+
+        // Looked up after the write: the parent may have been deleted meanwhile.
+        const parent = parentUuid ? findPage(parentUuid) : null
+        if (parent) (parent.children ??= []).push(node)
+        else pages.value.push(node)
+        saveIndex().catch((err) => console.error('Failed to save index.json on import', err))
         return node
     }
 
@@ -396,6 +417,7 @@ export const useFilesStore = defineStore('files', () => {
         setPageMeta,
         addPageAtRoot,
         addPageFromTemplate,
+        addImportedPage,
         addChildPage,
         takeNewNote,
         deleteNode,

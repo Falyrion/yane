@@ -1,25 +1,10 @@
 <script setup>
   import { useEditor, EditorContent } from '@tiptap/vue-3'
-  import StarterKit from '@tiptap/starter-kit'
-  import Subscript from '@tiptap/extension-subscript'
-  import Superscript from '@tiptap/extension-superscript'
-  import { TextStyle, Color, BackgroundColor } from '@tiptap/extension-text-style'
-  import { TaskList } from '@tiptap/extension-list'
-  // Lists that also join a matching list right below when typed (see list-join).
-  import { BulletList, OrderedList, TaskItem } from './extensions/list-join/ListJoin'
-  import TextAlign from '@tiptap/extension-text-align'
   import { EditorState, Selection } from '@tiptap/pm/state'
   import { nextTick, ref, watch, onBeforeUnmount } from 'vue'
 
-  import { Callout } from './extensions/callout/Callout'
-  import { CodeBlock } from './extensions/code-block/CodeBlock'
-  import { Emoji } from './extensions/emoji/Emoji'
-  import { Image } from './extensions/image/Image'
+  import { noteExtensions } from './noteExtensions'
   import { MediaFileHandler } from './extensions/file-handler/fileHandler'
-  import { Mathematics } from './extensions/math/Mathematics'
-  import { MermaidBlock } from './extensions/mermaid-block/MermaidBlock'
-  import { PdfBlock } from './extensions/pdf-block/PdfBlock'
-  import { HtmlBlock } from './extensions/html-block/HtmlBlock'
   import { Placeholder } from './extensions/placeholder/Placeholder'
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
@@ -27,15 +12,9 @@
   import { DragSelection } from './extensions/drag-blocks/DragSelection'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
-  import { Spoiler } from './extensions/spoiler/Spoiler'
   import { SelectionRing } from './extensions/selection-ring/SelectionRing'
   import { SlashCommand } from './extensions/slash-command/SlashCommand'
-  import { Table } from './extensions/table/Table'
   import { createTableOfContents } from './extensions/table-of-contents/TableOfContents'
-  import { TocBlock } from './extensions/table-of-contents/TocBlock'
-  import { WhiteboardBlock } from './extensions/whiteboard-block/WhiteboardBlock'
-  import { TimelineBlock } from './extensions/timeline-block/TimelineBlock'
-  import { PageReference } from './extensions/page-reference/PageReference'
   import { PageContext } from './extensions/page-context/PageContext'
   import { parseDoc, serializeDoc, EMPTY_DOC_JSON } from '@/features/editor-note/model/noteDoc'
   import { readNotePosition, restoreNotePosition } from './notePosition'
@@ -173,16 +152,9 @@
         openPage: (uuid, inNewTab) => emit('openPage', uuid, inNewTab),
       }),
 
-      StarterKit.configure({
-        // Disable startkit codeblock. We use the extension CodeBlockLowlight
-        // for more controll and functionalities.
-        codeBlock: false,
-
-        // Replaced by the versions in list-join (added below), which also join a
-        // new list with a matching list right below it.
-        bulletList: false,
-        orderedList: false,
-
+      // Every node and mark a note can hold (see noteExtensions). The editor's own
+      // tools follow.
+      ...noteExtensions({
         // Define styling of drop indicator. The class lets DropCursorAnimation
         // find it and grow it in on each new line.
         dropcursor: { color: 'var(--note-drop-cursor-color)', width: 3, class: DROP_CURSOR_CLASS },
@@ -200,48 +172,9 @@
       ColorHighlight,
       SelectionRing,
 
-      // Textstyling
-      Subscript,  // Extension for subscript
-      Superscript,  // Extension for superscript
-      TextStyle,  // Extension for textcolor and background color
-      Color,
-      BackgroundColor,
-      // Text hidden behind a bar until clicked, set from the bubble menu (see extensions/spoiler).
-      Spoiler,
-
-      CodeBlock,
-      Emoji,
-      Table,
-
-      // A quote-like box with an emoji in its own column on the left; the Vue
-      // node view holds the emoji picker (see extensions/callout).
-      Callout,
-
-      // Block images. `Image` is the base image node with a Vue node view that
-      // resolves our stored `notes/<pageUuid>/<imgUuid>.<ext>` ref to a loadable
-      // asset URL (see extensions/image).
-      Image,
-
-      // A PDF icon and an editable name. Clicking the icon opens the PDF, stored in
-      // the page's pdf/ folder, in the system's viewer (see extensions/pdf-block).
-      PdfBlock,
-
-      // A user's own HTML file with its scripts, in a sandboxed iframe, stored in the
-      // page's html/ folder. Only the slash menu adds one (see extensions/html-block).
-      HtmlBlock,
-
       // Catches pasted/dropped images and PDFs, saves them into the open page's
       // directory, and inserts an image or a PDF block (see extensions/file-handler).
       MediaFileHandler,
-
-      // Inline + block math equations rendered with KaTeX. Registers the
-      // `inlineMath` ($$…$$) and `blockMath` ($$$…$$$) nodes; blockMath has a Vue
-      // node view for click-to-edit LaTeX (see extensions/math).
-      ...Mathematics,
-
-      // Diagrams drawn by Mermaid from their text source, click-to-edit like a block
-      // equation. Mermaid itself loads with the first diagram (see extensions/mermaid-block).
-      MermaidBlock,
 
       // Headless table of contents: collects headings into `tocItems`, which the
       // EditorTableOfContents mini-map renders (see extensions/table-of-contents).
@@ -249,36 +182,6 @@
         tocItems.value = items
       }),
 
-      // In-document table-of-contents block; renders the same heading list inline
-      // (see extensions/table-of-contents/TocBlock).
-      TocBlock,
-
-      // Konva-backed drawing block. Atom node whose Vue node view hosts the
-      // editor-agnostic WhiteboardBlockCanvas; the scene is stored in its own file
-      // next to the page (see extensions/whiteboard-block).
-      WhiteboardBlock,
-
-      // Timeline of coloured bars over days to hundreds of millions of years. Atom
-      // node whose items live in its attributes; the editor-agnostic TimelineView
-      // draws it (see extensions/timeline-block).
-      TimelineBlock,
-
-      // Non-owning link block to another page. Stores only the target pageId and
-      // resolves its title/icon from the index at render (see extensions/page-reference).
-      PageReference,
-
-      // Checkbox to-do lists. `nested: true` lets a task item hold a nested task
-      // list (so Tab indents to-dos the same way it does bullet/numbered lists).
-      BulletList,
-      OrderedList,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-
-      // Block alignment (left/center/right/justify) as a `textAlign` attribute on
-      // headings and paragraphs. Adds setTextAlign/toggleTextAlign commands and
-      // Mod-Shift-L/E/R/J shortcuts.
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      
       // Mod-A selects only the text of the caret's block, never the whole note
       // (see extensions/select-block).
       SelectBlock,

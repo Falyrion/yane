@@ -56,6 +56,104 @@ fn open_pdf(app: tauri::AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// The kinds of file a Markdown import copies into the new page: what an image or a
+// PDF block can show.
+const IMPORT_ASSET_EXTENSIONS: [&str; 9] = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "pdf"];
+
+// How many folder entries looking for a file by its name may go through, so a huge
+// folder can't keep an import busy.
+const IMPORT_SEARCH_LIMIT: usize = 50_000;
+
+// The folder an imported Markdown file's images and PDFs are looked for in: the
+// Obsidian vault it is in (the closest folder above it with a `.obsidian` folder),
+// else its own folder.
+fn import_root(note_dir: &std::path::Path) -> std::path::PathBuf {
+    note_dir
+        .ancestors()
+        .find(|dir| dir.join(".obsidian").is_dir())
+        .unwrap_or(note_dir)
+        .to_path_buf()
+}
+
+// The first file named `name` in `root` or a folder beneath it, by breadth, leaving
+// out hidden folders (like `.obsidian` and `.trash`). Obsidian finds an embedded
+// file by its name alone, wherever it is in the vault.
+fn find_by_name(root: &std::path::Path, name: &std::ffi::OsStr) -> Option<std::path::PathBuf> {
+    let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
+    let mut seen = 0;
+    let mut loose_match = None;
+    while let Some(dir) = queue.pop_front() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            seen += 1;
+            if seen > IMPORT_SEARCH_LIMIT {
+                return loose_match;
+            }
+            let path = entry.path();
+            let entry_name = entry.file_name();
+            let Ok(kind) = entry.file_type() else { continue };
+            if kind.is_dir() {
+                if !entry_name.to_string_lossy().starts_with('.') {
+                    queue.push_back(path);
+                }
+            } else if kind.is_file() {
+                if entry_name == name {
+                    return Some(path);
+                }
+                if loose_match.is_none() && entry_name.to_string_lossy().eq_ignore_ascii_case(&name.to_string_lossy()) {
+                    loose_match = Some(path);
+                }
+            }
+        }
+    }
+    loose_match
+}
+
+// Reads an image or PDF that an imported Markdown file shows, for the Markdown import
+// to copy into the new page. `markdown_path` is the file being imported, which the
+// open dialog put in the fs scope; `reference` is the path or name written in it.
+//
+// The WebView may only read the file it picked, so this reads the files next to it.
+// It reads nothing but images and PDFs, and only from the file's own folder and those
+// beneath it, or from the whole Obsidian vault the file is in (see import_root). A
+// path is tried from the file's folder and from that root, then the file is looked
+// for by its name. The bytes come back as they are, not as a JSON array.
+#[tauri::command]
+async fn read_import_asset(app: tauri::AppHandle, markdown_path: String, reference: String) -> Result<tauri::ipc::Response, String> {
+    use tauri_plugin_fs::FsExt;
+
+    let markdown = std::path::Path::new(&markdown_path);
+    if !app.fs_scope().is_allowed(markdown) || !markdown.is_file() {
+        return Err("only files next to a picked Markdown file can be read".into());
+    }
+    let wanted = std::path::Path::new(&reference);
+    let allowed = wanted
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| IMPORT_ASSET_EXTENSIONS.iter().any(|kind| ext.eq_ignore_ascii_case(kind)));
+    if !allowed {
+        return Err("only images and PDFs can be imported".into());
+    }
+
+    let note_dir = markdown.parent().ok_or("the Markdown file has no folder")?;
+    let root = import_root(note_dir);
+    let root_real = std::fs::canonicalize(&root).map_err(|e| e.to_string())?;
+
+    let candidates = [note_dir.join(wanted), root.join(wanted)];
+    let by_name = || wanted.file_name().and_then(|name| find_by_name(&root, name));
+    let found = candidates
+        .into_iter()
+        .chain(std::iter::once_with(by_name).flatten())
+        .find_map(|path| {
+            // Resolves `..` and links, so the check below sees where the file really is.
+            let real = std::fs::canonicalize(&path).ok()?;
+            (real.starts_with(&root_real) && real.is_file()).then_some(real)
+        })
+        .ok_or("the file wasn't found")?;
+
+    std::fs::read(found).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
+}
+
 // The folders in a workspace's `.yane` folder that users put their own files in.
 const USER_APP_FOLDERS: [&str; 2] = ["themes", "templates"];
 
@@ -152,7 +250,7 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
-    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_app_folder, reveal_path])
+    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_app_folder, reveal_path, read_import_asset])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has
       // "create": false there) so we can turn on clipboard access: on Windows this
