@@ -4,8 +4,8 @@ import { isPageReference, makePageReference, paintPageReferenceHover } from '@/f
 import { smoothPath, makePen } from '@/features/editor-whiteboard/items/pen'
 import { anchorPoint, canResize, canRotate, drawItems, isClickThrough, isLinkable, isNearBox, itemBounds, itemOutline, moveItem, opacityOf, pointBesideBox, reflowsOnResize, resizeLimitsOf, restyleItem, snapsWhenMoved, snapsWhenResized, styleGroupOf, transformItem } from '@/features/editor-whiteboard/items/registry'
 import { holdsShapeText, makeBoxShape, paintShapePlaceholder, shapeFontSize, shapeText, withShapeText } from '@/features/editor-whiteboard/items/shapes'
-import { makeStickyNote, stickyNoteColor, stickyNoteFontSize, stickyNoteMinHeight, stickyNoteTilt, tiltFor, withStickyNoteText } from '@/features/editor-whiteboard/items/stickyNote'
-import { defaultStyles, sharedSettings, styleForGroup } from '@/features/editor-whiteboard/items/styles'
+import { makeStickyNote, stickyNoteColor, stickyNoteColorFor, stickyNoteFontSize, stickyNoteMinHeight, stickyNoteTilt, tiltFor, withStickyNoteText } from '@/features/editor-whiteboard/items/stickyNote'
+import { defaultStyles, RANDOM_COLOR, sharedSettings, styleForGroup, toolSettings } from '@/features/editor-whiteboard/items/styles'
 import { makeText, textFontSize, withText } from '@/features/editor-whiteboard/items/text'
 import { boxesMeet, rotatedBox, tenth } from '@/features/editor-whiteboard/model/geometry'
 import { snappedDrawSpan, snappedMove } from '@/features/editor-whiteboard/model/grid'
@@ -173,6 +173,10 @@ export class BoardSession {
   addTextLabel = '' // the hint in a selected shape without text, in the app's language
   toolName: ToolName = 'select'
   textEdit: TextEdit | null = null
+
+  // With a random sticky note colour picked, the one the next note gets. It's picked
+  // ahead, so the toolbar can show it.
+  private nextStickyNoteFill = stickyNoteColorFor(Math.random())
 
   private tool: Tool = IDLE
   private pressed = false
@@ -939,11 +943,12 @@ export class BoardSession {
   styleSettings(): StyleSettings {
     const groups = this.styledGroups()
     const withText = this.textEdit?.shape || this.selectedItems().some((item) => holdsShapeText(item.type) && shapeText(item) !== '')
-    const settings = groups.has('shape') && !withText
+    const shared = groups.has('shape') && !withText
       ? sharedSettings(groups).filter((setting) => !SHAPE_TEXT_FIELDS.has(setting.field))
       : sharedSettings(groups)
-    const values: StyleValues = {}
     const item = this.textEdit ? null : this.selectedItems()[0]
+    const settings = this.textEdit || item ? shared : toolSettings(shared)
+    const values: StyleValues = {}
     const [group] = groups
     const shape = this.textEdit?.shape
     for (const { field, unset } of settings) {
@@ -963,7 +968,13 @@ export class BoardSession {
     const following = previewing ? this.dragArrows.map((arrow) => arrow.id) : []
     this.stylePreviewing = false
 
-    for (const group of this.styledGroups()) Object.assign(this.styles[group], styleForGroup(group, patch))
+    const forTool = !this.textEdit && this.selection.size === 0
+    for (const group of this.styledGroups()) {
+      const style = styleForGroup(group, patch)
+      // Recolouring a sticky note that's there leaves the random colour for new ones on.
+      if (group === 'stickyNote' && !forTool && this.styles.stickyNote.fill === RANDOM_COLOR) delete style.fill
+      Object.assign(this.styles[group], style)
+    }
 
     if (this.textEdit) {
       this.styleTextEdit(patch)
@@ -1036,10 +1047,19 @@ export class BoardSession {
     this.host.uiChanged()
   }
 
+  // The colour the next sticky note gets, which with a random colour picked is the one
+  // picked ahead for it.
+  stickyNoteToolColor(): string {
+    const { fill } = this.styles.stickyNote
+    return fill === RANDOM_COLOR ? this.nextStickyNoteFill : fill
+  }
+
   // A sticky note centred on a point, with its tilt picked here. It's only added once
   // it's written, so placing and writing it undo as one, and Esc leaves nothing behind.
   beginNewStickyNote(x: number, y: number): void {
-    const { fill, fontSize } = this.styles.stickyNote
+    const { fontSize } = this.styles.stickyNote
+    const fill = this.stickyNoteToolColor()
+    if (this.styles.stickyNote.fill === RANDOM_COLOR) this.nextStickyNoteFill = stickyNoteColorFor(Math.random(), fill)
     const placed = makeStickyNote('', '', x, y, fill, tiltFor(Math.random()), fontSize)
     this.textEdit = {
       item: null,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { anchorPoint, canRotate, drawItems, hitTestItem, isLinkable, itemBounds, itemOutline, moveItem, reflowsOnResize, resizeLimitsOf, styleGroupOf, transformItem } from './registry'
-import { makeStickyNote, STICKY_NOTE_SHADOW_BLUR, STICKY_NOTE_SHADOW_OFFSET, tiltFor, withStickyNoteText, wrapText } from './stickyNote'
+import { makeStickyNote, STICKY_NOTE_COLORS, STICKY_NOTE_SHADOW_BLUR, STICKY_NOTE_SHADOW_OFFSET, stickyNoteColorFor, tiltFor, withStickyNoteText, wrapText } from './stickyNote'
 import { DrawContext } from './types'
 import type { BoardItem, CanvasContext } from './types'
 
@@ -62,6 +62,12 @@ describe('sticky note', () => {
 
   it('has a tilt of -1, 0 or 1 degrees, each as likely', () => {
     expect([0, 0.33, 0.34, 0.66, 0.67, 0.999].map(tiltFor)).toEqual([-1, -1, 0, 0, 1, 1])
+  })
+
+  it('picks a random colour from its own, never the one before', () => {
+    expect([0, 0.999].map((r) => stickyNoteColorFor(r))).toEqual([STICKY_NOTE_COLORS[0], STICKY_NOTE_COLORS.at(-1)])
+    expect(stickyNoteColorFor(0, STICKY_NOTE_COLORS[0])).toBe(STICKY_NOTE_COLORS[1])
+    for (let r = 0; r < 1; r += 0.05) expect(stickyNoteColorFor(r, STICKY_NOTE_COLORS[2])).not.toBe(STICKY_NOTE_COLORS[2])
   })
 
   it('takes arrows at the sides of its box, whatever its tilt', () => {

@@ -436,6 +436,7 @@
       "noBorder": "No border",
       "textColor": "Text color",
       "autoTextColor": "Automatic",
+      "randomColor": "Random color",
       "lineStyles": {
         "solid": "Solid",
         "dashed": "Dashed",

@@ -48,6 +48,13 @@ export const stickyNoteFontSize = (item: BoardItem) => (typeof item.fontSize ===
 // One of the tilts a new sticky note can have, for a random number from 0 up to 1.
 export const tiltFor = (random: number) => TILTS[Math.min(Math.floor(random * TILTS.length), TILTS.length - 1)]
 
+// One of the colours for a new sticky note, for a random number from 0 up to 1. It's
+// never the one given, so two picked in a row always differ.
+export function stickyNoteColorFor(random: number, except?: string): string {
+  const colors = STICKY_NOTE_COLORS.filter((color) => color !== except)
+  return colors[Math.min(Math.floor(random * colors.length), colors.length - 1)]
+}
+
 // Where it was first written, and where its tests still find it.
 export { wrapText } from '@/features/editor-whiteboard/items/textLayout'
 

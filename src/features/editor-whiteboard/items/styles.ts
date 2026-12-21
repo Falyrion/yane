@@ -96,6 +96,20 @@ const STICKY_NOTE_COLOR: StyleSetting = {
   options: STICKY_NOTE_COLORS,
 }
 
+// A colour option that stands for "a different one of the others each time". It's only
+// offered for what the tool draws next, never for an item that's already there.
+export const RANDOM_COLOR = 'random'
+
+const STICKY_NOTE_TOOL_COLOR: StyleSetting = {
+  ...STICKY_NOTE_COLOR,
+  options: [RANDOM_COLOR, ...STICKY_NOTE_COLORS],
+}
+
+// The settings for what a tool draws next, which may offer more than an item's do.
+export function toolSettings(settings: readonly StyleSetting[]): readonly StyleSetting[] {
+  return settings.map((setting) => (setting === STICKY_NOTE_COLOR ? STICKY_NOTE_TOOL_COLOR : setting))
+}
+
 const HIGHLIGHTER_COLOR: StyleSetting = {
   ...COLOR,
   options: [
@@ -162,7 +176,7 @@ export interface GroupStyles {
   pen: ItemStyle
   highlighter: Pick<ItemStyle, 'stroke' | 'strokeWidth'>
   text: Pick<ItemStyle, 'stroke'> & { fontSize: number }
-  stickyNote: { fill: string, fontSize: number }
+  stickyNote: { fill: string, fontSize: number } // a fill of RANDOM_COLOR picks one per note
   image: Partial<ItemStyle>
   pageReference: Partial<ItemStyle>
 }
@@ -175,7 +189,7 @@ export function defaultStyles(): GroupStyles {
     pen: { ...line },
     highlighter: { stroke: '#facc15', strokeWidth: 24 },
     text: { stroke: line.stroke, fontSize: DEFAULT_FONT_SIZE },
-    stickyNote: { fill: STICKY_NOTE_COLORS[0], fontSize: STICKY_NOTE_FONT_SIZE },
+    stickyNote: { fill: RANDOM_COLOR, fontSize: STICKY_NOTE_FONT_SIZE },
     image: {},
     pageReference: {},
   }

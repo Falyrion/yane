@@ -436,6 +436,7 @@
             "noBorder": "Kein Rahmen",
             "textColor": "Textfarbe",
             "autoTextColor": "Automatisch",
+            "randomColor": "Zufällige Farbe",
             "lineStyles": {
                 "solid": "Durchgezogen",
                 "dashed": "Gestrichelt",

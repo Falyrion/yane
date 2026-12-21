@@ -316,7 +316,7 @@ const toolbarState = computed(() => {
     canRedo: props.board.canRedo,
     penColor: session.styles.pen.stroke,
     highlighterColor: session.styles.highlighter.stroke,
-    stickyNoteColor: session.styles.stickyNote.fill,
+    stickyNoteColor: session.stickyNoteToolColor(),
   }
 })
 

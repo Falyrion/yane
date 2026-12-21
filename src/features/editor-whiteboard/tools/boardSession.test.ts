@@ -4,7 +4,8 @@ import { makeImage } from '@/features/editor-whiteboard/items/image'
 import { makePen } from '@/features/editor-whiteboard/items/pen'
 import { anchorPoint, hitTestItem, itemBounds } from '@/features/editor-whiteboard/items/registry'
 import { makeBoxShape, withShapeText } from '@/features/editor-whiteboard/items/shapes'
-import { makeStickyNote } from '@/features/editor-whiteboard/items/stickyNote'
+import { makeStickyNote, STICKY_NOTE_COLORS } from '@/features/editor-whiteboard/items/stickyNote'
+import { RANDOM_COLOR } from '@/features/editor-whiteboard/items/styles'
 import { makeText } from '@/features/editor-whiteboard/items/text'
 import { DrawContext } from '@/features/editor-whiteboard/items/types'
 import { Board } from '@/features/editor-whiteboard/model/board'
@@ -1740,6 +1741,40 @@ describe('sticky note', () => {
     expect(session.textEdit?.stickyNote).toMatchObject({ w: 180 })
     expect(session.textEdit).toMatchObject({ x: 10, y: 32, color: '#f2d675' })
     expect(board.liveCount).toBe(0)
+  })
+
+  it('starts out with a random colour for new notes', () => {
+    const board = new Board({ version: 1, settings: {}, items: [] } as Scene)
+    expect(new BoardSession(board, host).styles.stickyNote.fill).toBe(RANDOM_COLOR)
+  })
+
+  it('offers a random colour for new notes only, and picks a different one each time', () => {
+    const { board, session } = open()
+    session.setTool('stickyNote')
+    expect(session.styleSettings().settings[0].options).toContain(RANDOM_COLOR)
+    session.setStyle({ fill: RANDOM_COLOR })
+
+    const fills: string[] = []
+    for (let i = 0; i < 6; i++) {
+      const next = session.stickyNoteToolColor()
+      expect(STICKY_NOTE_COLORS).toContain(next)
+      place(session, 100 + i * 300)
+      expect(session.textEdit?.color).toBe(next)
+      session.commitTextEdit('')
+      fills.push(board.scene.items[i].fill as string)
+    }
+    expect(fills.every((fill, i) => i === 0 || fill !== fills[i - 1])).toBe(true)
+
+    // Editing a note offers only real colours, and leaves the random one on.
+    place(session, 2000)
+    expect(session.styleSettings().settings[0].options).not.toContain(RANDOM_COLOR)
+    session.setStyle({ fill: STICKY_NOTE_COLORS[0] })
+    session.commitTextEdit('')
+    expect(board.scene.items.at(-1)!.fill).toBe(STICKY_NOTE_COLORS[0])
+    expect(session.styles.stickyNote.fill).toBe(RANDOM_COLOR)
+
+    session.selection.add(board.scene.items[0].id)
+    expect(session.styleSettings().settings[0].options).not.toContain(RANDOM_COLOR)
   })
 
   it('is added with its text, and undoes as one step', () => {

@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import StyleSlider from '@/features/editor-whiteboard/components/StyleSlider.vue'
 import ToolIcon from '@/features/editor-whiteboard/components/ToolIcon.vue'
 import { isLineTool, isShapeTool, LINES, SHAPES } from '@/features/editor-whiteboard/components/toolChoices'
+import { RANDOM_COLOR } from '@/features/editor-whiteboard/items/styles'
 import type { StyleOption, StyleSetting } from '@/features/editor-whiteboard/items/styles'
 import type { ItemStyle } from '@/features/editor-whiteboard/items/types'
 import type { StyleSettings, ToolName } from '@/features/editor-whiteboard/tools/boardSession'
@@ -38,8 +39,16 @@ const pick = (setting: StyleSetting, option: StyleOption) => {
 
 const optionLabel = (setting: StyleSetting, option: StyleOption) => {
   if (option === null) return t(setting.none ?? setting.label)
+  if (setting.control === 'color' && option === RANDOM_COLOR) return t('editorWhiteboard.styles.randomColor')
   if (setting.control === 'lineStyle') return t(`editorWhiteboard.styles.lineStyles.${String(option)}`)
   return setting.control === 'size' ? `${option} px` : String(option)
+}
+
+// The random option is a wheel of the colours it picks from.
+const randomSwatch = (setting: StyleSetting) => {
+  const colors = setting.options.filter((option) => typeof option === 'string' && option !== RANDOM_COLOR)
+  const step = 360 / colors.length
+  return { background: `conic-gradient(${colors.map((color, i) => `${color} ${i * step}deg ${(i + 1) * step}deg`).join(', ')})` }
 }
 
 // The pill's thickness is the stroke width itself, unless the set would outgrow the
@@ -117,6 +126,7 @@ const pillThickness = (setting: StyleSetting, width: StyleOption) => (
           >
             <span v-if="setting.control === 'color' && option === null && setting.noneMark === 'auto'" class="board-flyout__swatch board-flyout__swatch--auto" />
             <span v-else-if="setting.control === 'color' && option === null" class="board-flyout__swatch board-flyout__swatch--none" />
+            <span v-else-if="setting.control === 'color' && option === RANDOM_COLOR" class="board-flyout__swatch" :style="randomSwatch(setting)" />
             <span v-else-if="setting.control === 'color'" class="board-flyout__swatch" :style="{ backgroundColor: String(option) }" />
             <span v-else-if="setting.control === 'size'" class="board-flyout__size-pill" :style="{ height: pillThickness(setting, option) + 'px' }" />
             <!-- The line styles are also CSS border styles, so the preview needs no mapping. -->
