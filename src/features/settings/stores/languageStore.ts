@@ -4,7 +4,7 @@ import { currentLanguage, saveLanguage } from '@/features/workspace'
 import { isLocale, setLocale, systemLocale, type Locale } from '@/shared/i18n'
 
 // The app's language. Unlike the other preferences it isn't in a workspace's
-// settings.json but in $APPCONFIG/config.json: it applies to the whole app and is
+// settings but in $APPCONFIG/config.json: it applies to the whole app and is
 // needed before any workspace is open (the welcome page). See saveLanguage in the
 // workspace feature.
 //

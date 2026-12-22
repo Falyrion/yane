@@ -19,8 +19,8 @@
   const { pages } = storeToRefs(filesStore)
 
   // Collapsed: the sidebar folds into a narrow rail of icons: the quick actions
-  // at the top, and Home, Settings and the toggle at the bottom. Saved in
-  // settings.json.
+  // at the top, and Home, Settings and the toggle at the bottom. Saved in the
+  // workspace's settings.
   const sidebarPrefs = useSidebarPrefsStore()
   const { favouritesCollapsed, recentsCollapsed, pagesCollapsed } = storeToRefs(sidebarPrefs)
 
@@ -142,19 +142,19 @@
 
     <div v-show="!collapsed" class="sidebar-scroll">
 
-      <!-- Favourite pages. Clicking its title collapses it (saved in settings.json). -->
+      <!-- Favourite pages. Clicking its title collapses it (saved in the settings). -->
       <FavouritePages
         :section-collapsed="favouritesCollapsed"
         @toggle-section="sidebarPrefs.toggleFavouritesCollapsed()"
       />
 
-      <!-- Recently opened pages. Clicking its title collapses it (saved in settings.json). -->
+      <!-- Recently opened pages. Clicking its title collapses it (saved in the settings). -->
       <RecentPages
         :section-collapsed="recentsCollapsed"
         @toggle-section="sidebarPrefs.toggleRecentsCollapsed()"
       />
 
-      <!-- Filetree. Clicking its title collapses it (saved in settings.json). -->
+      <!-- Filetree. Clicking its title collapses it (saved in the settings). -->
       <nav class="sidebar-nav">
         <FileTree
           :nodes="pages"

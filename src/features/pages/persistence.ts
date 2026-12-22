@@ -1,7 +1,7 @@
 import { readTextFile, writeTextFile, readDir, remove, rename, copyFile, mkdir, exists } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
-import { activeWorkspaceStore, type ContentSave, type NewBoard, type PageLoad } from '@/features/storage'
-import { getNotesRoot, WORKSPACE_DIRNAME } from '@/features/workspace'
+import { activeWorkspaceStore, settleBackgroundWrites, writeInBackground, type ContentSave, type JsonValue, type NewBoard, type PageLoad } from '@/features/storage'
+import { getNotesRoot } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
 import { revealInExplorer } from '@/shared/reveal'
 import { showDesktopOnly } from '@/shared/desktopOnly'
@@ -13,15 +13,11 @@ import type { PageBanner, PageNode, PageType } from '@/features/pages/model/type
 
 // The notes root is user-selectable and resolved at startup (see notesRoot.ts).
 // Paths are built absolute under it. plugin-fs takes an absolute path with no
-// baseDir. `join` keeps separators correct across Windows/macOS/Linux. The app's own
-// files live in <root>/.yane/. A page's body is in the workspace store; its folder,
-// <root>/notes/<uuid>/, holds its meta.json (for the banner) and its media files.
-const recentsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'recents.json')
-const favouritesPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'favourites.json')
-const tabsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'tabs.json')
+// baseDir. `join` keeps separators correct across Windows/macOS/Linux. A page's body
+// and its view are in the workspace store; its folder, <root>/notes/<uuid>/, holds its
+// meta.json (for the banner) and its media files.
 const pageDir = (uuid: string) => join(getNotesRoot(), 'notes', uuid)
 const metaPath = (uuid: string) => join(getNotesRoot(), 'notes', uuid, 'meta.json')
-const viewPath = (uuid: string) => join(getNotesRoot(), 'notes', uuid, 'view.json')
 
 // -----------------------------------------------------------------------------------------------------
 // Atomic writes
@@ -56,102 +52,11 @@ async function settleWrites(path: string): Promise<void> {
 }
 
 // -----------------------------------------------------------------------------------------------------
-// Read and write recents.json
-// -----------------------------------------------------------------------------------------------------
-
-// Reads recents.json (the per-workspace list of recently opened page uuids,
-// most-recent-first). Returns null outside Tauri, or when the file is missing
-// (first run) / unparseable, so callers fall back to an empty list. The stored
-// shape is { recents: [...] }; anything else yields an empty list.
-export async function readRecents(): Promise<string[] | null> {
-  if (!isTauri()) return null
-
-  try {
-    const parsed = JSON.parse(await readTextFile(await recentsPath())) as { recents?: unknown }
-    const list = parsed?.recents
-    return Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : []
-  } catch {
-    // Missing (first run) or unreadable/corrupt, let the caller use an empty list.
-    return null
-  }
-}
-
-// Writes the whole recents list back to recents.json (pretty-printed). Returns
-// false outside Tauri. The single persistence point for the recents history.
-export async function writeRecents(recents: string[]): Promise<boolean> {
-  if (!isTauri()) return false
-
-  await writeTextFile(await recentsPath(), JSON.stringify({ recents }, null, 2))
-  return true
-}
-
-// -----------------------------------------------------------------------------------------------------
-// Read and write favourites.json
-// -----------------------------------------------------------------------------------------------------
-
-// Reads favourites.json (the per-workspace list of favourite page uuids, in the order
-// they were added). Returns null outside Tauri, or when the file is missing or can't
-// be parsed, so callers fall back to an empty list. The stored shape is
-// { favourites: [...] }; anything else yields an empty list.
-export async function readFavourites(): Promise<string[] | null> {
-  if (!isTauri()) return null
-
-  try {
-    const parsed = JSON.parse(await readTextFile(await favouritesPath())) as { favourites?: unknown }
-    const list = parsed?.favourites
-    return Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : []
-  } catch {
-    return null
-  }
-}
-
-// Writes the whole list back to favourites.json. Returns false outside Tauri.
-export async function writeFavourites(favourites: string[]): Promise<boolean> {
-  if (!isTauri()) return false
-
-  await atomicWrite(await favouritesPath(), JSON.stringify({ favourites }, null, 2))
-  return true
-}
-
-// -----------------------------------------------------------------------------------------------------
-// Read and write tabs.json
-// -----------------------------------------------------------------------------------------------------
-
-// The open tabs: the route each one shows, in order, and which one is active.
-export interface SavedTabs {
-  tabs: string[]
-  active: number
-}
-
-// Reads tabs.json. Returns null outside Tauri, or when the file is missing or isn't a
-// list of tabs, so callers start with a single one.
-export async function readTabs(): Promise<SavedTabs | null> {
-  if (!isTauri()) return null
-
-  try {
-    const parsed = JSON.parse(await readTextFile(await tabsPath())) as { tabs?: unknown, active?: unknown }
-    const { tabs, active } = parsed ?? {}
-    if (!Array.isArray(tabs) || !tabs.every((path) => typeof path === 'string' && path.startsWith('/'))) return null
-    return { tabs, active: typeof active === 'number' ? active : 0 }
-  } catch {
-    return null
-  }
-}
-
-// Writes the open tabs back to tabs.json. Returns false outside Tauri.
-export async function writeTabs(tabs: SavedTabs): Promise<boolean> {
-  if (!isTauri()) return false
-
-  await atomicWrite(await tabsPath(), JSON.stringify(tabs, null, 2))
-  return true
-}
-
-// -----------------------------------------------------------------------------------------------------
 // Read and write pages
 // -----------------------------------------------------------------------------------------------------
 
 // Pages deleted this session. A page being deleted can still have a write pending to its
-// folder (its meta.json, its view), which must not recreate the folder. Its body is in the
+// folder (its meta.json), which must not recreate the folder. Its body is in the
 // workspace store, which refuses saves to a deleted page by itself.
 const removedPages = new Set<string>()
 
@@ -366,30 +271,23 @@ export async function readPageBanner(uuid: string): Promise<PageBanner | null> {
   }
 }
 
-// A page's view.json: how its editor was last looking at it, such as a board's
-// camera. Kept apart from the body, so changing the view never counts as an
-// edit. It's only a convenience, so a missing or broken one reads as null.
+// How a page's editor was last looking at it, such as a board's camera. It's state of
+// this device, kept in the workspace store apart from the body, so changing the view
+// never counts as an edit. Only a convenience, so one that can't be read is null. A view
+// still being saved is waited for, so a page opened again at once gets it back.
 export async function readPageView(uuid: string): Promise<unknown> {
-  if (!isTauri()) return null
-
   try {
-    const path = await viewPath(uuid)
-    await settleWrites(path)
-    return JSON.parse(await readTextFile(path))
+    await settleBackgroundWrites()
+    return await activeWorkspaceStore().loadPageView(uuid)
   } catch {
     return null
   }
 }
 
-// Writes a page's view. Same rules as writePageMeta.
-export async function writePageView(uuid: string, view: unknown): Promise<boolean> {
-  if (!isTauri()) return false
-
-  const path = await viewPath(uuid)
-  if (removedPages.has(uuid)) return false
-
-  await atomicWrite(path, JSON.stringify(view))
-  return true
+// Saves a page's view without waiting. `view` must be plain JSON data. The store ignores
+// the view of a page that is gone.
+export function writePageView(uuid: string, view: unknown): void {
+  writeInBackground('the view', (store) => store.savePageView(uuid, view as JsonValue))
 }
 
 // Reveals a page's folder (notes/<uuid>/) in the OS file explorer, selected in the notes
@@ -445,7 +343,6 @@ export async function removePageFromDisk(uuid: string): Promise<boolean> {
   }
 
   await settleWrites(await metaPath(uuid))
-  await settleWrites(await viewPath(uuid))
 
   try {
     await remove(await pageDir(uuid), { recursive: true })

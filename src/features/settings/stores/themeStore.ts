@@ -11,7 +11,7 @@ import { applyThemeSheet } from '../themes/activeThemeSheet'
 // file in the workspace's themes/ folder. A watcher puts the theme in use into
 // the page (activeThemeSheet), so changing `theme` re-themes everything.
 //
-// The choice is saved in <root>/.yane/settings.json. It's loaded at startup and on
+// The choice is saved in the workspace's settings. It's loaded at startup and on
 // every workspace switch (App.vue), together with the workspace's themes, and the themes
 // folder is watched, so saving a theme file shows the change right away.
 export const useThemeStore = defineStore('theme', () => {
@@ -32,7 +32,7 @@ export const useThemeStore = defineStore('theme', () => {
   const applied = computed<ThemeEntry>(() => chosen.value ?? BUILT_IN_THEMES[0])
 
   // Runs right away, including for the default, so the app is themed from the first
-  // render. No I/O, so this is safe before settings.json has been read.
+  // render. No I/O, so this is safe before the settings have been read.
   watch(
     () => [applied.value.id, applied.value.css] as const,
     ([id, css]) => applyThemeSheet(id, css),
@@ -70,24 +70,23 @@ export const useThemeStore = defineStore('theme', () => {
 
   // Load the choice and the workspace's themes, at startup and after a workspace switch.
   // Both are read before either is set, so a workspace theme doesn't first show as
-  // missing. Missing/unreadable settings (first run, or outside Tauri) leave the default.
+  // missing. An unsaved or unreadable setting leaves the default.
   // Setting `theme` here doesn't write it back, so loading isn't taken for a user edit. The
   // one exception: a built-in theme this version doesn't have becomes Dark, and that is
-  // saved, so settings.json no longer names it (see savedTheme).
+  // saved, so the settings no longer name it (see savedTheme).
   async function load() {
     const [settings, themes] = await Promise.all([loadSettings(), readThemes()])
     if (themes) workspaceThemes.value = themes
     const saved = savedTheme(settings.theme)
     theme.value = saved
-    if (saved !== settings.theme) void persistSettings({ theme: saved })
+    if (saved !== settings.theme) persistSettings({ theme: saved })
     void watchThemesFolder()
   }
 
-  // A user's choice: use it and save it into the shared settings object (merged, so the
-  // other preferences in settings.json are kept, see settingsState).
+  // A user's choice: use it and save it (see settingsState).
   function setTheme(value: Theme) {
     theme.value = value
-    void persistSettings({ theme: value })
+    persistSettings({ theme: value })
   }
 
   return { theme, chosen, workspaceThemes, missingFile, load, setTheme, refreshWorkspaceThemes }

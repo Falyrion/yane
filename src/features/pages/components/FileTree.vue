@@ -156,8 +156,8 @@ function dropClass(node: PageNode) {
 // ---------------------------------------------------------------------------
 
 // Clicking the header title hides or shows the whole tree (root instance only).
-// The state comes in as the `sectionCollapsed` prop (the Sidebar saves it in
-// settings.json), so the title only asks for the change.
+// The state comes in as the `sectionCollapsed` prop (the Sidebar saves it in the
+// settings), so the title only asks for the change.
 function toggleSection() {
   emit('toggle-section')
 }

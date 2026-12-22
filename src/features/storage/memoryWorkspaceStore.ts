@@ -9,6 +9,7 @@
 
 import type {
   ContentSave,
+  Favourite,
   JsonValue,
   LoadedBoard,
   MediaKind,
@@ -233,8 +234,8 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   // Favourites
   // ---------------------------------------------------------------------
 
-  async loadFavourites(): Promise<string[]> {
-    return [...this.favourites].sort(([, a], [, b]) => byKey(a, b)).map(([uuid]) => uuid)
+  async loadFavourites(): Promise<Favourite[]> {
+    return [...this.favourites].sort(([, a], [, b]) => byKey(a, b)).map(([uuid, sortKey]) => ({ uuid, sortKey }))
   }
 
   async addFavourite(uuid: string, sortKey: string): Promise<boolean> {

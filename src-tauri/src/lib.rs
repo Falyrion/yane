@@ -4,6 +4,7 @@ mod content;
 mod db;
 mod location;
 mod pages;
+mod state;
 mod workspace;
 
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
@@ -296,6 +297,17 @@ pub fn run() {
       content::commands::load_board,
       content::commands::save_board,
       content::commands::delete_boards_except,
+      state::commands::load_favourites,
+      state::commands::add_favourite,
+      state::commands::remove_favourite,
+      state::commands::load_recents,
+      state::commands::record_open,
+      state::commands::load_page_view,
+      state::commands::save_page_view,
+      state::commands::load_local_state,
+      state::commands::save_local_state,
+      state::commands::load_settings,
+      state::commands::save_settings,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has

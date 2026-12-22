@@ -15,7 +15,6 @@ import {
   currentCheckForUpdates,
   isFirstStart,
   saveCheckForUpdates,
-  setSeedFiles,
 } from '@/features/workspace/notesRoot'
 import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
 import type { WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
@@ -29,14 +28,12 @@ const DEMO_WORKSPACE_NAME = 'Demo Workspace'
 
 // What the app provides so this store needn't know about other features.
 export interface WorkspaceConfig {
-  // Files a new workspace starts with, as { fileName: contents }.
-  seedFiles: Record<string, string>
   // Runs after the active workspace changes, before create()/openExisting()/
   // switchTo() return, so data loaded from the previous workspace (or none, on the
   // welcome page) can be loaded first.
   onRootChanged: () => Promise<void>
   // Runs once a new workspace is created and loaded (after onRootChanged), to add
-  // what it starts with beyond the seed files. Returns the route to open, or null
+  // what it starts with, such as a first page. Returns the route to open, or null
   // for the home page.
   onCreated: () => Promise<string | null>
   // The route to show once an existing workspace is opened or switched to (after
@@ -115,7 +112,6 @@ export const useRootPathStore = defineStore('rootPath', () => {
 
   // Must run before load() (App.vue calls this during setup).
   function configure(config: WorkspaceConfig) {
-    setSeedFiles(config.seedFiles)
     onRootChanged = config.onRootChanged
     onCreated = config.onCreated
     configuredStartRoute = config.startRoute

@@ -253,7 +253,11 @@ describe('favourites', () => {
     await store.addFavourite('p1', 'a1')
     await store.addFavourite('p2', 'Z') // 'Z' sorts before 'a' by code unit, after it by locale
     await store.addFavourite('p3', 'a0V')
-    expect(await store.loadFavourites()).toEqual(['p2', 'p3', 'p1'])
+    expect(await store.loadFavourites()).toEqual([
+      { uuid: 'p2', sortKey: 'Z' },
+      { uuid: 'p3', sortKey: 'a0V' },
+      { uuid: 'p1', sortKey: 'a1' },
+    ])
   })
 
   it('moves a favourite that is added again, and removes one', async () => {
@@ -261,10 +265,10 @@ describe('favourites', () => {
     await store.addFavourite('p1', 'a0')
     await store.addFavourite('p2', 'a1')
     await store.addFavourite('p1', 'a2')
-    expect(await store.loadFavourites()).toEqual(['p2', 'p1'])
+    expect((await store.loadFavourites()).map((f) => f.uuid)).toEqual(['p2', 'p1'])
 
     await store.removeFavourite('p2')
-    expect(await store.loadFavourites()).toEqual(['p1'])
+    expect((await store.loadFavourites()).map((f) => f.uuid)).toEqual(['p1'])
   })
 
   it('refuses a page that does not exist', async () => {

@@ -10,11 +10,7 @@ A workspace folder has the following structure:
 <workspace>/
 ├─ .yane/                    # Folder to hold workspace specific settings and configs
 │  ├─ workspace.db           # The workspace's database (see below)
-│  ├─ workspace.lock         # Locked while the workspace is open
-│  ├─ recents.json           # Holds references to the last 30 opened pages
-│  ├─ favourites.json        # Holds references to the pages marked as favourite
-│  ├─ tabs.json              # Holds the open tabs and which one is active
-│  └─ settings.json          # General settings
+│  └─ workspace.lock         # Locked while the workspace is open
 │
 ├─ notes/                    # One sub-folder per page, for its banner and media files
 ├─ themes/                   # Folder for custom themes
@@ -41,11 +37,16 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 - the page tree (table `pages`): each page's type, title, icon, parent page and place among its siblings;
 - each page's body (table `page_contents`), saved with the format version it was written in;
 - the whiteboards embedded in notes (table `embedded_boards`), each owned by its note;
-- which pages link to which (table `page_links`), which the graph view shows.
+- which pages link to which (table `page_links`), which the graph view shows;
+- the favourite pages, in their order (table `favourites`);
+- the workspace's settings (table `settings`): one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting;
+- the state of this device: the last 30 opened pages (table `local_recents`), how each whiteboard was last looked at (table `local_page_views`) and the open tabs (table `local_state`, key `tabs`).
 
-The files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs` and `src-tauri/src/content.rs`); the WebView goes through commands.
+Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
 
-A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards and its links along with it.
+Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs` and `src-tauri/src/state.rs`); the WebView goes through commands. A page's banner and media files are still kept in its folder in `notes/` (see [Note documents](#note-documents)).
+
+A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards, its links, its favourite, its recent entry and its saved view along with it.
 
 A page's place among its siblings is a sort key, a short string such as `a0` or `a0V`: siblings are ordered by comparing their keys character by character. A page moved between two others gets a key between theirs, so a move changes only that one page, never its siblings. The keys are made in the WebView (`src/features/storage/sortKey.ts`) and checked by the Rust side, which also refuses a move that would put a page inside itself.
 

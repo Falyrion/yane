@@ -56,7 +56,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 
 import { writeTextFile, rename, mkdir, remove } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
-import { copyPageToFolder, createPageOnDisk, loadPage, readFavourites, readFolderBoards, readPageBanner, removePageFromDisk, savePageContent, writeFavourites, writePageMeta } from './persistence'
+import { copyPageToFolder, createPageOnDisk, loadPage, readFolderBoards, readPageBanner, readPageView, removePageFromDisk, savePageContent, writePageMeta, writePageView } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
@@ -370,32 +370,21 @@ describe('meta.json writes', () => {
   })
 })
 
-describe('favourites.json', () => {
-  const FAVOURITES = 'root/.yane/favourites.json'
-
-  beforeEach(() => fs.dirs.add('root/.yane'))
-
-  it('reads back what was written, and is written atomically', async () => {
-    await writeFavourites(['b', 'a'])
-    expect(await readFavourites()).toEqual(['b', 'a'])
-    expect(rename).toHaveBeenCalledWith(`${FAVOURITES}.tmp`, FAVOURITES)
+describe('page views', () => {
+  it('reads back a view saved just before, without waiting for the save', async () => {
+    await store.createPage(newPage('page'))
+    writePageView('page', { x: 1, y: 2, zoom: 1.5 })
+    expect(await readPageView('page')).toEqual({ x: 1, y: 2, zoom: 1.5 })
   })
 
-  it('reads as null when missing or damaged, and can be written over', async () => {
-    expect(await readFavourites()).toBeNull()
+  it('reads as null when none was saved, the page is gone, or the store fails', async () => {
+    expect(await readPageView('page')).toBeNull()
+    writePageView('gone', { x: 1 })
+    expect(await readPageView('gone')).toBeNull()
 
-    fs.files.set(FAVOURITES, '{ nope')
-    expect(await readFavourites()).toBeNull()
-
-    await writeFavourites(['a'])
-    expect(await readFavourites()).toEqual(['a'])
-  })
-
-  it('does nothing without a filesystem', async () => {
-    tauri = false
-    expect(await writeFavourites(['a'])).toBe(false)
-    expect(await readFavourites()).toBeNull()
-    expect(writeTextFile).not.toHaveBeenCalled()
+    await store.createPage(newPage('page'))
+    vi.spyOn(store, 'loadPageView').mockRejectedValueOnce(new Error('locked'))
+    expect(await readPageView('page')).toBeNull()
   })
 })
 

@@ -47,13 +47,9 @@ const disk = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRouter: () => nav.router }))
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => disk.root, onBeforeRootChange: () => () => {} }))
-vi.mock('@/features/pages/persistence', () => ({
-  readTabs: vi.fn(async () => disk.file),
-  writeTabs: vi.fn(async () => true),
-}))
 vi.stubGlobal('window', { history: nav.history })
 
-import { writeTabs } from '@/features/pages/persistence'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore, settleBackgroundWrites } from '@/features/storage'
 import { useFilesStore } from './useFileStore'
 import { pageOfPath, useTabsStore } from './useTabsStore'
 
@@ -66,12 +62,26 @@ function setup(...uuids: string[]) {
 
 const paths = (store: ReturnType<typeof useTabsStore>) => store.tabs.map((tab) => tab.path)
 
+// Stands in for the workspace store: what load() reads is disk.file, and every save is
+// kept in order.
+let saves: unknown[] = []
+
+async function settled() {
+  await nextTick()
+  await settleBackgroundWrites()
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
   nav.reset()
   disk.root = 'A'
   disk.file = null
+  saves = []
+  const db = new MemoryWorkspaceStore()
+  db.loadLocalState = async (key) => (key === 'tabs' ? disk.file : null)
+  db.saveLocalState = async (key, value) => { if (key === 'tabs') saves.push(value) }
+  setActiveWorkspaceStore(db)
 })
 
 describe('following the route', () => {
@@ -219,8 +229,8 @@ describe('moving', () => {
     const store = setup('a', 'b')
     await store.load()
     store.move(store.tabs[0].id, 1)
-    await nextTick()
-    expect(writeTabs).toHaveBeenLastCalledWith({ tabs: [page('b'), page('a')], active: 1 })
+    await settled()
+    expect(saves.at(-1)).toEqual({ tabs: [page('b'), page('a')], active: 1 })
   })
 })
 
@@ -288,16 +298,37 @@ describe('loading and saving', () => {
     expect(store.restored).toBe(false)
   })
 
+  it.each([
+    ['not an object', ['/']],
+    ['tabs that are not routes', { tabs: ['graph'], active: 0 }],
+    ['no tabs', { active: 0 }],
+  ])('starts with a single tab when the saved value is %s', async (_, value) => {
+    disk.file = value as never
+    const store = setup('a')
+    await store.load()
+    expect(paths(store)).toEqual(['/'])
+    expect(store.restored).toBe(false)
+  })
+
+  it('starts with a single tab when the saved tabs can\'t be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const store = setup('a')
+    const { activeWorkspaceStore } = await import('@/features/storage')
+    activeWorkspaceStore().loadLocalState = async () => { throw new Error('locked') }
+    await store.load()
+    expect(paths(store)).toEqual(['/'])
+  })
+
   it('saves changes, but not what it just loaded', async () => {
     disk.file = { tabs: [page('a')], active: 0 }
     const store = setup('a', 'b')
     await store.load()
-    await nextTick()
-    expect(writeTabs).not.toHaveBeenCalled()
+    await settled()
+    expect(saves).toEqual([])
 
     await store.openPage('b')
-    await nextTick()
-    expect(writeTabs).toHaveBeenLastCalledWith({ tabs: [page('a'), page('b')], active: 1 })
+    await settled()
+    expect(saves.at(-1)).toEqual({ tabs: [page('a'), page('b')], active: 1 })
   })
 
   it('never saves into another workspace', async () => {
@@ -305,8 +336,8 @@ describe('loading and saving', () => {
     await store.load()
     disk.root = 'B'
     await store.openPage('a')
-    await nextTick()
-    expect(writeTabs).not.toHaveBeenCalled()
+    await settled()
+    expect(saves).toEqual([])
   })
 })
 

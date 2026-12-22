@@ -13,7 +13,7 @@ const FEATURE_DEPENDENCIES = {
   storage: [],
   workspace: ['storage'],
   updates: ['workspace'],
-  settings: ['workspace', 'updates'],
+  settings: ['workspace', 'updates', 'storage'],
   pages: ['workspace', 'storage'],
   media: ['workspace', 'settings'],
   'editor-note': ['workspace', 'storage', 'settings', 'pages', 'media', 'templates'],

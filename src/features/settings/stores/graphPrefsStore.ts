@@ -4,11 +4,12 @@ import { loadSettings, persistSettings } from '../settingsState'
 import { DEFAULT_SETTINGS } from '../model/types'
 
 // Graph view preferences. Currently one toggle: whether lines show which way they point.
-// Persisted in settings.json through the shared settings snapshot (see settingsState).
+// Saved in the workspace's settings through the shared settings snapshot (see settingsState).
 export const useGraphPrefsStore = defineStore('graphPrefs', () => {
   const showArrows = ref<boolean>(DEFAULT_SETTINGS.graphArrows)
 
-  // Hydrate from disk at startup (App.vue). Missing/unreadable settings leave the default.
+  // Loaded at startup and on every workspace switch (App.vue). An unsaved or unreadable
+  // setting leaves the default.
   async function load() {
     const settings = await loadSettings()
     showArrows.value = settings.graphArrows
@@ -16,7 +17,7 @@ export const useGraphPrefsStore = defineStore('graphPrefs', () => {
 
   function setShowArrows(value: boolean) {
     showArrows.value = value
-    void persistSettings({ graphArrows: value })
+    persistSettings({ graphArrows: value })
   }
 
   return { showArrows, load, setShowArrows }

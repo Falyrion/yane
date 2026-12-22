@@ -28,6 +28,7 @@ src/
 │  │  ├─ memoryWorkspaceStore.ts  # The in-memory store (browser demo, unit tests)
 │  │  ├─ tauriWorkspaceStore.ts   # The desktop store: the workspace database, through Rust commands
 │  │  ├─ activeStore.ts           # The open workspace's store
+│  │  ├─ backgroundWrites.ts      # Writes nobody waits for, finished before a workspace switch
 │  │  └─ sortKey.ts               # Sort keys (fractional indexes) that order siblings
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
@@ -51,8 +52,8 @@ src/
 │  │
 │  ├─ settings/                   # User preferences
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes settings.json
-│  │  ├─ settingsState.ts         # Shared in-memory settings
+│  │  ├─ settingsState.ts         # Shared in-memory settings, loaded from and saved to the
+│  │  │                           #   workspace store
 │  │  ├─ model/                   # types, DEFAULT_SETTINGS
 │  │  ├─ components/              # ThemeCard (a theme drawn in its own colors)
 │  │  ├─ stores/                  # themeStore, imagePrefsStore, graphPrefsStore, sidebarPrefsStore, languageStore
@@ -63,8 +64,8 @@ src/
 │  │
 │  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Loads and saves page bodies (through the workspace store),
-│  │  │                           #   page folders, recents.json, favourites.json, tabs.json
+│  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
+│  │  │                           #   store), page folders
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages

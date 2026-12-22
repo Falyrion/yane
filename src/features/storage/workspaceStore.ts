@@ -110,6 +110,12 @@ export interface LoadedBoard extends StoredBoard {
   pageUuid: string
 }
 
+export interface Favourite {
+  uuid: string
+  // Orders the favourites, as a page's sort key orders its siblings (see sortKey.ts).
+  sortKey: string
+}
+
 // -----------------------------------------------------------------------
 // Media
 // -----------------------------------------------------------------------
@@ -190,7 +196,7 @@ export interface WorkspaceStore {
   // ---- Favourites ----
 
   // The favourite pages, ordered by their sort keys.
-  loadFavourites(): Promise<string[]>
+  loadFavourites(): Promise<Favourite[]>
 
   // False when the page doesn't exist. Adding a favourite again moves it to `sortKey`.
   addFavourite(uuid: string, sortKey: string): Promise<boolean>

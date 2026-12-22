@@ -145,15 +145,13 @@ watch(loadError, (error) => {
 })
 
 // -----------------------------------------------------------------------
-// Camera: saved in view.json, so panning never marks the board itself as changed
+// Camera: saved as the page's view, so panning never marks the board itself as changed
 // -----------------------------------------------------------------------
 
 function saveCameraNow() {
   clearTimeout(cameraTimer)
   if (!unsavedCamera) return
-  void writePageView(openUuid.value, unsavedCamera).catch((error) => {
-    console.warn('[whiteboard] could not save the view:', error)
-  })
+  writePageView(openUuid.value, unsavedCamera)
   unsavedCamera = null
 }
 

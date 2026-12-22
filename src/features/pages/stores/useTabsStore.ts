@@ -12,15 +12,15 @@
 // back also goes back to that tab instead of putting its page into the active one.
 //
 // A view can leave what it was showing with its tab (see keepView), to pick up where it
-// left off. That lasts until the app closes; the tabs themselves are saved per
-// workspace in <root>/.yane/tabs.json.
+// left off. That lasts until the app closes; the tabs themselves are saved per workspace,
+// as state of this device ('tabs' in the workspace store's local state).
 // ------------------------------------------------------------------------------
 
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { activeWorkspaceStore, writeInBackground, type JsonValue } from '@/features/storage'
 import { currentNotesRoot } from '@/features/workspace'
-import { readTabs, writeTabs } from '@/features/pages/persistence'
 import { useFilesStore } from './useFileStore'
 
 export interface Tab {
@@ -39,6 +39,23 @@ export function pageOfPath(path: string): string | null {
 
 function makeTab(path: string): Tab {
   return { id: crypto.randomUUID(), path }
+}
+
+// The open tabs as saved: the route each one shows, in order, and which one is active.
+// A type rather than an interface, so it is a JsonValue.
+type SavedTabs = {
+  tabs: string[]
+  active: number
+}
+
+const TABS_KEY = 'tabs'
+
+// The saved tabs, or null when the value isn't a list of routes.
+function parseSavedTabs(value: JsonValue | null): SavedTabs | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const { tabs, active } = value
+  if (!Array.isArray(tabs) || !tabs.every((path) => typeof path === 'string' && path.startsWith('/'))) return null
+  return { tabs: tabs as string[], active: typeof active === 'number' ? active : 0 }
 }
 
 export const useTabsStore = defineStore('tabs', () => {
@@ -198,9 +215,9 @@ export const useTabsStore = defineStore('tabs', () => {
   // Loading and saving
   // ----------------------------------------------------------------------------
 
-  // The workspace the tabs were loaded from (null outside Tauri), undefined before the
-  // first load. While a switch is under way the active workspace is already the next
-  // one, and saving then would put these tabs into its file.
+  // The workspace the tabs were loaded from (null in the browser demo), undefined before
+  // the first load. While a switch is under way the active workspace is already the next
+  // one, and saving then would put these tabs into it.
   let loadedRoot: string | null | undefined
   let saved = ''
 
@@ -215,7 +232,7 @@ export const useTabsStore = defineStore('tabs', () => {
     return route.matched.length > 0 && route.path !== WELCOME
   }
 
-  const snapshot = () => ({
+  const snapshot = (): SavedTabs => ({
     tabs: tabs.value.map((tab) => tab.path),
     active: tabs.value.findIndex((tab) => tab.id === activeId.value),
   })
@@ -224,7 +241,12 @@ export const useTabsStore = defineStore('tabs', () => {
   // (see App.vue). It doesn't navigate: the app goes to the active tab's route next.
   async function load() {
     const root = currentNotesRoot()
-    const file = await readTabs()
+    let file: SavedTabs | null = null
+    try {
+      file = parseSavedTabs(await activeWorkspaceStore().loadLocalState(TABS_KEY))
+    } catch (err) {
+      console.error('[tabs] failed to load:', err)
+    }
     // Switched again while reading: the load for that workspace fills the tabs.
     if (currentNotesRoot() !== root) return
 
@@ -235,7 +257,7 @@ export const useTabsStore = defineStore('tabs', () => {
     if (kept.length > 0) {
       const shown = (kept.find(({ active }) => active) ?? kept[0]).tab
       tabs.value = kept.map(({ tab }) => tab)
-      // A file from before pages were limited to one tab can hold a page twice.
+      // Tabs saved before pages were limited to one tab can hold a page twice.
       tabs.value = tabs.value.filter((tab) => (tabWithPage(tab.path) ?? tab).id === tab.id)
       activeId.value = (tabWithPage(shown.path) ?? shown).id
     } else {
@@ -249,15 +271,14 @@ export const useTabsStore = defineStore('tabs', () => {
     stampHistory()
   }
 
-  // Fire-and-forget: outside Tauri the write is a no-op, so the tabs still work in memory
-  // for the session.
+  // Saved without waiting, and only when they changed.
   watch([tabs, activeId], () => {
     if (currentNotesRoot() !== loadedRoot) return
     const next = snapshot()
     const text = JSON.stringify(next)
     if (text === saved) return
     saved = text
-    writeTabs(next).catch((err) => console.error('Failed to save tabs.json', err))
+    writeInBackground('tabs', (store) => store.saveLocalState(TABS_KEY, next))
   }, { deep: true })
 
   return {

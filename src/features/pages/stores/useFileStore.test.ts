@@ -8,7 +8,6 @@ vi.mock('@/features/pages/persistence', () => ({
   readFolderBoards: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
-  readFavourites: vi.fn(async () => null),
   writeFavourites: vi.fn(async () => true),
 }))
 

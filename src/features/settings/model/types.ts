@@ -6,9 +6,8 @@ export type BuiltInThemeId = 'dark' | 'light'
 // builds on base.css, which is the Dark theme.
 export type Theme = BuiltInThemeId | `custom:${string}`
 
-// The persisted user settings, stored as <root>/.yane/settings.json.
-// Kept as a single object so more preferences can be added over time without
-// touching the read/write plumbing (see settingsState for the merge-on-write).
+// The user's settings for a workspace, saved one by one in its workspace store. Adding
+// one needs no change to how they are read and written (see settingsState).
 export interface AppSettings {
   theme: Theme
   // When true, imported images are scaled down (longest edge ≤ 2K) and converted
@@ -28,9 +27,8 @@ export interface AppSettings {
   sidebarPagesCollapsed: boolean
 }
 
-// The defaults used when settings.json is missing (first run) or unreadable
-// (outside Tauri). A new workspace's settings.json is also written from these, so
-// Dark is the theme every new workspace starts with.
+// The defaults, used for every setting that was never saved or can't be read. A new
+// workspace saves none, so Dark is the theme every new workspace starts with.
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
   optimizeImages: true,

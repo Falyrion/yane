@@ -3,14 +3,14 @@
 // src-tauri/src. Rust holds the open database and checks every rule (see
 // workspaceStore.ts); this only carries the calls across.
 //
-// The methods whose data is still kept in files elsewhere aren't backed by the database
-// yet. They reject, so a caller that reaches one too early fails loudly rather than
-// quietly losing data.
+// The media methods aren't backed by the database yet. They reject, so a caller that
+// reaches one too early fails loudly rather than quietly losing data.
 // -----------------------------------------------------------------------
 
 import { invoke } from '@tauri-apps/api/core'
 import type {
   ContentSave,
+  Favourite,
   JsonValue,
   LoadedBoard,
   NewMedia,
@@ -106,51 +106,57 @@ export class TauriWorkspaceStore implements WorkspaceStore {
     return call('delete_boards_except', { pageUuid, keep })
   }
 
-  // ---- Not in the database yet ----
+  // ---- Favourites ----
 
-  loadFavourites(): Promise<string[]> {
-    return notYet('loadFavourites')
+  loadFavourites(): Promise<Favourite[]> {
+    return call('load_favourites')
   }
 
-  addFavourite(_uuid: string, _sortKey: string): Promise<boolean> {
-    return notYet('addFavourite')
+  addFavourite(uuid: string, sortKey: string): Promise<boolean> {
+    return call('add_favourite', { uuid, sortKey })
   }
 
-  removeFavourite(_uuid: string): Promise<void> {
-    return notYet('removeFavourite')
+  removeFavourite(uuid: string): Promise<void> {
+    return call('remove_favourite', { uuid })
   }
 
-  loadRecents(_limit: number): Promise<string[]> {
-    return notYet('loadRecents')
+  // ---- Device state ----
+
+  loadRecents(limit: number): Promise<string[]> {
+    return call('load_recents', { limit })
   }
 
-  recordOpen(_uuid: string, _keep: number): Promise<void> {
-    return notYet('recordOpen')
+  recordOpen(uuid: string, keep: number): Promise<void> {
+    return call('record_open', { uuid, keep })
   }
 
-  loadPageView(_uuid: string): Promise<JsonValue | null> {
-    return notYet('loadPageView')
+  loadPageView(uuid: string): Promise<JsonValue | null> {
+    return call('load_page_view', { uuid })
   }
 
-  savePageView(_uuid: string, _view: JsonValue): Promise<boolean> {
-    return notYet('savePageView')
+  savePageView(uuid: string, view: JsonValue): Promise<boolean> {
+    return call('save_page_view', { uuid, view })
   }
 
-  loadLocalState(_key: string): Promise<JsonValue | null> {
-    return notYet('loadLocalState')
+  loadLocalState(key: string): Promise<JsonValue | null> {
+    return call('load_local_state', { key })
   }
 
-  saveLocalState(_key: string, _value: JsonValue): Promise<void> {
-    return notYet('saveLocalState')
+  saveLocalState(key: string, value: JsonValue): Promise<void> {
+    return call('save_local_state', { key, value })
   }
+
+  // ---- Settings ----
 
   loadSettings(): Promise<Record<string, JsonValue>> {
-    return notYet('loadSettings')
+    return call('load_settings')
   }
 
-  saveSettings(_settings: Record<string, JsonValue>): Promise<void> {
-    return notYet('saveSettings')
+  saveSettings(settings: Record<string, JsonValue>): Promise<void> {
+    return call('save_settings', { settings })
   }
+
+  // ---- Not in the database yet ----
 
   registerMedia(_media: NewMedia): Promise<void> {
     return notYet('registerMedia')

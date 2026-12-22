@@ -30,7 +30,7 @@ interface ThemeHeader extends ThemeDetails {
 
 const FIELDS = ['name', 'author', 'description', 'version', 'url'] as const
 
-// A workspace theme is saved in settings.json as this prefix and its file name.
+// A workspace theme is saved in the settings as this prefix and its file name.
 const CUSTOM_PREFIX = 'custom:'
 
 export function isThemeFileName(fileName: string): boolean {

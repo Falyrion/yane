@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 import { REPOSITORY_URL } from '@/shared/repository'
-import { MemoryWorkspaceStore, TauriWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
+import { MemoryWorkspaceStore, TauriWorkspaceStore, setActiveWorkspaceStore, settleBackgroundWrites } from '@/features/storage'
 import {
   emptyAppConfig,
   folderName,
@@ -38,9 +38,7 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 
 // A workspace root holds these folders and a text file:
 //  - .yane/      the app's own files: workspace.db, the workspace's database, whose
-//                presence is what marks a folder as a workspace, and the files not
-//                moved into it yet (recents.json, favourites.json, tabs.json,
-//                settings.json);
+//                presence is what marks a folder as a workspace, and its lock file;
 //  - notes/      one folder per page, for its banner and media files;
 //  - themes/     the user's own themes, and templates/ their own templates (see
 //                appFolder.ts). Neither exists until something is put there;
@@ -77,14 +75,6 @@ let checkForUpdates = true
 // Whether this is the app's first start: there was no config.json yet when it started.
 // Stays as it is for the session, also once the file is written.
 let firstStart = false
-
-// Extra files a new workspace starts with, as { fileName: contents }. Other features
-// own these formats, so the app provides them through setSeedFiles() at startup.
-let seedFiles: Record<string, string> = {}
-
-export function setSeedFiles(files: Record<string, string>): void {
-  seedFiles = files
-}
 
 // Work to finish while the current root is still active, such as saving an open
 // note, so it can't land in the next workspace.
@@ -232,10 +222,8 @@ async function grantAccess(root: string): Promise<void> {
 //   - the folder   .yane/    (the app's own files, see WORKSPACE_DIRNAME)
 //   - the folder   notes/    (each page lives in its own notes/<uuid>/ dir)
 //   - .yane/index.json   seeded with {"pages": []}  (the empty page tree)
-//   - the seed files from setSeedFiles() in .yane/ (settings.json with the
-//     app defaults)
 // It's create-if-missing on purpose: an existing workspace is adopted as-is (never
-// overwriting index.json/settings.json and losing the user's notes/preferences).
+// overwriting index.json and losing the user's notes).
 // Requires access to `root` (grantAccess) first.
 async function initWorkspace(root: string): Promise<void> {
   const appDir = await join(root, WORKSPACE_DIRNAME)
@@ -245,13 +233,6 @@ async function initWorkspace(root: string): Promise<void> {
   const indexFile = await join(appDir, 'index.json')
   if (!(await exists(indexFile))) {
     await writeTextFile(indexFile, JSON.stringify({ pages: [] }, null, 2))
-  }
-
-  for (const [name, contents] of Object.entries(seedFiles)) {
-    const file = await join(appDir, name)
-    if (!(await exists(file))) {
-      await writeTextFile(file, contents)
-    }
   }
 }
 
@@ -366,6 +347,8 @@ const databaseStore = new TauriWorkspaceStore()
 async function activate(root: string): Promise<ActivateResult> {
   if (rootAbs !== null && rootAbs !== root) {
     await Promise.all([...beforeRootChange].map((fn) => fn()))
+    // Favourites, tabs and settings saved along the way, too.
+    await settleBackgroundWrites()
   }
   await grantAccess(root)
   const opened = await openDatabase(root)
