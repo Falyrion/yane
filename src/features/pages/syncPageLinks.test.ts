@@ -4,20 +4,18 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  readIndex: vi.fn(async () => null),
-  writeIndex: vi.fn(async () => true),
   createPageOnDisk: vi.fn(async () => true),
+  readFolderBoards: vi.fn(),
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
-  readGraph: vi.fn(async () => null),
-  writeGraph: vi.fn(async () => true),
 }))
 
-import { writeGraph } from '@/features/pages/persistence'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { useLinksStore } from '@/features/pages/stores/useLinksStore'
-import { syncPageLinks } from './syncPageLinks'
+import { existingTargets, syncPageLinks } from './syncPageLinks'
+
+let db: MemoryWorkspaceStore
 
 // Two pages in the tree, one of them holding the third under it.
 async function setUp() {
@@ -25,20 +23,29 @@ async function setUp() {
   const a = (await files.addPageAtRoot('note'))!.uuid
   const b = (await files.addPageAtRoot('whiteboard'))!.uuid
   const child = (await files.addChildPage(b, 'note'))!.uuid
+  await files.settled()
   return { files, links: useLinksStore(), a, b, child }
 }
 
 beforeEach(() => {
   setActivePinia(createPinia())
-  setActiveWorkspaceStore(new MemoryWorkspaceStore())
-  vi.clearAllMocks()
+  db = new MemoryWorkspaceStore()
+  setActiveWorkspaceStore(db)
+})
+
+describe('existingTargets', () => {
+  it('keeps the targets that are pages in the tree', async () => {
+    const { b, child } = await setUp()
+    expect(existingTargets([b, 'gone', child])).toEqual([b, child])
+  })
 })
 
 describe('syncPageLinks', () => {
-  it("records a page's targets, wherever they are in the tree", async () => {
+  it("saves a page's targets, wherever they are in the tree", async () => {
     const { links, a, b, child } = await setUp()
     await syncPageLinks(a, [b, child])
     expect(links.links[a]).toEqual([b, child].sort())
+    expect((await db.loadLinks())[a]).toEqual([b, child].sort())
   })
 
   it("leaves out targets that don't exist", async () => {
@@ -47,7 +54,16 @@ describe('syncPageLinks', () => {
     expect(links.links[a]).toEqual([b])
   })
 
-  it("doesn't bring back a link to a deleted page when the note holding its block saves", async () => {
+  it("doesn't save links that are as recorded already", async () => {
+    const { a, b } = await setUp()
+    await syncPageLinks(a, [b])
+    const saving = vi.spyOn(db, 'savePageLinks')
+
+    await syncPageLinks(a, [b])
+    expect(saving).not.toHaveBeenCalled()
+  })
+
+  it("doesn't bring back a link to a deleted page when the note holding its block opens", async () => {
     const { files, links, a, b } = await setUp()
     await syncPageLinks(a, [b])
 
@@ -55,26 +71,28 @@ describe('syncPageLinks', () => {
     expect(links.links).toEqual({})
 
     await syncPageLinks(a, [b])
+    await files.settled()
     expect(links.links).toEqual({})
+    expect(await db.loadLinks()).toEqual({})
   })
 
-  it("doesn't record anything for a page that is gone", async () => {
+  it("doesn't save anything for a page that is gone", async () => {
     const { files, links, a, b } = await setUp()
     files.deleteNode(a)
-    vi.mocked(writeGraph).mockClear()
+    const saving = vi.spyOn(db, 'savePageLinks')
 
     await syncPageLinks(a, [b])
     expect(links.links).toEqual({})
-    expect(writeGraph).not.toHaveBeenCalled()
+    expect(saving).not.toHaveBeenCalled()
   })
 
-  it("doesn't reject when graph.json can't be written", async () => {
+  it("doesn't reject when the links can't be saved", async () => {
     const { links, a, b } = await setUp()
     const logged = vi.spyOn(console, 'error').mockImplementationOnce(() => {})
-    vi.mocked(writeGraph).mockRejectedValueOnce(new Error('disk full'))
+    vi.spyOn(db, 'savePageLinks').mockRejectedValueOnce(new Error('disk full'))
 
     await expect(syncPageLinks(a, [b])).resolves.toBeUndefined()
     expect(logged).toHaveBeenCalled()
-    expect(links.links[a]).toEqual([b])
+    expect(links.links).toEqual({})
   })
 })

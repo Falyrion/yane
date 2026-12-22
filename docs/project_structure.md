@@ -61,20 +61,20 @@ src/
 │  │  │                           #   the generated token reference (docs/themes/)
 │  │  └─ views/                   # Settings
 │  │
-│  ├─ pages/                      # Page tree, page files, links between pages, recents and favourites
+│  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes recents.json, favourites.json, tabs.json,
-│  │  │                           #   graph.json and page files
-│  │  ├─ syncPageLinks.ts         # Records what a page's content references
+│  │  ├─ persistence.ts           # Loads and saves page bodies (through the workspace store),
+│  │  │                           #   page folders, recents.json, favourites.json, tabs.json
+│  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
 │  │  │                           #   share), TopBar
 │  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
 │  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
-│  │  │                           #   pageLinks (graph.json format)
+│  │  │                           #   pageLinks (links by page), boardRefs (refs in a body)
 │  │  └─ stores/                  # useFileStore (the page tree, kept in the workspace store),
-│  │                              #   useLinksStore, useRecentsStore,
+│  │                              #   useLinksStore (links, kept in the workspace store), useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore
 │  │
 │  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
@@ -103,7 +103,7 @@ src/
 │  │  ├─ components/              # BoardCanvas, BoardToolbar, ToolIcon
 │  │  ├─ dev/                     # Test board generator and panel, dev builds only
 │  │  ├─ items/                   # One file per kind of item, and their registry
-│  │  ├─ model/                   # scene (content.json format), board (edits, undo),
+│  │  ├─ model/                   # scene (the body's format), board (edits, undo),
 │  │  │                           #   camera, spatial index, compact pen points
 │  │  ├─ renderer/                # The renderer interface, the tiled Canvas2D renderer,
 │  │  │                           #   the overlay, the Konva selection handles and image loading

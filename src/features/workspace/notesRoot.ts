@@ -39,9 +39,9 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 // A workspace root holds these folders and a text file:
 //  - .yane/      the app's own files: workspace.db, the workspace's database, whose
 //                presence is what marks a folder as a workspace, and the files not
-//                moved into it yet (index.json + .bak, graph.json, recents.json,
-//                favourites.json, settings.json);
-//  - notes/      one folder per page;
+//                moved into it yet (recents.json, favourites.json, tabs.json,
+//                settings.json);
+//  - notes/      one folder per page, for its banner and media files;
 //  - themes/     the user's own themes, and templates/ their own templates (see
 //                appFolder.ts). Neither exists until something is put there;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).

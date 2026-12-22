@@ -2,8 +2,8 @@
 // Built-in templates
 //
 // Pages the app can add with content already in them. Each template is a folder in
-// built-in/ laid out like a page on disk (notes/<uuid>/): meta.json and content.json,
-// copied as they are into a new page. Adding a folder there is all it takes to add a
+// built-in/ laid out like a page folder copy (see workspaceTemplates.ts): meta.json and
+// content.json, copied as they are into a new page. Adding a folder there is all it takes to add a
 // template. They're content, not UI text, so they're English only and not translated.
 //
 // A built-in template can't bring files along, so it must not use a banner, images,

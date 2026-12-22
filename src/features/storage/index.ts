@@ -5,6 +5,7 @@ export { MEDIA_KINDS, PAGE_TYPES } from './workspaceStore'
 export type {
   ContentSave,
   JsonValue,
+  LoadedBoard,
   MediaKind,
   NewBoard,
   NewMedia,

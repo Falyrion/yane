@@ -101,7 +101,7 @@ fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> R
 // Checks and helpers
 // -----------------------------------------------------------------------------------------
 
-fn invalid(message: impl Into<String>) -> WorkspaceError {
+pub(crate) fn invalid(message: impl Into<String>) -> WorkspaceError {
     WorkspaceError::InvalidInput { message: message.into() }
 }
 
@@ -123,7 +123,7 @@ fn exists(conn: &Connection, sql: &str, key: &str) -> rusqlite::Result<bool> {
     conn.query_row(sql, [key], |row| row.get(0))
 }
 
-fn page_exists(conn: &Connection, uuid: &str) -> rusqlite::Result<bool> {
+pub(crate) fn page_exists(conn: &Connection, uuid: &str) -> rusqlite::Result<bool> {
     exists(conn, "SELECT EXISTS (SELECT 1 FROM pages WHERE uuid = ?1)", uuid)
 }
 
@@ -138,7 +138,7 @@ fn check_banner(conn: &Connection, banner: Option<&Banner>) -> Result<(), Worksp
     Ok(())
 }
 
-fn immediate(conn: &Connection) -> rusqlite::Result<Transaction<'_>> {
+pub(crate) fn immediate(conn: &Connection) -> rusqlite::Result<Transaction<'_>> {
     // Immediate: the write lock is taken at the start, so a transaction that reads first
     // can't fail halfway when another connection wrote in between.
     Transaction::new_unchecked(conn, TransactionBehavior::Immediate)
@@ -163,13 +163,13 @@ fn read_row(row: &rusqlite::Row) -> rusqlite::Result<PageRow> {
     })
 }
 
-fn page_row(conn: &Connection, uuid: &str) -> rusqlite::Result<Option<PageRow>> {
+pub(crate) fn page_row(conn: &Connection, uuid: &str) -> rusqlite::Result<Option<PageRow>> {
     conn.query_row(&format!("SELECT {ROW_COLUMNS} FROM pages WHERE uuid = ?1"), [uuid], read_row)
         .optional()
 }
 
 // Replaces a page's links, keeping only targets that exist and aren't the page itself.
-fn set_links(conn: &Connection, source: &str, targets: &[String]) -> rusqlite::Result<()> {
+pub(crate) fn set_links(conn: &Connection, source: &str, targets: &[String]) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM page_links WHERE source_uuid = ?1", [source])?;
     let mut insert = conn.prepare(
         "INSERT OR IGNORE INTO page_links (source_uuid, target_uuid)
@@ -190,7 +190,7 @@ fn media_refs_of(conn: &Connection, page: &str) -> rusqlite::Result<BTreeSet<Str
 // Replaces the media refs of a page with the files in `media` it knows, plus the page's
 // banner, which always counts as used. Then updates the usage of every file that gained or
 // lost a ref.
-fn set_media_refs(conn: &Connection, page: &str, media: &[String], now: i64) -> rusqlite::Result<()> {
+pub(crate) fn set_media_refs(conn: &Connection, page: &str, media: &[String], now: i64) -> rusqlite::Result<()> {
     let previous = media_refs_of(conn, page)?;
     conn.execute("DELETE FROM media_refs WHERE page_uuid = ?1", [page])?;
 

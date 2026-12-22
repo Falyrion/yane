@@ -13,16 +13,18 @@ vi.mock('@/features/workspace', () => ({
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({}) }))
 vi.mock('@/features/pages/persistence', () => ({
   loadPage: vi.fn(),
-  writePageContent: vi.fn(async () => true),
+  savePageContent: vi.fn(async () => true),
 }))
-vi.mock('@/features/pages/syncPageLinks', () => ({ syncPageLinks: vi.fn(async () => {}) }))
 
-import { loadPage, writePageContent } from '@/features/pages/persistence'
-import { syncPageLinks } from '@/features/pages/syncPageLinks'
+import { loadPage, savePageContent } from '@/features/pages/persistence'
 import { useFilesStore } from '../stores/useFileStore'
+import { useLinksStore } from '../stores/useLinksStore'
 import { useContentFile } from './useContentFile'
 
 const OK: PageLoadResult = { status: 'ok', meta: createMeta('note'), content: '{"page":"A"}' }
+
+// What a save of `content` carries, whatever its links.
+const saved = (content: string) => expect.objectContaining({ content, contentVersion: 1 })
 
 // Runs the composable for `uuid`, waiting until its first load has settled.
 async function open(uuid = ref('A')) {
@@ -57,8 +59,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.mocked(loadPage).mockReset()
-  vi.mocked(writePageContent).mockClear()
-  vi.mocked(syncPageLinks).mockClear()
+  vi.mocked(savePageContent).mockClear()
 })
 
 afterEach(() => {
@@ -88,21 +89,21 @@ describe('useContentFile after a successful load', () => {
   it("doesn't save a page that wasn't edited", async () => {
     const { file } = await open()
     await file.flush()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 
   it('saves an edit to the open page', async () => {
     const { file } = await open()
     file.content.value = '{"page":"A","edited":true}'
     await file.flush()
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"page":"A","edited":true}')
+    expect(savePageContent).toHaveBeenCalledWith('A', saved('{"page":"A","edited":true}'))
   })
 
   it('saves pending edits to the old page and fires onLeave when switching', async () => {
     const { file, uuid, onLeave } = await open()
     file.content.value = '{"page":"A","edited":true}'
     await switchTo(uuid, file, 'B')
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"page":"A","edited":true}')
+    expect(savePageContent).toHaveBeenCalledWith('A', saved('{"page":"A","edited":true}'))
     expect(onLeave).toHaveBeenCalledWith('A', '{"page":"A","edited":true}')
   })
 })
@@ -129,7 +130,7 @@ describe('useContentFile with a serialize option', () => {
     await vi.waitFor(() => expect(file.loading.value).toBe(false))
     await file.flush()
     expect(serialize).not.toHaveBeenCalled()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 
   it('builds the text once per save, only when saving', async () => {
@@ -140,10 +141,10 @@ describe('useContentFile with a serialize option', () => {
     expect(serialize).not.toHaveBeenCalled()
     await file.flush()
     expect(serialize).toHaveBeenCalledTimes(1)
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"built":"at save time"}')
+    expect(savePageContent).toHaveBeenCalledWith('A', saved('{"built":"at save time"}'))
     await file.flush()
     expect(serialize).toHaveBeenCalledTimes(1)
-    expect(writePageContent).toHaveBeenCalledTimes(1)
+    expect(savePageContent).toHaveBeenCalledTimes(1)
   })
 
   it('saves to the old page when switching', async () => {
@@ -151,8 +152,8 @@ describe('useContentFile with a serialize option', () => {
     await vi.waitFor(() => expect(file.loading.value).toBe(false))
     file.markDirty()
     await switchTo(uuid, file, 'B')
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"built":"at save time"}')
-    expect(writePageContent).toHaveBeenCalledTimes(1)
+    expect(savePageContent).toHaveBeenCalledWith('A', saved('{"built":"at save time"}'))
+    expect(savePageContent).toHaveBeenCalledTimes(1)
   })
 
   it('ignores an edit made while the next page is loading', async () => {
@@ -169,7 +170,7 @@ describe('useContentFile with a serialize option', () => {
     await vi.waitFor(() => expect(file.loading.value).toBe(false))
     await file.flush()
     expect(serialize).not.toHaveBeenCalled()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 
   it('ignores an edit on a page that failed to load', async () => {
@@ -179,12 +180,19 @@ describe('useContentFile with a serialize option', () => {
     file.markDirty()
     await file.flush()
     expect(serialize).not.toHaveBeenCalled()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 })
 
 describe('useContentFile with a collectLinks option', () => {
-  beforeEach(() => vi.mocked(loadPage).mockResolvedValue(OK))
+  beforeEach(() => {
+    vi.mocked(loadPage).mockResolvedValue(OK)
+    useFilesStore().pages.push(
+      { uuid: 'A', type: 'note', title: 'A' },
+      { uuid: 'B', type: 'note', title: 'B' },
+      { uuid: 'C', type: 'note', title: 'C' },
+    )
+  })
 
   async function openWithLinks(collectLinks: (content: string) => Iterable<string>, uuid = ref('A')) {
     scope = effectScope()
@@ -200,15 +208,16 @@ describe('useContentFile with a collectLinks option', () => {
     return { file, uuid }
   }
 
-  it('records the links of what was saved', async () => {
-    const collectLinks = vi.fn(() => new Set(['B', 'C']))
+  it('saves the links with the content, and records those that are pages', async () => {
+    const collectLinks = vi.fn(() => new Set(['B', 'C', 'gone']))
     const { file } = await openWithLinks(collectLinks)
 
     file.content.value = '{"edited":true}'
     await file.flush()
 
     expect(collectLinks).toHaveBeenCalledWith('{"edited":true}')
-    expect(syncPageLinks).toHaveBeenCalledWith('A', ['B', 'C'])
+    expect(savePageContent).toHaveBeenCalledWith('A', { content: '{"edited":true}', contentVersion: 1, links: ['B', 'C', 'gone'], media: [] })
+    expect(useLinksStore().links).toEqual({ A: ['B', 'C'] })
   })
 
   it("doesn't collect anything when there's nothing to save", async () => {
@@ -218,42 +227,24 @@ describe('useContentFile with a collectLinks option', () => {
     await file.flush()
 
     expect(collectLinks).not.toHaveBeenCalled()
-    expect(syncPageLinks).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 
-  it('collects before writing, as an editor may have closed by the time the write ends', async () => {
+  it('collects before saving, as an editor may have closed by the time the save ends', async () => {
     const calls: string[] = []
     const { file } = await openWithLinks(() => {
       calls.push('collect')
       return []
     })
-    vi.mocked(writePageContent).mockImplementationOnce(async () => {
-      calls.push('write')
+    vi.mocked(savePageContent).mockImplementationOnce(async () => {
+      calls.push('save')
       return true
     })
 
     file.content.value = '{"edited":true}'
     await file.flush()
 
-    expect(calls).toEqual(['collect', 'write'])
-  })
-
-  it('finishes recording the links before a flush resolves', async () => {
-    const { file } = await openWithLinks(() => ['B'])
-    let finishSync = () => {}
-    vi.mocked(syncPageLinks).mockReturnValueOnce(new Promise<void>((resolve) => { finishSync = resolve }))
-
-    file.content.value = '{"edited":true}'
-    let flushed = false
-    const flushing = file.flush().then(() => { flushed = true })
-
-    await vi.waitFor(() => expect(syncPageLinks).toHaveBeenCalled())
-    await new Promise((resolve) => setTimeout(resolve))
-    expect(flushed).toBe(false)
-
-    finishSync()
-    await flushing
-    expect(flushed).toBe(true)
+    expect(calls).toEqual(['collect', 'save'])
   })
 
   it('records the links under the page they came from when switching', async () => {
@@ -262,27 +253,40 @@ describe('useContentFile with a collectLinks option', () => {
     file.content.value = '{"edited":true}'
     await switchTo(uuid, file, 'B')
 
-    expect(syncPageLinks).toHaveBeenCalledWith('A', ['C'])
+    expect(useLinksStore().links).toEqual({ A: ['C'] })
   })
 
-  it("doesn't record links when the write fails", async () => {
+  it("doesn't record links when the save fails", async () => {
     const { file } = await openWithLinks(() => ['B'])
-    vi.mocked(writePageContent).mockRejectedValueOnce(new Error('disk full'))
+    vi.mocked(savePageContent).mockRejectedValueOnce(new Error('disk full'))
 
     file.content.value = '{"edited":true}'
     await expect(file.flush()).rejects.toThrow('disk full')
 
-    expect(syncPageLinks).not.toHaveBeenCalled()
+    expect(useLinksStore().links).toEqual({})
   })
 
-  it('still saves when collecting fails, and leaves the links as they were', async () => {
+  it("doesn't record links, or take the content as saved, once the page is gone", async () => {
+    const { file } = await openWithLinks(() => ['B'])
+    vi.mocked(savePageContent).mockResolvedValueOnce(false)
+
+    file.content.value = '{"edited":true}'
+    await file.flush()
+    expect(useLinksStore().links).toEqual({})
+
+    await file.flush()
+    expect(savePageContent, 'tried again: nothing counts as saved').toHaveBeenCalledTimes(2)
+  })
+
+  it('still saves when collecting fails, keeping the links as they were', async () => {
+    useLinksStore().recordPageLinks('A', ['B'])
     const { file } = await openWithLinks(() => { throw new Error('damaged') })
 
     file.content.value = '{"edited":true}'
     await file.flush()
 
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"edited":true}')
-    expect(syncPageLinks).not.toHaveBeenCalled()
+    expect(savePageContent).toHaveBeenCalledWith('A', expect.objectContaining({ content: '{"edited":true}', links: ['B'] }))
+    expect(useLinksStore().links).toEqual({ A: ['B'] })
   })
 
   it("doesn't touch the links of a page that failed to load", async () => {
@@ -294,7 +298,7 @@ describe('useContentFile with a collectLinks option', () => {
     await file.flush()
 
     expect(collectLinks).not.toHaveBeenCalled()
-    expect(syncPageLinks).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 })
 
@@ -332,7 +336,7 @@ describe.each(['missing', 'corrupt', 'wrong-type', 'unreadable'] as const)('useC
     const { file } = await open()
     file.content.value = '{"typed":"over it"}'
     await file.flush()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
   })
 
   it('never fires onLeave when switching away', async () => {
@@ -353,7 +357,7 @@ describe.each(['missing', 'corrupt', 'wrong-type', 'unreadable'] as const)('useC
 
     file.content.value = '{"page":"A","edited":true}'
     await file.flush()
-    expect(writePageContent).toHaveBeenCalledWith('A', '{"page":"A","edited":true}')
+    expect(savePageContent).toHaveBeenCalledWith('A', saved('{"page":"A","edited":true}'))
   })
 })
 
@@ -369,7 +373,7 @@ describe('useContentFile while a load is running', () => {
 
     file.content.value = '{"typed":"during the load"}'
     await file.flush()
-    expect(writePageContent).not.toHaveBeenCalled()
+    expect(savePageContent).not.toHaveBeenCalled()
 
     finishLoad({ status: 'ok', meta: createMeta('note'), content: '{"page":"B"}' })
     await vi.waitFor(() => expect(file.loading.value).toBe(false))

@@ -16,7 +16,7 @@ const FEATURE_DEPENDENCIES = {
   settings: ['workspace', 'updates'],
   pages: ['workspace', 'storage'],
   media: ['workspace', 'settings'],
-  'editor-note': ['workspace', 'settings', 'pages', 'media', 'templates'],
+  'editor-note': ['workspace', 'storage', 'settings', 'pages', 'media', 'templates'],
   'editor-whiteboard': ['pages', 'media'],
   graph: ['workspace', 'settings', 'pages'],
   home: ['pages', 'media'],

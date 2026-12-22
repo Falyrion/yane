@@ -55,17 +55,16 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 
 import { writeTextFile, rename, mkdir, remove } from '@tauri-apps/plugin-fs'
-import { createPageOnDisk, isPageRemoved, loadPage, readFavourites, readPageBanner, readGraph, removePageFromDisk, writeFavourites, writeGraph, writePageContent, writePageMeta } from './persistence'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
+import { copyPageToFolder, createPageOnDisk, loadPage, readFavourites, readFolderBoards, readPageBanner, removePageFromDisk, savePageContent, writeFavourites, writePageMeta } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
 
 const DIR = 'root/notes/page'
 const META = `${DIR}/meta.json`
-const CONTENT = `${DIR}/content.json`
 
 const options = {
-  emptyContent: '{"empty":true}',
   isValidContent: (parsed: unknown) => (parsed as { ok?: boolean })?.ok === true,
 }
 
@@ -74,12 +73,21 @@ const NOTE: TreePage = { type: 'note', title: createMeta('note').title }
 
 const load = (uuid = 'page', type: PageType = 'note', page: TreePage | null = NOTE) => loadPage(uuid, page, type, options)
 
-// Each test gets its own uuid where it deletes a page, as deletions last the session.
-function seed(meta: string | null = serializeMeta(createMeta('note')), content: string | null = '{"ok":true}') {
+let store: MemoryWorkspaceStore
+
+// A page in the store, with `content` as its body.
+function newPage(uuid: string, content = '{"ok":true}', extra: Partial<NewPage> = {}): NewPage {
+  return { uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content, contentVersion: 1, links: [], media: [], ...extra }
+}
+
+// The page `page` in the store, and its folder with a meta.json unless that is null.
+async function seed(content = '{"ok":true}', meta: string | null = serializeMeta(createMeta('note'))) {
+  await store.createPage(newPage('page', content))
   fs.dirs.add(DIR)
   if (meta !== null) fs.files.set(META, meta)
-  if (content !== null) fs.files.set(CONTENT, content)
 }
+
+const save = (content: string) => ({ content, contentVersion: 1, links: [], media: [] })
 
 beforeEach(() => {
   tauri = true
@@ -87,57 +95,51 @@ beforeEach(() => {
   fs.dirs.clear()
   fs.locked.clear()
   vi.clearAllMocks()
+  store = new MemoryWorkspaceStore()
+  setActiveWorkspaceStore(store)
 })
 
 describe('loadPage', () => {
   it('loads a valid page', async () => {
-    seed()
+    await seed()
     expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
   })
 
-  it('reports a missing meta.json as missing', async () => {
-    seed(null)
+  it('reports a page the store does not have as missing', async () => {
     expect(await load()).toEqual({ status: 'missing' })
   })
 
-  it('reports a missing content.json as missing', async () => {
-    seed(undefined, null)
-    expect(await load()).toEqual({ status: 'missing' })
-  })
-
-  it('reports a damaged meta.json as corrupt', async () => {
-    seed('{ nope')
-    expect(await load()).toEqual({ status: 'corrupt' })
-  })
-
-  it('reports a damaged content.json as corrupt', async () => {
-    seed(undefined, '{"ok":')
-    expect(await load()).toEqual({ status: 'corrupt' })
-  })
-
-  it("reports content failing the editor's check as corrupt", async () => {
-    seed(undefined, '{"ok":false}')
-    expect(await load()).toEqual({ status: 'corrupt' })
-  })
-
-  it('reports a page the tree does not have as missing, whatever is on disk', async () => {
-    seed()
+  it('reports a page the tree does not have as missing, whatever the store has', async () => {
+    await seed()
     expect(await load('page', 'note', null)).toEqual({ status: 'missing' })
   })
 
-  it('refuses a page the tree says is of another type', async () => {
-    seed()
+  it('refuses a page the tree or the store says is of another type', async () => {
+    await seed()
     expect(await load('page', 'note', { type: 'whiteboard', title: 'Board' })).toEqual({ status: 'wrong-type' })
+    expect(await load('page', 'whiteboard', { type: 'whiteboard', title: 'Board' })).toEqual({ status: 'wrong-type' })
   })
 
-  it('refuses a meta.json of another type', async () => {
-    seed(serializeMeta(createMeta('whiteboard')))
-    expect(await load()).toEqual({ status: 'wrong-type' })
+  it('reports a damaged body as corrupt', async () => {
+    await seed('{"ok":')
+    expect(await load()).toEqual({ status: 'corrupt' })
+  })
+
+  it("reports a body failing the editor's check as corrupt", async () => {
+    await seed('{"ok":false}')
+    expect(await load()).toEqual({ status: 'corrupt' })
+  })
+
+  it('reports a store that fails as unreadable', async () => {
+    await seed()
+    vi.spyOn(store, 'loadPage').mockRejectedValueOnce(new Error('disk I/O error'))
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    expect(await load()).toEqual({ status: 'unreadable' })
   })
 
   it('takes the title and icon from the tree and the banner from meta.json', async () => {
     const banner = { file: 'banner.webp', offsetY: 30 }
-    seed(serializeMeta({ ...createMeta('note'), title: 'Old', icon: '📄', banner }))
+    await seed(undefined, serializeMeta({ ...createMeta('note'), title: 'Old', icon: '📄', banner }))
 
     expect(await load('page', 'note', { type: 'note', title: 'New', icon: '🌱' })).toMatchObject({
       status: 'ok', meta: { type: 'note', title: 'New', icon: '🌱', banner },
@@ -146,62 +148,94 @@ describe('loadPage', () => {
     expect(result.status === 'ok' && result.meta.icon, 'the icon was removed').toBeUndefined()
   })
 
-  it('reports a locked file as unreadable', async () => {
-    seed()
-    fs.locked.add(CONTENT)
-    expect(await load()).toEqual({ status: 'unreadable' })
+  it('opens without a banner when meta.json is missing or damaged', async () => {
+    await seed(undefined, null)
+    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
+    fs.files.set(META, '{ nope')
+    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
   })
 
   it('waits for a running save, so reopening a page reads what was just saved', async () => {
-    seed()
+    await seed()
 
-    let finishWrite!: () => void
-    vi.mocked(writeTextFile).mockImplementationOnce(async (file, text) => {
-      await new Promise<void>((resolve) => { finishWrite = resolve })
-      fs.files.set(file as string, text as string)
+    let finishSave!: () => void
+    const original = store.savePageContent.bind(store)
+    vi.spyOn(store, 'savePageContent').mockImplementationOnce(async (uuid, next) => {
+      await new Promise<void>((resolve) => { finishSave = resolve })
+      return original(uuid, next)
     })
 
-    const writing = writePageContent('page', '{"ok":true,"v":2}')
-    await vi.waitFor(() => expect(writeTextFile).toHaveBeenCalled())
+    const saving = savePageContent('page', save('{"ok":true,"v":2}'))
+    await vi.waitFor(() => expect(store.savePageContent).toHaveBeenCalled())
 
     const loading = load()
     await new Promise((resolve) => setTimeout(resolve))
-    finishWrite()
-    await writing
+    finishSave()
+    await saving
 
     expect(await loading).toMatchObject({ status: 'ok', content: '{"ok":true,"v":2}' })
   })
 
-  it('opens a fresh page when there is no filesystem', async () => {
+  it('works the same without a filesystem, with the banner kept in memory', async () => {
     tauri = false
-    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: options.emptyContent })
+    await store.createPage(newPage('page'))
+    const banner = { file: 'banner.png', offsetY: 20 }
+    await writePageMeta('page', { ...createMeta('note'), banner })
+    expect(await load()).toEqual({ status: 'ok', meta: { ...createMeta('note'), banner }, content: '{"ok":true}' })
+    expect(writeTextFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('savePageContent', () => {
+  it('saves to the store, one save of a page after the other', async () => {
+    await seed()
+    const order: string[] = []
+    const original = store.savePageContent.bind(store)
+    vi.spyOn(store, 'savePageContent').mockImplementation(async (uuid, next) => {
+      // The first save takes longer, and must still land first.
+      await new Promise((resolve) => setTimeout(resolve, next.content.includes('1') ? 20 : 0))
+      order.push(next.content)
+      return original(uuid, next)
+    })
+
+    await Promise.all([savePageContent('page', save('{"ok":true,"v":1}')), savePageContent('page', save('{"ok":true,"v":2}'))])
+    expect(order).toEqual(['{"ok":true,"v":1}', '{"ok":true,"v":2}'])
+    expect(await store.loadPage('page')).toMatchObject({ content: '{"ok":true,"v":2}' })
+  })
+
+  it('goes to the workspace open when it was made, even after a switch', async () => {
+    await seed()
+    const saving = savePageContent('page', save('{"ok":true,"v":2}'))
+    setActiveWorkspaceStore(new MemoryWorkspaceStore())
+    expect(await saving).toBe(true)
+    expect(await store.loadPage('page')).toMatchObject({ content: '{"ok":true,"v":2}' })
+  })
+
+  it('reports false for a page that is gone', async () => {
+    expect(await savePageContent('gone', save('{}'))).toBe(false)
   })
 })
 
 describe('readPageBanner', () => {
   it("reads the banner meta.json names, and null for none or a file it can't read", async () => {
     const banner = { file: 'banner.png', offsetY: 10 }
-    seed(serializeMeta({ ...createMeta('note'), banner }))
+    await seed(undefined, serializeMeta({ ...createMeta('note'), banner }))
     expect(await readPageBanner('page')).toEqual(banner)
 
-    seed()
+    fs.files.set(META, serializeMeta(createMeta('note')))
     expect(await readPageBanner('page')).toBeNull()
-    seed('{ nope')
+    fs.files.set(META, '{ nope')
     expect(await readPageBanner('page')).toBeNull()
     expect(await readPageBanner('gone')).toBeNull()
   })
 })
 
 describe('createPageOnDisk', () => {
-  it('writes both files so the page loads', async () => {
-    await createPageOnDisk('page', createMeta('note'), '{"ok":true}')
-    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
-  })
-
-  it('writes meta.json last', async () => {
-    await createPageOnDisk('page', createMeta('note'), '{"ok":true}')
-    const renamed = vi.mocked(rename).mock.calls.map(([, to]) => to)
-    expect(renamed).toEqual([CONTENT, META])
+  it('writes the folder with its meta.json', async () => {
+    await createPageOnDisk('page', createMeta('note'))
+    expect(fs.dirs.has(DIR)).toBe(true)
+    expect(fs.files.get(META)).toBe(serializeMeta(createMeta('note')))
+    expect(rename).toHaveBeenCalledWith(`${META}.tmp`, META)
   })
 
   describe("with another folder's files", () => {
@@ -210,66 +244,127 @@ describe('createPageOnDisk', () => {
 
     beforeEach(() => {
       for (const dir of ['', '/images', '/images/nested', '/boards', '/other']) fs.dirs.add(FROM + dir)
-      for (const file of ['banner.webp', 'view.json', 'Plan.md', 'images/a.webp', 'images/b.gif', 'boards/c.json', 'other/d.txt']) {
+      for (const file of ['banner.webp', 'view.json', 'Plan.md', 'content.json', 'images/a.webp', 'images/b.gif', 'boards/c.json', 'other/d.txt']) {
         fs.files.set(`${FROM}/${file}`, file)
       }
     })
 
     it('copies the banner and the asset folders, and nothing else', async () => {
-      await createPageOnDisk('page', meta, '{"ok":true}', FROM)
+      await createPageOnDisk('page', meta, FROM)
       const copied = [...fs.files.keys()].filter((path) => path.startsWith(`${DIR}/`)).map((path) => path.slice(DIR.length + 1))
-      expect(copied.sort()).toEqual(['banner.webp', 'boards/c.json', 'content.json', 'images/a.webp', 'images/b.gif', 'meta.json'])
-      expect(await load()).toEqual({ status: 'ok', meta, content: '{"ok":true}' })
+      expect(copied.sort()).toEqual(['banner.webp', 'images/a.webp', 'images/b.gif', 'meta.json'])
     })
 
     it('writes no meta.json when a file could not be copied', async () => {
       fs.files.delete(`${FROM}/banner.webp`)
-      await expect(createPageOnDisk('page', meta, '{"ok":true}', FROM)).rejects.toThrow()
+      await expect(createPageOnDisk('page', meta, FROM)).rejects.toThrow()
       expect(fs.files.has(META)).toBe(false)
     })
   })
+
+  it('keeps only the banner without a filesystem', async () => {
+    tauri = false
+    const banner = { file: 'banner.png', offsetY: 0 }
+    await createPageOnDisk('page', { ...createMeta('note'), banner })
+    expect(await readPageBanner('page')).toEqual(banner)
+    expect(mkdir).not.toHaveBeenCalled()
+  })
 })
 
-describe('writes', () => {
+describe('readFolderBoards', () => {
+  const FROM = 'root/templates/plan'
+  const doc = (...srcs: string[]) => JSON.stringify({ type: 'doc', content: srcs.map((src) => ({ type: 'whiteboardBlock', attrs: { src } })) })
+
+  beforeEach(() => {
+    fs.dirs.add(`${FROM}/boards`)
+    fs.files.set(`${FROM}/boards/b1.json`, '{"scene":1}')
+    fs.files.set(`${FROM}/boards/b2.json`, '{"scene":2}')
+  })
+
+  it('gives each board the content uses a new uuid, and points the content at it', async () => {
+    const read = await readFolderBoards(FROM, doc('b1', 'image.webp', 'b2'))
+    const [first, second] = read.boards
+    expect(read.boards.map((board) => board.scene)).toEqual(['{"scene":1}', '{"scene":2}'])
+    expect([first.uuid, second.uuid]).not.toContain('b1')
+    expect(JSON.parse(read.content)).toEqual(JSON.parse(doc(first.uuid, 'image.webp', second.uuid)))
+
+    const again = await readFolderBoards(FROM, doc('b1'))
+    expect(again.boards[0].uuid, 'a second page from the same template').not.toBe(first.uuid)
+  })
+
+  it('leaves out boards without a file and refs that are no file name', async () => {
+    fs.files.set('root/templates/x.json', '{}')
+    const content = doc('missing', '../x')
+    expect(await readFolderBoards(FROM, content)).toEqual({ content, boards: [] })
+  })
+})
+
+describe('copyPageToFolder', () => {
+  const TO = 'root/templates/copy'
+
+  it("writes the body, meta.json, the page's files and its own boards", async () => {
+    const banner = { file: 'banner.webp', offsetY: 40 }
+    const content = JSON.stringify({ ok: true, content: [{ attrs: { src: 'own' } }, { attrs: { src: 'foreign' } }, { attrs: { src: 'new' } }] })
+    await seed(content, serializeMeta({ ...createMeta('note'), title: 'Old', banner }))
+    fs.files.set(`${DIR}/banner.webp`, 'banner')
+    fs.dirs.add(`${DIR}/images`)
+    fs.files.set(`${DIR}/images/a.webp`, 'a')
+    await store.createPage(newPage('other'))
+    await store.saveBoard('page', 'own', { scene: '{"own":true}', contentVersion: 1 })
+    await store.saveBoard('other', 'foreign', { scene: '{"foreign":true}', contentVersion: 1 })
+
+    const meta = await copyPageToFolder('page', { type: 'note', title: 'Plan', icon: '🗓️' }, TO)
+    expect(meta).toEqual({ ...createMeta('note'), title: 'Plan', icon: '🗓️', banner })
+    expect(fs.files.get(`${TO}/content.json`)).toBe(content)
+    expect(fs.files.get(`${TO}/meta.json`)).toBe(serializeMeta(meta))
+    expect(fs.files.get(`${TO}/banner.webp`)).toBe('banner')
+    expect(fs.files.get(`${TO}/images/a.webp`)).toBe('a')
+    expect(fs.files.get(`${TO}/boards/own.json`)).toBe('{"own":true}')
+    expect(fs.files.has(`${TO}/boards/foreign.json`), "another page's board").toBe(false)
+  })
+
+  it('throws for a page the store does not have', async () => {
+    await expect(copyPageToFolder('gone', NOTE, TO)).rejects.toThrow()
+  })
+})
+
+describe('meta.json writes', () => {
   it('stage to a temp file and rename it into place', async () => {
-    seed()
-    await writePageContent('page', '{"ok":true,"v":2}')
-    expect(writeTextFile).toHaveBeenCalledWith(`${CONTENT}.tmp`, '{"ok":true,"v":2}')
-    expect(rename).toHaveBeenCalledWith(`${CONTENT}.tmp`, CONTENT)
-    expect(fs.files.get(CONTENT)).toBe('{"ok":true,"v":2}')
-    expect(fs.files.has(`${CONTENT}.tmp`)).toBe(false)
+    await seed()
+    const meta = { ...createMeta('note'), title: 'v2' }
+    await writePageMeta('page', meta)
+    expect(writeTextFile).toHaveBeenCalledWith(`${META}.tmp`, serializeMeta(meta))
+    expect(rename).toHaveBeenCalledWith(`${META}.tmp`, META)
+    expect(fs.files.get(META)).toBe(serializeMeta(meta))
+    expect(fs.files.has(`${META}.tmp`)).toBe(false)
   })
 
   it('keep the old file when staging fails', async () => {
-    seed()
+    await seed()
     vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
-    await expect(writePageContent('page', '{"ok":true,"v":2}')).rejects.toThrow('disk full')
-    expect(fs.files.get(CONTENT)).toBe('{"ok":true}')
+    await expect(writePageMeta('page', { ...createMeta('note'), title: 'v2' })).rejects.toThrow('disk full')
+    expect(fs.files.get(META)).toBe(serializeMeta(createMeta('note')))
   })
 
   it('to the same path run one at a time and the last one wins', async () => {
-    seed()
-    await Promise.all([
-      writePageContent('page', '{"v":1}'),
-      writePageContent('page', '{"v":2}'),
-      writePageContent('page', '{"v":3}'),
-    ])
-    expect(fs.files.get(CONTENT)).toBe('{"v":3}')
-    expect(fs.files.has(`${CONTENT}.tmp`)).toBe(false)
+    await seed()
+    await Promise.all(['v1', 'v2', 'v3'].map((title) => writePageMeta('page', { ...createMeta('note'), title })))
+    expect(fs.files.get(META)).toBe(serializeMeta({ ...createMeta('note'), title: 'v3' }))
+    expect(fs.files.has(`${META}.tmp`)).toBe(false)
   })
 
   it('carry on after an earlier write failed', async () => {
-    seed()
+    await seed()
     vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
-    const failed = writePageContent('page', '{"v":1}')
-    const next = writePageContent('page', '{"v":2}')
+    const failed = writePageMeta('page', { ...createMeta('note'), title: 'v1' })
+    const next = writePageMeta('page', { ...createMeta('note'), title: 'v2' })
     await expect(failed).rejects.toThrow('disk full')
     await next
-    expect(fs.files.get(CONTENT)).toBe('{"v":2}')
+    expect(fs.files.get(META)).toBe(serializeMeta({ ...createMeta('note'), title: 'v2' }))
   })
 
   it("don't create a page's folder", async () => {
-    await expect(writePageContent('page', '{"v":1}')).rejects.toThrow('no such directory')
+    await expect(writePageMeta('page', createMeta('note'))).rejects.toThrow('no such directory')
     expect(mkdir).not.toHaveBeenCalled()
     expect(fs.dirs.has(DIR)).toBe(false)
   })
@@ -304,54 +399,14 @@ describe('favourites.json', () => {
   })
 })
 
-describe('graph.json', () => {
-  const GRAPH = 'root/.yane/graph.json'
-
-  beforeEach(() => fs.dirs.add('root/.yane'))
-
-  it('reads back what was written', async () => {
-    await writeGraph({ a: ['b'] })
-    expect(await readGraph()).toEqual({ a: ['b'] })
-  })
-
-  it('is written atomically, in the app folder', async () => {
-    await writeGraph({ a: ['b'] })
-    expect(writeTextFile).toHaveBeenCalledWith(`${GRAPH}.tmp`, expect.any(String))
-    expect(rename).toHaveBeenCalledWith(`${GRAPH}.tmp`, GRAPH)
-    expect(fs.files.has(`${GRAPH}.tmp`)).toBe(false)
-  })
-
-  it('reads as null when missing, damaged, locked or of another version', async () => {
-    expect(await readGraph()).toBeNull()
-
-    fs.files.set(GRAPH, '{ nope')
-    expect(await readGraph()).toBeNull()
-
-    fs.files.set(GRAPH, '{"version":999,"links":{}}')
-    expect(await readGraph()).toBeNull()
-
-    fs.locked.add(GRAPH)
-    expect(await readGraph()).toBeNull()
-  })
-
-  it('does nothing without a filesystem', async () => {
-    tauri = false
-    expect(await writeGraph({ a: ['b'] })).toBe(false)
-    expect(await readGraph()).toBeNull()
-    expect(writeTextFile).not.toHaveBeenCalled()
-  })
-})
-
 describe('removePageFromDisk', () => {
   it('deletes the folder and blocks later writes', async () => {
     fs.dirs.add('root/notes/deleted-1')
-    fs.files.set('root/notes/deleted-1/content.json', '{"v":1}')
+    fs.files.set('root/notes/deleted-1/meta.json', '{}')
 
     await removePageFromDisk('deleted-1')
-    expect(isPageRemoved('deleted-1')).toBe(true)
     expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
 
-    expect(await writePageContent('deleted-1', '{"v":2}')).toBe(false)
     expect(await writePageMeta('deleted-1', createMeta('note'))).toBe(false)
     expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
     expect(fs.files.size).toBe(0)
@@ -360,13 +415,13 @@ describe('removePageFromDisk', () => {
   it('blocks writes from the moment it is called', async () => {
     fs.dirs.add('root/notes/deleted-2')
     const removing = removePageFromDisk('deleted-2')
-    expect(await writePageContent('deleted-2', '{"v":2}')).toBe(false)
+    expect(await writePageMeta('deleted-2', createMeta('note'))).toBe(false)
     await removing
     expect(fs.files.size).toBe(0)
   })
 
   it('waits for a running write so nothing is left behind', async () => {
-    const path = 'root/notes/deleted-3/content.json'
+    const path = 'root/notes/deleted-3/meta.json'
     fs.dirs.add('root/notes/deleted-3')
 
     // Hold the write open until the delete has had every chance to run.
@@ -376,7 +431,7 @@ describe('removePageFromDisk', () => {
       fs.files.set(file as string, text as string)
     })
 
-    const writing = writePageContent('deleted-3', '{"v":1}')
+    const writing = writePageMeta('deleted-3', createMeta('note'))
     await vi.waitFor(() => expect(writeTextFile).toHaveBeenCalled())
 
     const removing = removePageFromDisk('deleted-3')

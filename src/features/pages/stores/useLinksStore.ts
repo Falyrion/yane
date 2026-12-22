@@ -1,43 +1,53 @@
 // ------------------------------------------------------------------------------
-// Which pages reference which, from <root>/.yane/graph.json. Everything that
-// needs connections reads them here, so nothing has to go through the pages' own
-// files for them. Pages themselves come from the tree (see useFileStore), so a page
-// with no links has no entry here and is still a page.
+// Which pages reference which, as the workspace store keeps them (page_links in the
+// workspace database). Everything that needs connections (the graph view) reads them
+// here. Pages themselves come from the tree (see useFileStore), so a page with no links
+// has no entry here and is still a page.
 //
-// The links are replaced as a whole on each change, and only then written.
+// A page's links are saved with its body (see useContentFile), so this mostly follows
+// what was saved. Only syncPageLinks saves links on their own.
 // ------------------------------------------------------------------------------
 
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
-import { readGraph, writeGraph } from '@/features/pages/persistence'
+import { activeWorkspaceStore } from '@/features/storage'
 import { withPageLinks, withoutPages } from '@/features/pages/model/pageLinks'
 import type { PageLinks } from '@/features/pages/model/pageLinks'
 
 export const useLinksStore = defineStore('links', () => {
   const links = shallowRef<PageLinks>({})
 
-  // Called at startup and whenever the workspace changes (see App.vue). A missing or
-  // unusable file leaves it empty, and links return as pages are opened and saved.
+  // Called at startup and whenever the workspace changes (see App.vue). Links that can't
+  // be read leave it empty; they come back as pages are saved and opened.
   async function load() {
-    links.value = (await readGraph()) ?? {}
+    try {
+      links.value = await activeWorkspaceStore().loadLinks()
+    } catch (err) {
+      console.error('[links] failed to load:', err)
+      links.value = {}
+    }
   }
 
-  async function apply(next: PageLinks) {
-    if (next === links.value) return
-    links.value = next
-    await writeGraph(next)
+  // Records what `source` references now that the store has saved it with the page's
+  // body. `targets` are pages that exist, as the store keeps no others.
+  function recordPageLinks(source: string, targets: Iterable<string>) {
+    links.value = withPageLinks(links.value, source, targets)
   }
 
-  // Replaces what `source` references. Pages are saved one at a time, so this is the
-  // only change a save can make. Use syncPageLinks to do this for a page's content.
-  function setPageLinks(source: string, targets: Iterable<string>): Promise<void> {
-    return apply(withPageLinks(links.value, source, targets))
+  // Saves what `source` references on its own, when that isn't what's recorded already.
+  // Use syncPageLinks to do this for a page's content. Rejects when the store couldn't
+  // save it, leaving the links as they were.
+  async function setPageLinks(source: string, targets: Iterable<string>): Promise<void> {
+    const list = [...targets]
+    if (withPageLinks(links.value, source, list) === links.value) return
+    if (await activeWorkspaceStore().savePageLinks(source, list)) recordPageLinks(source, list)
   }
 
-  // Removes deleted pages, including from the lists of the pages that referenced them.
-  function removePages(uuids: Iterable<string>): Promise<void> {
-    return apply(withoutPages(links.value, uuids))
+  // Forgets deleted pages, including in the lists of the pages that referenced them. The
+  // store drops their links itself as it deletes them.
+  function removePages(uuids: Iterable<string>) {
+    links.value = withoutPages(links.value, uuids)
   }
 
-  return { links, load, setPageLinks, removePages }
+  return { links, load, recordPageLinks, setPageLinks, removePages }
 })

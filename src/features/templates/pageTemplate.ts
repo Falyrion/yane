@@ -6,8 +6,8 @@ export interface PageTemplate {
   // The name of the template's folder.
   id: string
   meta: PageMeta
-  // Reads the serialized body, written to content.json as it is. Throws when it can't
-  // be used.
+  // Reads the serialized body, which becomes the page's as it is. Throws when it
+  // can't be used.
   loadContent: () => Promise<string>
   // The template's folder on disk, whose banner, images and other files are copied into
   // the page. Built-in templates have none.

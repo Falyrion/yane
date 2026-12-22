@@ -24,7 +24,7 @@ import { TimelineBlock } from './extensions/timeline-block/TimelineBlock'
 import { PageReference } from './extensions/page-reference/PageReference'
 
 // The extensions that make up a note's document: every node, mark and attribute a
-// content.json can hold, and how each is read from and written to Markdown. The
+// note's body can hold, and how each is read from and written to Markdown. The
 // editor adds its tools on top of these (drag handles, menus, placeholders, ...),
 // and the Markdown import parses with them alone, so a page it creates holds
 // exactly what the editor can open.

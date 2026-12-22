@@ -70,7 +70,7 @@ describe('createPage', () => {
     }))
 
     expect(await store.loadLinks()).toEqual({ p1: ['target'] })
-    expect(await store.loadBoard('b1')).toEqual({ scene: '{"items":[]}', contentVersion: 1 })
+    expect(await store.loadBoard('b1')).toEqual({ scene: '{"items":[]}', contentVersion: 1, pageUuid: 'p1' })
     clock += 10_000
     expect(await store.collectUnusedMedia(0)).toEqual([])
   })
@@ -191,6 +191,22 @@ describe('savePageContent', () => {
   })
 })
 
+describe('savePageLinks', () => {
+  it('replaces only the links, without counting as a change', async () => {
+    await addPages(['p1'], ['p2'])
+    clock = 3000
+    expect(await store.savePageLinks('p1', ['p2', 'gone', 'p1'])).toBe(true)
+    expect(await store.loadLinks()).toEqual({ p1: ['p2'] })
+    expect(await store.loadPage('p1')).toMatchObject({ content: '{}', page: { updatedAt: 1000 } })
+  })
+
+  it('refuses a page that does not exist', async () => {
+    await addPages(['p1'])
+    expect(await store.savePageLinks('gone', ['p1'])).toBe(false)
+    expect(await store.loadLinks()).toEqual({})
+  })
+})
+
 // ---------------------------------------------------------------------------
 // Boards embedded in notes
 // ---------------------------------------------------------------------------
@@ -204,7 +220,7 @@ describe('embedded boards', () => {
     expect(await store.loadBoard('b1')).toBeNull()
     expect(await store.saveBoard('note', 'b1', { scene: '1', contentVersion: 1 })).toBe(true)
     expect(await store.saveBoard('note', 'b1', { scene: '2', contentVersion: 1 })).toBe(true)
-    expect(await store.loadBoard('b1')).toEqual({ scene: '2', contentVersion: 1 })
+    expect(await store.loadBoard('b1')).toEqual({ scene: '2', contentVersion: 1, pageUuid: 'note' })
   })
 
   it('refuses a page that does not exist, or a board of another page', async () => {
@@ -212,7 +228,7 @@ describe('embedded boards', () => {
     expect(await store.saveBoard('gone', 'b2', { scene: '1', contentVersion: 1 })).toBe(false)
     expect(await store.saveBoard('other', 'b1', { scene: 'stolen', contentVersion: 1 })).toBe(false)
     expect(await store.loadBoard('b2')).toBeNull()
-    expect(await store.loadBoard('b1')).toEqual({ scene: '1', contentVersion: 1 })
+    expect(await store.loadBoard('b1')).toEqual({ scene: '1', contentVersion: 1, pageUuid: 'note' })
   })
 
   it('deletes only the boards of that page that are not kept', async () => {

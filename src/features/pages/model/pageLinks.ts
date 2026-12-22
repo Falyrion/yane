@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------
 // Page links
 //
-// Which pages each page references, saved in <root>/.yane/graph.json:
-//   { "version": 1, "links": { "<source uuid>": ["<target uuid>", ...] } }
+// Which pages each page references, as the links store holds them:
+//   { "<source uuid>": ["<target uuid>", ...] }
 //
 // It's grouped by source, as a page's save replaces its own list and nothing else.
 // A list is sorted and holds each target once, so two lists are easy to compare, and
@@ -10,10 +10,8 @@
 // here, as the page tree already has them.
 //
 // The functions below return the same object when nothing changed, which is how the
-// store knows it can skip the write.
+// store knows it can skip a save.
 // -----------------------------------------------------------------------
-
-export const GRAPH_VERSION = 1
 
 export type PageLinks = Record<string, string[]>
 
@@ -50,27 +48,4 @@ export function withoutPages(links: PageLinks, uuids: Iterable<string>): PageLin
     if (kept.length > 0) next[source] = kept
   }
   return changed ? next : links
-}
-
-// Parse a stored graph.json. Returns null for anything that isn't a well-formed file
-// of the version this build understands.
-export function parseGraph(raw: string): PageLinks | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return null
-  }
-  if (!parsed || typeof parsed !== 'object') return null
-
-  const { version, links } = parsed as { version?: unknown, links?: unknown }
-  if (version !== GRAPH_VERSION) return null
-  if (!links || typeof links !== 'object' || Array.isArray(links)) return null
-
-  const isList = (list: unknown) => Array.isArray(list) && list.every((target) => typeof target === 'string')
-  return Object.values(links).every(isList) ? (links as PageLinks) : null
-}
-
-export function serializeGraph(links: PageLinks): string {
-  return JSON.stringify({ version: GRAPH_VERSION, links }, null, 2)
 }

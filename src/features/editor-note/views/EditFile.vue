@@ -49,10 +49,10 @@ function openPage(uuid: string, inNewTab = false) {
 // -----------------------------------------------------------------------
 
 // useContentFile loads the page when the uuid changes and debounce-saves edits to
-// its content.json. Switching notes / leaving the view flushes pending saves. The
+// the workspace store. Switching notes / leaving the view flushes pending saves. The
 // content is the TipTap document as a JSON string.
-// Garbage-collect a page's on-disk assets (images, PDFs, HTML files and whiteboard-block boards) by
-// deleting any file the page no longer references. Runs on page load and on leave
+// Garbage-collect a page's assets (image, PDF and HTML files, and the boards of its
+// whiteboard blocks) by deleting any the page no longer references. Runs on page load and on leave
 // (see useContentFile), never on the live edit, so undo can still restore a
 // just-deleted asset until you leave or reopen the page (its undo history is
 // cleared on switch anyway). An unparseable doc must never read as "references
@@ -74,8 +74,8 @@ function parseNote(raw: string): JSONContent | null {
   }
 }
 
-// Opening a note also brings its entry in graph.json up to date, which adds a note
-// that was never recorded and repairs one left behind by a crash after a save.
+// Opening a note also brings its links up to date, which records those of a note made
+// from a template (created without them). Links that are as recorded aren't saved again.
 //
 // The banner is checked first, since it lives in meta.json rather than the body:
 // banner files meta.json doesn't name are left over from a crash and deleted.

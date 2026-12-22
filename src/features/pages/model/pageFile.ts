@@ -1,24 +1,28 @@
 // -----------------------------------------------------------------------
 // Page files
 //
-// A page lives on disk in its own folder, notes/<uuid>/, as two files:
+// A page is a row of the workspace store (its type, title, icon and place in the tree)
+// with its body, the serialized content with no wrapper (e.g. a note's TipTap document).
+// Its folder, notes/<uuid>/, holds its media files and a meta.json for the banner:
 //   meta.json     { version, type, title, icon?, banner? }
-//   content.json  the page's body with no wrapper (e.g. a note's TipTap document)
+// meta.json repeats the type, title and icon so a copy of the folder reads as a page on
+// its own, with the body next to it as content.json (as a template does). The body stays
+// opaque here: an editor passes in what counts as valid content for its type.
 //
-// The page tree (the workspace store) is the source of truth for the type, title and
-// icon; meta.json is for the banner, and repeats the rest so the folder reads as a page
-// on its own (as a template does). The body stays opaque here: an editor passes in what
-// counts as valid content for its type.
-//
-// These helpers turn what came off disk into either a usable page or a named
-// failure. There is deliberately no fallback to an empty page: a caller that
-// treated a bad file as empty would save over it and delete its assets.
+// These helpers turn what was read into either a usable page or a named failure. There
+// is deliberately no fallback to an empty page: a caller that treated a bad body as empty
+// would save over it and delete its assets.
 // -----------------------------------------------------------------------
 
 import { PAGE_TYPES, type PageBanner, type PageType } from './types'
 import { i18n } from '@/shared/i18n'
 
 export const META_VERSION = 1
+
+// The format version of a page body as this build writes it, kept with the body in the
+// workspace store so an older format can be recognised later. Notes and whiteboard scenes
+// are both at their first.
+export const CONTENT_VERSION = 1
 
 export interface PageMeta {
   version: number
@@ -94,45 +98,23 @@ export function serializeMeta(meta: PageMeta): string {
 // Load results
 // -----------------------------------------------------------------------
 
-// The outcome of reading one file: its text, or why there is none.
-export type PageFileRead =
-  | { kind: 'ok', text: string }
-  | { kind: 'missing' }
-  | { kind: 'unreadable' }
-
 export type PageLoadFailure = 'missing' | 'corrupt' | 'wrong-type' | 'unreadable'
 
 export type PageLoadResult =
   | { status: 'ok', meta: PageMeta, content: string }
   | { status: PageLoadFailure }
 
-// Judge a read meta.json against the type the opening editor expects.
-export function resolveMeta(
-  read: PageFileRead,
-  expectedType: PageType,
-): { status: 'ok', meta: PageMeta } | { status: PageLoadFailure } {
-  if (read.kind !== 'ok') return { status: read.kind }
-
-  const meta = parseMeta(read.text)
-  if (!meta) return { status: 'corrupt' }
-  if (meta.type !== expectedType) return { status: 'wrong-type' }
-  return { status: 'ok', meta }
-}
-
-// Judge a read content.json: it must parse and pass the editor's check on the
-// shape of its body.
+// Judge a stored body: it must parse and pass the editor's check on its shape.
 export function resolveContent(
-  read: PageFileRead,
+  text: string,
   isValidContent: (parsed: unknown) => boolean,
-): { status: 'ok', content: string } | { status: PageLoadFailure } {
-  if (read.kind !== 'ok') return { status: read.kind }
-
+): { status: 'ok', content: string } | { status: 'corrupt' } {
   let parsed: unknown
   try {
-    parsed = JSON.parse(read.text)
+    parsed = JSON.parse(text)
   } catch {
     return { status: 'corrupt' }
   }
   if (!isValidContent(parsed)) return { status: 'corrupt' }
-  return { status: 'ok', content: read.text }
+  return { status: 'ok', content: text }
 }

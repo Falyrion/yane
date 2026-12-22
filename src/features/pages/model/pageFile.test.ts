@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta, WHITEBOARD_INITIAL_CONTENT } from './pageFile'
+import { createMeta, parseMeta, resolveContent, serializeMeta, WHITEBOARD_INITIAL_CONTENT } from './pageFile'
 
 const isObject = (parsed: unknown) => !!parsed && typeof parsed === 'object'
 
@@ -50,44 +50,17 @@ describe('parseMeta', () => {
   })
 })
 
-describe('resolveMeta', () => {
-  const ok = (text: string) => ({ kind: 'ok' as const, text })
-  const noteMeta = serializeMeta(createMeta('note'))
-
-  it('accepts a meta of the expected type', () => {
-    expect(resolveMeta(ok(noteMeta), 'note')).toEqual({ status: 'ok', meta: createMeta('note') })
-  })
-
-  it('refuses a meta of another type', () => {
-    expect(resolveMeta(ok(noteMeta), 'whiteboard')).toEqual({ status: 'wrong-type' })
-  })
-
-  it('reports a bad meta as corrupt', () => {
-    expect(resolveMeta(ok('{ nope'), 'note')).toEqual({ status: 'corrupt' })
-  })
-
-  it('passes on a failed read', () => {
-    expect(resolveMeta({ kind: 'missing' }, 'note')).toEqual({ status: 'missing' })
-    expect(resolveMeta({ kind: 'unreadable' }, 'note')).toEqual({ status: 'unreadable' })
-  })
-})
-
 describe('resolveContent', () => {
   it('returns the original text of valid content', () => {
-    expect(resolveContent({ kind: 'ok', text: '{"a":1}' }, isObject)).toEqual({ status: 'ok', content: '{"a":1}' })
+    expect(resolveContent('{"a":1}', isObject)).toEqual({ status: 'ok', content: '{"a":1}' })
   })
 
   it('reports unparseable content as corrupt', () => {
-    expect(resolveContent({ kind: 'ok', text: '{"a":' }, isObject)).toEqual({ status: 'corrupt' })
+    expect(resolveContent('{"a":', isObject)).toEqual({ status: 'corrupt' })
   })
 
   it("reports content failing the editor's check as corrupt", () => {
-    expect(resolveContent({ kind: 'ok', text: '{"a":1}' }, () => false)).toEqual({ status: 'corrupt' })
-  })
-
-  it('passes on a failed read', () => {
-    expect(resolveContent({ kind: 'missing' }, isObject)).toEqual({ status: 'missing' })
-    expect(resolveContent({ kind: 'unreadable' }, isObject)).toEqual({ status: 'unreadable' })
+    expect(resolveContent('{"a":1}', () => false)).toEqual({ status: 'corrupt' })
   })
 })
 

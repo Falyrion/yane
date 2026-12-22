@@ -11,13 +11,12 @@ A workspace folder has the following structure:
 ├─ .yane/                    # Folder to hold workspace specific settings and configs
 │  ├─ workspace.db           # The workspace's database (see below)
 │  ├─ workspace.lock         # Locked while the workspace is open
-│  ├─ graph.json             # Holds the all connections that have been made between notes
 │  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ favourites.json        # Holds references to the pages marked as favourite
 │  ├─ tabs.json              # Holds the open tabs and which one is active
 │  └─ settings.json          # General settings
 │
-├─ notes/                    # Folder to hold notes. One sub-folder per page.
+├─ notes/                    # One sub-folder per page, for its banner and media files
 ├─ themes/                   # Folder for custom themes
 │  └─ <custom_theme>.css
 ├─ templates/                # Folder for custom templates. One sub-folder per template.
@@ -36,7 +35,17 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 
 ## workspace.db
 
-`.yane/workspace.db` is a SQLite database. For now it holds the workspace's name and when it was created (table `workspace_meta`) and the page tree (table `pages`): each page's type, title, icon, parent page and place among its siblings. The files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/`, `src-tauri/src/workspace.rs` and `src-tauri/src/pages.rs`); the WebView goes through commands.
+`.yane/workspace.db` is a SQLite database. For now it holds:
+
+- the workspace's name and when it was created (table `workspace_meta`);
+- the page tree (table `pages`): each page's type, title, icon, parent page and place among its siblings;
+- each page's body (table `page_contents`), saved with the format version it was written in;
+- the whiteboards embedded in notes (table `embedded_boards`), each owned by its note;
+- which pages link to which (table `page_links`), which the graph view shows.
+
+The files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs` and `src-tauri/src/content.rs`); the WebView goes through commands.
+
+A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards and its links along with it.
 
 A page's place among its siblings is a sort key, a short string such as `a0` or `a0V`: siblings are ordered by comparing their keys character by character. A page moved between two others gets a key between theirs, so a move changes only that one page, never its siblings. The keys are made in the WebView (`src/features/storage/sortKey.ts`) and checked by the Rust side, which also refuses a move that would put a page inside itself.
 
@@ -60,22 +69,20 @@ Markdown remains excellent for what it was designed for: readable, portable text
 
 ## Note documents
 
-Note documents are saved as JSON-files, based on the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction) as this is the main library for editing notes.
+A note's body is JSON in the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction), the main library for editing notes, kept in `workspace.db` (table `page_contents`). A whiteboard embedded in a note is a row of its own (table `embedded_boards`); the note holds only the board's uuid, so drawing on it never changes the note. A board's uuid is unique in the workspace: a whiteboard block copied into another note gets its own copy of the board the first time it shows there.
 
-Additional data, like images or pdfs, are saved in dedicated data folders within the pages folder. These data folders only exist when the page holds the respective file type. For example, if an image is imported to a page, this image will be saved into `<page_directory>/images`. The image file will get a UUID as filename.
+Additional data, like images or pdfs, are saved in dedicated data folders within the page's folder, `notes/<uuid>/`. These data folders only exist when the page holds the respective file type. For example, if an image is imported to a page, this image will be saved into `<page_directory>/images`. The image file will get a UUID as filename.
 
 This creates the following file structure for a note page:
 
 ```yaml
 <uuid>/
-├─ content.json              # Main content of the document
 ├─ meta.json                 # Metadata about the document: its banner (the type, title and icon
 │                            #   are repeated there, but the ones in workspace.db count)
 │
 ├─ images/                   # Optional folder to hold images (including gifs)
 ├─ video/                    # Optional folder to hold videos
 ├─ audio/                    # Optional folder to hold audio files
-├─ boards/                   # Optional folder to hold data of sketch blocks
 ├─ pdf/                      # Optional folder to hold pdfs
 └─ html/                     # Optional folder to hold the files of HTML embed blocks
 ```
@@ -94,17 +101,17 @@ The file runs in a sandboxed frame. Its scripts run, but they can't reach the ap
 
 ## Whiteboard documents
 
-Note documents are saved as JSON-files. The structure and functionality is the same as for note documents.
+A whiteboard's body is its scene as JSON, kept in `workspace.db` like a note's. Its folder is the same as a note's.
 
 ## Syncronization of note files
 
 The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
 
-However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
+The workspace is a folder on your device, so you keep full control over it. Don't keep it in a folder a cloud service syncs (see [Cloud-synced folders and network drives](#cloud-synced-folders-and-network-drives)); copy the whole folder while the app is closed to back it up or move it to another device.
 
 ## Custom templates
 
-Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template (its `meta.json` may hold an older title and icon than the page shows, as those are kept in `workspace.db`; "Save as template" writes the current ones):
+Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and is laid out like a copy of a page: the files of the page's folder (see [Note documents](#note-documents)) plus its body as `content.json` and its embedded whiteboards in `boards/`:
 
 ```yaml
 templates/<any_name>/
@@ -112,12 +119,13 @@ templates/<any_name>/
 ├─ meta.json                 # Title, icon, type and banner
 │
 ├─ banner.<ext>              # Optional banner, named in meta.json
-└─ images/, pdf/, html/, boards/
+├─ images/, pdf/, html/
+└─ boards/                   # Embedded whiteboards, one <board uuid>.json each
 ```
 
-A new page gets a copy of these files under the same names. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
+A new page gets a copy of the banner and the files in `images/`, `pdf/` and `html/` under the same names. Its embedded whiteboards are copied into `workspace.db` under new uuids, so two pages made from one template don't share a board. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
 
-"Save as template" in a note's menu adds a template: it copies the page's `content.json`, `meta.json`, banner and asset folders into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
+"Save as template" in a note's menu adds a template: it writes the page's body as `content.json`, its embedded whiteboards into `boards/`, and its `meta.json` with the current title and icon, and copies its banner and asset folders, into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
 

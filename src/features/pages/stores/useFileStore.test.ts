@@ -5,15 +5,15 @@ vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeR
 
 vi.mock('@/features/pages/persistence', () => ({
   createPageOnDisk: vi.fn(async () => true),
+  readFolderBoards: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
-  writeGraph: vi.fn(async () => true),
   readFavourites: vi.fn(async () => null),
   writeFavourites: vi.fn(async () => true),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
-import { createPageOnDisk, removePageFromDisk, writeGraph, writePageMeta } from '@/features/pages/persistence'
+import { createPageOnDisk, readFolderBoards, removePageFromDisk, writePageMeta } from '@/features/pages/persistence'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
 import type { PageNode } from '../model/types'
 import { useFavouritesStore } from './useFavouritesStore'
@@ -53,14 +53,15 @@ describe('creating pages', () => {
 
     const note = await store.addPageAtRoot('note')
     expect(note?.type).toBe('note')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), NOTE_INITIAL_CONTENT, undefined)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), undefined)
     expect(await row(note!.uuid)).toMatchObject({ type: 'note', title: createMeta('note').title, icon: null, parentUuid: null })
     expect(await db.loadPage(note!.uuid)).toMatchObject({ content: NOTE_INITIAL_CONTENT })
 
     const board = await store.addPageAtRoot('whiteboard')
     expect(board?.type).toBe('whiteboard')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), WHITEBOARD_INITIAL_CONTENT, undefined)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), undefined)
     expect(await row(board!.uuid)).toMatchObject({ type: 'whiteboard' })
+    expect(await db.loadPage(board!.uuid)).toMatchObject({ content: WHITEBOARD_INITIAL_CONTENT })
   })
 
   it("copies a template's icon, and its banner only along with its files", async () => {
@@ -69,12 +70,39 @@ describe('creating pages', () => {
 
     const full = await store.addPageFromTemplate(meta, 'body', 'templates/plan')
     expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅' })
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(full?.uuid, meta, 'body', 'templates/plan')
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(full?.uuid, meta, 'templates/plan')
     expect(await row(full!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner: null })
 
     const { banner: _, ...withoutBanner } = meta
     const bare = await store.addPageFromTemplate(meta, 'body')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(bare?.uuid, withoutBanner, 'body', undefined)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith(bare?.uuid, withoutBanner, undefined)
+  })
+
+  it("brings a template folder's embedded boards along, with the body pointing at them", async () => {
+    const store = useFilesStore()
+    vi.mocked(readFolderBoards).mockResolvedValueOnce({
+      content: '{"type":"doc","src":"new-board"}',
+      boards: [{ uuid: 'new-board', scene: '{"items":[]}', contentVersion: 1 }],
+    })
+
+    const page = await store.addPageFromTemplate(createMeta('note'), '{"type":"doc","src":"old-board"}', 'templates/plan')
+    expect(readFolderBoards).toHaveBeenCalledWith('templates/plan', '{"type":"doc","src":"old-board"}')
+    expect(await db.loadPage(page!.uuid)).toMatchObject({ content: '{"type":"doc","src":"new-board"}' })
+    expect(await db.loadBoard('new-board')).toEqual({ scene: '{"items":[]}', contentVersion: 1, pageUuid: page!.uuid })
+
+    await store.addPageFromTemplate(createMeta('note'), 'body')
+    expect(readFolderBoards, 'only for a template with a folder').toHaveBeenCalledOnce()
+  })
+
+  it("links nothing in when a template folder's boards can't be read", async () => {
+    const store = useFilesStore()
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    vi.mocked(readFolderBoards).mockRejectedValueOnce(new Error('not JSON'))
+
+    expect(await store.addPageFromTemplate(createMeta('note'), '{ nope', 'templates/plan')).toBeNull()
+    expect(store.pages).toEqual([])
+    expect(await db.loadTree()).toEqual([])
+    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
   })
 
   it('nests any type under any type, and keeps the nesting after a restart', async () => {
@@ -181,7 +209,8 @@ describe('addImportedPage', () => {
 
     const page = await store.addImportedPage(parent!.uuid, { uuid: 'chosen', meta, content: '{"type":"doc"}' })
     expect(page).toEqual({ uuid: 'chosen', type: 'note', title: 'Imported' })
-    expect(createPageOnDisk).toHaveBeenLastCalledWith('chosen', meta, '{"type":"doc"}', undefined)
+    expect(createPageOnDisk).toHaveBeenLastCalledWith('chosen', meta, undefined)
+    expect(await db.loadPage('chosen')).toMatchObject({ content: '{"type":"doc"}' })
     expect(store.findPage(parent!.uuid)?.children?.map((child) => child.uuid)).toEqual(['chosen'])
     expect(await row('chosen')).toMatchObject({ parentUuid: parent!.uuid, title: 'Imported' })
     // A page made from a file keeps its title rather than opening to be named.
@@ -272,7 +301,7 @@ describe('deleteNode', () => {
     expect(shape(await reloaded())).toEqual([other])
   })
 
-  it("removes the whole subtree from the links, and writes graph.json once", async () => {
+  it('forgets the links of the whole subtree, which the store deletes with it', async () => {
     const store = useFilesStore()
     const links = useLinksStore()
     const parent = (await store.addPageAtRoot('note'))!.uuid
@@ -281,12 +310,12 @@ describe('deleteNode', () => {
     await links.setPageLinks(parent, [other])
     await links.setPageLinks(child, [other])
     await links.setPageLinks(other, [parent, child])
-    vi.mocked(writeGraph).mockClear()
 
     store.deleteNode(parent)
 
     expect(links.links).toEqual({})
-    expect(writeGraph).toHaveBeenCalledOnce()
+    await store.settled()
+    expect(await db.loadLinks()).toEqual({})
   })
 
   it('keeps the links of pages it has nothing to do with', async () => {

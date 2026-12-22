@@ -2,9 +2,10 @@
 // Workspace templates
 //
 // The user's own templates, in the workspace's <root>/templates/ folder. Each is a
-// folder laid out like a page on disk (notes/<uuid>/), with the same optional files next
-// to meta.json and content.json: a banner, images/, pdf/, html/ and boards/. So a copy of
-// a page's folder is a template.
+// folder laid out like a copy of a page: its meta.json and its body as content.json, with
+// the optional files next to them: a banner, images/, pdf/, html/, and boards/ with its
+// embedded whiteboards as <board uuid>.json. "Save as template" writes one (see
+// copyPageToFolder in the pages feature).
 //
 // Users edit this folder by hand, so nothing in it is taken as valid.
 // -----------------------------------------------------------------------

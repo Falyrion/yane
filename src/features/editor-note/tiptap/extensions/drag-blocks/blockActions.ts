@@ -95,8 +95,8 @@ export function deleteBlock(editor: Editor, { pos, node }: Block) {
 
 // Insert a copy of the block right below it. "The block" is whatever Delete would
 // remove: a paragraph, a whole list (from its first item), a single list item, etc.
-// Whiteboards in it get their own copy of the board file under a new id (see
-// withCopiedBoards), since two blocks sharing one file would overwrite each other.
+// Whiteboards in it get their own copy of the board under a new id (see
+// withCopiedBoards), since two blocks sharing one board would overwrite each other.
 // That copy is async, so the original is checked to still be in place before the
 // insert; if the note changed in the meantime, nothing is inserted.
 export async function duplicateBlock(editor: Editor, { pos, node }: Block) {

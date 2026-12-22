@@ -10,6 +10,7 @@
 import type {
   ContentSave,
   JsonValue,
+  LoadedBoard,
   MediaKind,
   NewMedia,
   NewPage,
@@ -189,6 +190,12 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     return true
   }
 
+  async savePageLinks(uuid: string, links: string[]): Promise<boolean> {
+    if (!this.pages.has(uuid)) return false
+    this.setLinks(uuid, links)
+    return true
+  }
+
   async loadLinks(): Promise<Record<string, string[]>> {
     const result: Record<string, string[]> = {}
     for (const [source, targets] of this.links) {
@@ -201,9 +208,9 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   // Boards embedded in notes
   // ---------------------------------------------------------------------
 
-  async loadBoard(uuid: string): Promise<StoredBoard | null> {
+  async loadBoard(uuid: string): Promise<LoadedBoard | null> {
     const board = this.boards.get(uuid)
-    return board ? { scene: board.scene, contentVersion: board.contentVersion } : null
+    return board ? { scene: board.scene, contentVersion: board.contentVersion, pageUuid: board.pageUuid } : null
   }
 
   async saveBoard(pageUuid: string, uuid: string, board: StoredBoard): Promise<boolean> {

@@ -105,6 +105,11 @@ export interface StoredBoard {
   contentVersion: number
 }
 
+export interface LoadedBoard extends StoredBoard {
+  // The note the board is embedded in.
+  pageUuid: string
+}
+
 // -----------------------------------------------------------------------
 // Media
 // -----------------------------------------------------------------------
@@ -160,14 +165,20 @@ export interface WorkspaceStore {
   // a save never creates a page.
   savePageContent(uuid: string, save: ContentSave): Promise<boolean>
 
+  // Replaces only a page's links, for links set apart from a save of its body (pages an
+  // import made, whose targets were made after them). Doesn't count as a change to the
+  // page. False when the page doesn't exist.
+  savePageLinks(uuid: string, links: string[]): Promise<boolean>
+
   // Every page's links, by source: { source: [targets, sorted] }. A page without links
   // has no entry.
   loadLinks(): Promise<Record<string, string[]>>
 
   // ---- Boards embedded in notes ----
 
-  // Null when the board has never been saved.
-  loadBoard(uuid: string): Promise<StoredBoard | null>
+  // Null when the board has never been saved. Board uuids are unique across the
+  // workspace, so a block pasted from another note finds that note's board (see pageUuid).
+  loadBoard(uuid: string): Promise<LoadedBoard | null>
 
   // Saves a board of the note `pageUuid`, creating it on its first save. False when the
   // note doesn't exist, or the board belongs to another page.

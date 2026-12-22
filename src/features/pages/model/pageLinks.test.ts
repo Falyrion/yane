@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GRAPH_VERSION, parseGraph, serializeGraph, withPageLinks, withoutPages } from './pageLinks'
+import { withPageLinks, withoutPages } from './pageLinks'
 
 describe('withPageLinks', () => {
   it("replaces one page's list and leaves the others alone", () => {
@@ -58,26 +58,5 @@ describe('withoutPages', () => {
     const links = { a: ['b'] }
     expect(withoutPages(links, ['z'])).toBe(links)
     expect(withoutPages(links, [])).toBe(links)
-  })
-})
-
-describe('parseGraph', () => {
-  it('reads what serializeGraph wrote', () => {
-    const links = { a: ['b', 'c'], b: ['a'] }
-    expect(parseGraph(serializeGraph(links))).toEqual(links)
-  })
-
-  it.each([
-    ['broken JSON', '{ nope'],
-    ['not an object', '[]'],
-    ['null', 'null'],
-    ['no version', '{"links":{}}'],
-    ['another version', JSON.stringify({ version: GRAPH_VERSION + 1, links: {} })],
-    ['no links', JSON.stringify({ version: GRAPH_VERSION })],
-    ['links as a list', JSON.stringify({ version: GRAPH_VERSION, links: [] })],
-    ['a list that is not one', JSON.stringify({ version: GRAPH_VERSION, links: { a: 'b' } })],
-    ['a target that is not a string', JSON.stringify({ version: GRAPH_VERSION, links: { a: [1] } })],
-  ])('refuses %s', (_, raw) => {
-    expect(parseGraph(raw)).toBeNull()
   })
 })

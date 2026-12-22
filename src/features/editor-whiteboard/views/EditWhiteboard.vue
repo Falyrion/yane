@@ -93,8 +93,8 @@ async function openBoard(uuid: string, text: string) {
 
   const scene = parseScene(text)
   scene.items = withArrowsRouted(scene.items as BoardItem[])
-  // Opening a board also brings its entry in graph.json up to date, which adds a board
-  // that was never recorded and repairs one left behind by a crash after a save.
+  // Opening a board also brings its links up to date, which records those of a board made
+  // from a template (created without them). Links that are as recorded aren't saved again.
   void syncPageLinks(uuid, collectPageLinks(scene.items as BoardItem[]))
   const next = new Board(scene)
   stopWatchingBoard = next.subscribe(() => markDirty())

@@ -18,8 +18,9 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageRow } from '@/features/storage'
 import { onBeforeRootChange } from '@/features/workspace'
-import { createPageOnDisk, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
-import { INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
+import { createPageOnDisk, readFolderBoards, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
+import { CONTENT_VERSION, INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
+import type { NewBoard } from '@/features/storage'
 import type { PageBanner, PageNode, PageType } from '../model/types'
 import type { DropPosition } from '../composables/useFileTreeDrag'
 import { useFileTreeCollapse } from '../composables/useFileTreeCollapse'
@@ -28,10 +29,6 @@ import { useLinksStore } from './useLinksStore'
 
 // The longest title a page can have.
 const MAX_TITLE = 60
-
-// The format version of the content a new page is created with. Content is still saved to
-// content.json, so this only marks what the database holds for now.
-const CONTENT_VERSION = 1
 
 
 // ----------------------------------------------------------------------------------
@@ -303,9 +300,9 @@ export const useFilesStore = defineStore('files', () => {
     // Creates a page under `parentUuid` (null: the tree root), at the end of its
     // siblings, and returns its node, placed in the tree. The page is empty, or a
     // copy of `template`'s title, icon and content, and with `filesFrom` (a folder
-    // laid out like a page's) its banner and files too. Its folder (meta.json,
-    // content.json and those files) is written first, then the store's page, both
-    // in the write queue: the sort key is taken from the siblings as they are once
+    // laid out like a page's) its banner, files and embedded boards too. Its folder
+    // (meta.json and those files) is written first, then the store's page with its
+    // body and boards, both in the write queue: the sort key is taken from the siblings as they are once
     // every earlier change has been saved, and the node joins them before the next
     // write works out its own. Resolves only once both are saved, so opening the
     // page can't race the writes and report it as missing (see loadPage).
@@ -330,7 +327,8 @@ export const useFilesStore = defineStore('files', () => {
         const meta: PageMeta = template
             ? { version: META_VERSION, type, title: template.meta.title, ...(icon ? { icon } : {}), ...(banner && template.filesFrom ? { banner } : {}) }
             : createMeta(type)
-        const content = template?.content ?? INITIAL_CONTENT[type]
+        let content = template?.content ?? INITIAL_CONTENT[type]
+        let boards: NewBoard[] = []
 
         const discard = () => {
             removePageFromDisk(uuid).catch((err) => console.error('Failed to remove page directory', err))
@@ -338,7 +336,8 @@ export const useFilesStore = defineStore('files', () => {
 
         const node = await write(async () => {
             try {
-                await createPageOnDisk(uuid, meta, content, template?.filesFrom)
+                await createPageOnDisk(uuid, meta, template?.filesFrom)
+                if (template?.filesFrom) ({ content, boards } = await readFolderBoards(template.filesFrom, content))
             } catch (err) {
                 console.error('Failed to create page files', err)
                 return null
@@ -361,8 +360,10 @@ export const useFilesStore = defineStore('files', () => {
                 sortKey,
                 content,
                 contentVersion: CONTENT_VERSION,
+                // Worked out by the editor: the page's first open records them.
                 links: [],
                 media: [],
+                boards,
             })
             if (!row) return null
 
@@ -441,7 +442,7 @@ export const useFilesStore = defineStore('files', () => {
     // ------------------------------------------------------------------------------
 
     // Deletes the page `uuid` and its entire subtree from the tree and the store,
-    // removes every affected page directory from disk, and saves graph.json. The
+    // removes every affected page directory from disk, and forgets their links. The
     // pages are no longer favourites either.
     // Page-reference blocks elsewhere that pointed into the subtree become dead links
     // (rendered as a tombstone by the reference node view), which no longer count as
@@ -465,7 +466,7 @@ export const useFilesStore = defineStore('files', () => {
         write(() => activeWorkspaceStore().deletePage(uuid))
             .catch((err) => console.error('Failed to delete the page', err))
         useFavouritesStore().removePages(removedUuids)
-        useLinksStore().removePages(removedUuids).catch((err) => console.error('Failed to save graph.json on delete', err))
+        useLinksStore().removePages(removedUuids)
     }
 
     // ------------------------------------------------------------------------------

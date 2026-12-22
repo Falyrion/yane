@@ -18,12 +18,11 @@ declare module '@tiptap/core' {
  *
  * It's an atom block (ProseMirror never looks inside it) whose Vue node view
  * hosts the editor-agnostic WhiteboardBlockCanvas (see canvas/) and persists the
- * drawing. The scene lives in its own file on disk next to the owning page
- * (notes/<pageUuid>/boards/<id>.json); the node stores only the board's uuid as
- * `src` and the path is rebuilt from the owning page at runtime, exactly as the
- * image node stores a ref to its bytes (see the media feature and
- * ./whiteboardBlockStore). The node view loads and saves that file, so drawing never
- * writes back into the note JSON.
+ * drawing. The scene is kept in the workspace store apart from the note, owned by
+ * it; the node stores only the board's uuid as `src`, exactly as the image node
+ * stores a ref to its bytes (see the media feature and ./whiteboardBlockStore). The
+ * node view loads and saves the scene, so drawing never writes back into the note
+ * JSON.
  *
  * Inserted via the slash menu ("Whiteboard block") or the `insertWhiteboardBlock` command.
  */
@@ -39,9 +38,8 @@ export const WhiteboardBlock = Node.create({
 
   addAttributes() {
     return {
-      // This board's uuid. The scene file (notes/<pageUuid>/boards/<uuid>.json)
-      // lives on disk and is loaded/saved by the node view, which rebuilds the
-      // path from the owning page; only this uuid is persisted in the document,
+      // This board's uuid. The scene is kept in the workspace store and is
+      // loaded/saved by the node view; only this uuid is persisted in the document,
       // serialized to `data-src` so it also survives HTML copy/paste. Mirrors the
       // image node's `src`.
       src: {
@@ -69,8 +67,8 @@ export const WhiteboardBlock = Node.create({
       insertWhiteboardBlock:
         () =>
         ({ commands }) => {
-          // The ref is just the board's uuid; its file is resolved into the open
-          // page's boards/ dir by the node view at load/save time.
+          // The ref is just the board's uuid; the node view saves the scene under
+          // it, for the open page, on the first edit.
           return commands.insertContent({ type: this.name, attrs: { src: newBoardRef() } })
         },
     }

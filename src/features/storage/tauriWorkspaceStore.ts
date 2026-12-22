@@ -12,6 +12,7 @@ import { invoke } from '@tauri-apps/api/core'
 import type {
   ContentSave,
   JsonValue,
+  LoadedBoard,
   NewMedia,
   NewPage,
   PageLoad,
@@ -73,31 +74,39 @@ export class TauriWorkspaceStore implements WorkspaceStore {
     return call('delete_page', { uuid })
   }
 
-  // ---- Not in the database yet ----
+  // ---- Content ----
 
-  loadPage(_uuid: string): Promise<PageLoad> {
-    return notYet('loadPage')
+  loadPage(uuid: string): Promise<PageLoad> {
+    return call('load_page', { uuid })
   }
 
-  savePageContent(_uuid: string, _save: ContentSave): Promise<boolean> {
-    return notYet('savePageContent')
+  savePageContent(uuid: string, save: ContentSave): Promise<boolean> {
+    return call('save_page_content', { uuid, save })
+  }
+
+  savePageLinks(uuid: string, links: string[]): Promise<boolean> {
+    return call('save_page_links', { uuid, links })
   }
 
   loadLinks(): Promise<Record<string, string[]>> {
-    return notYet('loadLinks')
+    return call('load_links')
   }
 
-  loadBoard(_uuid: string): Promise<StoredBoard | null> {
-    return notYet('loadBoard')
+  // ---- Boards embedded in notes ----
+
+  loadBoard(uuid: string): Promise<LoadedBoard | null> {
+    return call('load_board', { uuid })
   }
 
-  saveBoard(_pageUuid: string, _uuid: string, _board: StoredBoard): Promise<boolean> {
-    return notYet('saveBoard')
+  saveBoard(pageUuid: string, uuid: string, board: StoredBoard): Promise<boolean> {
+    return call('save_board', { pageUuid, uuid, board })
   }
 
-  deleteBoardsExcept(_pageUuid: string, _keep: string[]): Promise<void> {
-    return notYet('deleteBoardsExcept')
+  deleteBoardsExcept(pageUuid: string, keep: string[]): Promise<void> {
+    return call('delete_boards_except', { pageUuid, keep })
   }
+
+  // ---- Not in the database yet ----
 
   loadFavourites(): Promise<string[]> {
     return notYet('loadFavourites')

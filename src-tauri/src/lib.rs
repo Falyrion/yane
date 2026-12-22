@@ -1,5 +1,6 @@
 use tauri::Manager;
 
+mod content;
 mod db;
 mod location;
 mod pages;
@@ -288,6 +289,13 @@ pub fn run() {
       pages::commands::update_page_meta,
       pages::commands::move_page,
       pages::commands::delete_page,
+      content::commands::load_page,
+      content::commands::save_page_content,
+      content::commands::save_page_links,
+      content::commands::load_links,
+      content::commands::load_board,
+      content::commands::save_board,
+      content::commands::delete_boards_except,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has
