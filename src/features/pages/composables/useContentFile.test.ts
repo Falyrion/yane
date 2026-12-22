@@ -11,6 +11,8 @@ vi.mock('@/features/workspace', () => ({
   onBeforeRootChange: () => () => {},
 }))
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({}) }))
+// Making a page from a template reaches the media feature, whose index holds components.
+vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
 vi.mock('@/features/pages/persistence', () => ({
   loadPage: vi.fn(),
   savePageContent: vi.fn(async () => true),

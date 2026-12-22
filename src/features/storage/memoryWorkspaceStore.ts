@@ -25,6 +25,7 @@ import type {
   WorkspaceStore,
 } from './workspaceStore'
 import { MEDIA_KINDS } from './workspaceStore'
+import { isMediaExt, isMediaUuid, splitMediaName } from './mediaName'
 
 interface MemoryPage {
   row: PageRow
@@ -45,10 +46,6 @@ export interface MemoryWorkspaceStoreOptions {
   // The clock, in Unix milliseconds. Tests pass their own.
   now?: () => number
 }
-
-// What the database accepts as a media file's uuid and extension (see media.rs).
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const EXT = /^[a-z0-9]{1,8}$/
 
 // Compares sort keys as SQLite compares text: code unit by code unit.
 const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -302,7 +299,7 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   // ---------------------------------------------------------------------
 
   async registerMedia(media: NewMedia): Promise<void> {
-    if (!UUID.test(media.uuid) || !(MEDIA_KINDS as readonly string[]).includes(media.kind) || !EXT.test(media.ext)) {
+    if (!isMediaUuid(media.uuid) || !(MEDIA_KINDS as readonly string[]).includes(media.kind) || !isMediaExt(media.ext)) {
       throw new Error(`not a media file: ${media.uuid}.${media.ext} (${media.kind})`)
     }
     if (!this.media.has(media.uuid)) this.media.set(media.uuid, { kind: media.kind, ext: media.ext })
@@ -315,9 +312,9 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   // A banner must name a registered image, as the database's foreign key does.
   private checkBanner(banner: { file: string } | null | undefined) {
     if (!banner) return
-    const [uuid, ext] = banner.file.split('.', 2)
-    const media = this.media.get(uuid)
-    if (media?.kind !== 'image' || media.ext !== ext || banner.file !== `${uuid}.${ext}`) {
+    const name = splitMediaName(banner.file)
+    const media = name && this.media.get(name.uuid)
+    if (media?.kind !== 'image' || media.ext !== name?.ext) {
       throw new Error(`banner image ${banner.file} is unknown`)
     }
   }

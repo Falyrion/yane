@@ -3,9 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
+// Making a page from a template reaches the media feature, whose index holds components.
+vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
 vi.mock('@/features/pages/persistence', () => ({
-  readFolderBoards: vi.fn(),
-  importFolderFiles: vi.fn(),
   removePageFromDisk: vi.fn(async () => true),
 }))
 

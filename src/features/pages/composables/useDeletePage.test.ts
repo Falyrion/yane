@@ -11,6 +11,8 @@ vi.mock('vue-router', () => ({ useRouter: () => router }))
 
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
+// Making a page from a template reaches the media feature, whose index holds components.
+vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
 vi.mock('@/features/pages/persistence', () => ({
   removePageFromDisk: vi.fn(async () => true),
   writeGraph: vi.fn(async () => true),

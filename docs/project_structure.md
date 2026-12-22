@@ -29,6 +29,7 @@ src/
 │  │  ├─ tauriWorkspaceStore.ts   # The desktop store: the workspace database, through Rust commands
 │  │  ├─ activeStore.ts           # The open workspace's store
 │  │  ├─ backgroundWrites.ts      # Writes nobody waits for, finished before a workspace switch
+│  │  ├─ mediaName.ts             # Media file names (<uuid>.<ext>)
 │  │  └─ sortKey.ts               # Sort keys (fractional indexes) that order siblings
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
@@ -65,7 +66,9 @@ src/
 │  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
 │  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
-│  │  │                           #   store), template folders, exports
+│  │  │                           #   store), exports
+│  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
+│  │  │                           #   boards/, images/, pdf/, html/), for templates
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages

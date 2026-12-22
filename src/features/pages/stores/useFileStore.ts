@@ -18,7 +18,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageMetaPatch, type PageRow } from '@/features/storage'
 import { onBeforeRootChange } from '@/features/workspace'
-import { importFolderFiles, readFolderBoards, removePageFromDisk } from '@/features/pages/persistence'
+import { removePageFromDisk } from '@/features/pages/persistence'
+import { importBundle } from '@/features/pages/pageBundle'
 import { CONTENT_VERSION, INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import type { NewBoard } from '@/features/storage'
 import type { PageBanner, PageNode, PageType } from '../model/types'
@@ -301,8 +302,8 @@ export const useFilesStore = defineStore('files', () => {
 
     // Creates a page under `parentUuid` (null: the tree root), at the end of its
     // siblings, and returns its node, placed in the tree. The page is empty, or a
-    // copy of `template`'s title, icon and content, and with `filesFrom` (a folder
-    // laid out like a page's) its banner, files and embedded boards too. The files are
+    // copy of `template`'s title, icon and content, and with `bundle` (the folder of a
+    // page bundle) its banner, media files and embedded boards too. The files are
     // copied into media/ first, then the store's page is made with its body and boards,
     // both in the write queue: the sort key is taken from the siblings as they are once
     // every earlier change has been saved, and the node joins them before the next
@@ -317,7 +318,7 @@ export const useFilesStore = defineStore('files', () => {
         type: PageType,
         parentUuid: string | null,
         options: {
-            template?: { meta: PageMeta, content: string, filesFrom?: string },
+            template?: { meta: PageMeta, content: string, bundle?: string },
             uuid?: string,
             orRoot?: boolean,
         } = {},
@@ -326,18 +327,15 @@ export const useFilesStore = defineStore('files', () => {
 
         // A banner is a file, so it only comes along with the others.
         const { icon, banner } = template?.meta ?? {}
-        let meta: PageMeta = template
-            ? { version: META_VERSION, type, title: template.meta.title, ...(icon ? { icon } : {}), ...(banner && template.filesFrom ? { banner } : {}) }
+        const meta: PageMeta = template
+            ? { version: META_VERSION, type, title: template.meta.title, ...(icon ? { icon } : {}), ...(banner && template.bundle ? { banner } : {}) }
             : createMeta(type)
         let content = template?.content ?? INITIAL_CONTENT[type]
         let boards: NewBoard[] = []
 
         const node = await write(async () => {
             try {
-                if (template?.filesFrom) {
-                    meta = await importFolderFiles(template.filesFrom, meta)
-                    ;({ content, boards } = await readFolderBoards(template.filesFrom, content))
-                }
+                if (template?.bundle) ({ content, boards } = await importBundle(template.bundle, content))
             } catch (err) {
                 console.error('Failed to create page files', err)
                 return null
@@ -408,10 +406,10 @@ export const useFilesStore = defineStore('files', () => {
     }
 
     // Create a copy of a template page (its meta and serialized content, and the files
-    // in its folder `filesFrom` when it has any) at the bottom of the tree root.
+    // of its page bundle `bundle` when it has one) at the bottom of the tree root.
     // Returns the new page, or null when it couldn't be saved.
-    function addPageFromTemplate(meta: PageMeta, content: string, filesFrom?: string): Promise<PageNode | null> {
-        return makePage(meta.type, null, { template: { meta, content, filesFrom } })
+    function addPageFromTemplate(meta: PageMeta, content: string, bundle?: string): Promise<PageNode | null> {
+        return makePage(meta.type, null, { template: { meta, content, bundle } })
     }
 
     // Create a page from an imported file (see the note editor's Markdown import) as

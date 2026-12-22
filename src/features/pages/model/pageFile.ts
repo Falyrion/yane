@@ -1,19 +1,19 @@
 // -----------------------------------------------------------------------
 // Page files
 //
-// A page is a row of the workspace store (its type, title, icon and place in the tree)
-// with its body, the serialized content with no wrapper (e.g. a note's TipTap document).
-// Its folder, notes/<uuid>/, holds its media files and a meta.json for the banner:
+// A page is a row of the workspace store (its type, title, icon, banner and place in the
+// tree) with its body, the serialized content with no wrapper (e.g. a note's TipTap
+// document). A page bundle (see pageBundle.ts) holds its meta as
 //   meta.json     { version, type, title, icon?, banner? }
-// meta.json repeats the type, title and icon so a copy of the folder reads as a page on
-// its own, with the body next to it as content.json (as a template does). The body stays
-// opaque here: an editor passes in what counts as valid content for its type.
+// with the body next to it as content.json. The body stays opaque here: an editor passes
+// in what counts as valid content for its type.
 //
 // These helpers turn what was read into either a usable page or a named failure. There
 // is deliberately no fallback to an empty page: a caller that treated a bad body as empty
 // would save over it and delete its assets.
 // -----------------------------------------------------------------------
 
+import { splitMediaName } from '@/features/storage'
 import { PAGE_TYPES, type PageBanner, type PageType } from './types'
 import { i18n } from '@/shared/i18n'
 
@@ -32,17 +32,15 @@ export interface PageMeta {
   banner?: PageBanner
 }
 
-// In a page folder copy (a template), the banner's file is a bare `banner.<ext>` name.
-// Anything else (a path, another file of the page) is refused, since the name is joined
-// into a path on disk.
-const BANNER_FILE = /^banner\.[a-z0-9]{1,5}$/
+// A banner's file is the name of an image in media/images/. Anything else (a path, a name
+// of another kind) is refused, since the name is joined into a path on disk.
 
 // Read a stored banner. Returns null for anything that isn't one. A crop position
 // outside 0–100 is pulled back into range rather than failing the whole page.
 export function parseBanner(value: unknown): PageBanner | null {
   if (!value || typeof value !== 'object') return null
   const b = value as Record<string, unknown>
-  if (typeof b.file !== 'string' || !BANNER_FILE.test(b.file)) return null
+  if (typeof b.file !== 'string' || !splitMediaName(b.file)) return null
   if (typeof b.offsetY !== 'number' || !Number.isFinite(b.offsetY)) return null
   return { file: b.file, offsetY: Math.min(100, Math.max(0, b.offsetY)) }
 }

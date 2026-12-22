@@ -60,7 +60,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 import { writeTextFile, rename, remove } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
 import { revealInExplorer } from '@/shared/reveal'
-import { copyPageToFolder, importFolderFiles, loadPage, readFolderBoards, readPageView, removePageFromDisk, savePageContent, savePageExport, writePageView } from './persistence'
+import { loadPage, readPageView, removePageFromDisk, savePageContent, savePageExport, writePageView } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
@@ -224,118 +224,6 @@ describe('savePageContent', () => {
 
   it('reports false for a page that is gone', async () => {
     expect(await savePageContent('gone', save('{}'))).toBe(false)
-  })
-})
-
-describe('importFolderFiles', () => {
-  const FROM = 'root/templates/plan'
-  const meta = { ...createMeta('note'), banner: { file: 'banner.webp', offsetY: 50 } }
-
-  beforeEach(() => {
-    for (const dir of ['', '/images', '/images/nested', '/pdf', '/html', '/boards', '/other']) fs.dirs.add(FROM + dir)
-    for (const file of ['banner.webp', 'meta.json', 'content.json', `images/${IMG}`, `images/${GIF}`, 'images/a.webp', `images/nested/${IMG}`, `pdf/${PDF}`, `html/${HTML}`, 'boards/c.json', `other/${IMG}`]) {
-      fs.files.set(`${FROM}/${file}`, file)
-    }
-  })
-
-  const media = () => [...fs.files.keys()].filter((path) => path.startsWith('root/media/')).map((path) => path.slice('root/media/'.length)).sort()
-
-  it('copies the media files under their own names and the banner as a new image', async () => {
-    const imported = await importFolderFiles(FROM, meta)
-
-    const banner = imported.banner!.file
-    expect(banner).toMatch(/^[0-9a-f-]{36}\.webp$/)
-    expect(imported).toEqual({ ...meta, banner: { file: banner, offsetY: 50 } })
-    expect(media()).toEqual([`html/${HTML}`, `images/${IMG}`, `images/${GIF}`, `images/${banner}`, `pdf/${PDF}`].sort())
-    expect(fs.files.get(`root/media/images/${banner}`)).toBe('banner.webp')
-
-    // All registered: the store takes them as banners, which it only does for images it knows.
-    await seed()
-    for (const file of [IMG, GIF, banner]) await store.updatePageMeta('page', { banner: { file, offsetY: 0 } })
-  })
-
-  it('stores a file once, however often the template is used', async () => {
-    await importFolderFiles(FROM, meta)
-    fs.files.set(`${FROM}/images/${IMG}`, 'changed')
-    await importFolderFiles(FROM, meta)
-    expect(fs.files.get(`root/media/images/${IMG}`)).toBe(`images/${IMG}`)
-    expect(media().filter((name) => name.startsWith('images/'))).toHaveLength(4) // two banners
-  })
-
-  it('throws when the banner is missing', async () => {
-    fs.files.delete(`${FROM}/banner.webp`)
-    await expect(importFolderFiles(FROM, meta)).rejects.toThrow()
-  })
-
-  it('needs no folders but its own', async () => {
-    expect(await importFolderFiles('root/templates/empty', createMeta('note'))).toEqual(createMeta('note'))
-    expect(media()).toEqual([])
-  })
-})
-
-describe('readFolderBoards', () => {
-  const FROM = 'root/templates/plan'
-  const doc = (...srcs: string[]) => JSON.stringify({ type: 'doc', content: srcs.map((src) => ({ type: 'whiteboardBlock', attrs: { src } })) })
-
-  beforeEach(() => {
-    fs.dirs.add(`${FROM}/boards`)
-    fs.files.set(`${FROM}/boards/b1.json`, '{"scene":1}')
-    fs.files.set(`${FROM}/boards/b2.json`, '{"scene":2}')
-  })
-
-  it('gives each board the content uses a new uuid, and points the content at it', async () => {
-    const read = await readFolderBoards(FROM, doc('b1', 'image.webp', 'b2'))
-    const [first, second] = read.boards
-    expect(read.boards.map((board) => board.scene)).toEqual(['{"scene":1}', '{"scene":2}'])
-    expect([first.uuid, second.uuid]).not.toContain('b1')
-    expect(JSON.parse(read.content)).toEqual(JSON.parse(doc(first.uuid, 'image.webp', second.uuid)))
-
-    const again = await readFolderBoards(FROM, doc('b1'))
-    expect(again.boards[0].uuid, 'a second page from the same template').not.toBe(first.uuid)
-  })
-
-  it('leaves out boards without a file and refs that are no file name', async () => {
-    fs.files.set('root/templates/x.json', '{}')
-    const content = doc('missing', '../x')
-    expect(await readFolderBoards(FROM, content)).toEqual({ content, boards: [] })
-  })
-})
-
-describe('copyPageToFolder', () => {
-  const TO = 'root/templates/copy'
-
-  it("writes the body, meta.json, the media it uses, the banner and its own boards", async () => {
-    const BANNER = '00000000-0000-4000-8000-0000000000ee.png'
-    for (const name of [IMG, GIF, PDF, HTML, BANNER]) await addMedia(name)
-    const content = JSON.stringify({ ok: true, content: [
-      { attrs: { src: 'own' } }, { attrs: { src: 'foreign' } }, { attrs: { src: IMG } }, { attrs: { src: PDF } }, { attrs: { src: HTML } },
-    ] })
-    await seed(content, { title: 'Old', banner: { file: BANNER, offsetY: 40 } })
-    await store.createPage(newPage('other'))
-    await store.saveBoard('page', 'own', { scene: JSON.stringify({ items: [{ type: 'image', src: GIF }] }), contentVersion: 1 })
-    await store.saveBoard('other', 'foreign', { scene: '{"foreign":true}', contentVersion: 1 })
-
-    const meta = await copyPageToFolder('page', { type: 'note', title: 'Plan', icon: '🗓️' }, TO)
-    expect(meta).toEqual({ ...createMeta('note'), title: 'Plan', icon: '🗓️', banner: { file: 'banner.png', offsetY: 40 } })
-    expect(fs.files.get(`${TO}/content.json`)).toBe(content)
-    expect(fs.files.get(`${TO}/meta.json`)).toBe(serializeMeta(meta))
-    expect(fs.files.get(`${TO}/banner.png`)).toBe(BANNER)
-    const copied = [...fs.files.keys()].filter((path) => /\/(images|pdf|html)\//.test(path) && path.startsWith(TO)).map((path) => path.slice(TO.length + 1))
-    expect(copied.sort()).toEqual([`html/${HTML}`, `images/${IMG}`, `images/${GIF}`, `pdf/${PDF}`].sort())
-    expect(fs.files.get(`${TO}/boards/own.json`)).toContain(GIF)
-    expect(fs.files.has(`${TO}/boards/foreign.json`), "another page's board").toBe(false)
-  })
-
-  it('leaves out a media file that is gone', async () => {
-    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
-    await seed(JSON.stringify({ ok: true, src: IMG }))
-    await copyPageToFolder('page', NOTE, TO)
-    expect(fs.files.has(`${TO}/images/${IMG}`)).toBe(false)
-    expect(fs.files.has(`${TO}/meta.json`)).toBe(true)
-  })
-
-  it('throws for a page the store does not have', async () => {
-    await expect(copyPageToFolder('gone', NOTE, TO)).rejects.toThrow()
   })
 })
 

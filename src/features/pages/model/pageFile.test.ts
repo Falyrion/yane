@@ -15,18 +15,18 @@ describe('parseMeta', () => {
   })
 
   it('reads a banner', () => {
-    const raw = JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: 'banner.webp', offsetY: 30 } })
-    expect(parseMeta(raw)?.banner).toEqual({ file: 'banner.webp', offsetY: 30 })
+    const raw = JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: '00000000-0000-4000-8000-000000000001.webp', offsetY: 30 } })
+    expect(parseMeta(raw)?.banner).toEqual({ file: '00000000-0000-4000-8000-000000000001.webp', offsetY: 30 })
   })
 
   it('round-trips a banner', () => {
-    const meta = { ...createMeta('note'), banner: { file: 'banner.gif', offsetY: 50 } }
+    const meta = { ...createMeta('note'), banner: { file: '00000000-0000-4000-8000-000000000002.gif', offsetY: 50 } }
     expect(parseMeta(serializeMeta(meta))).toEqual(meta)
   })
 
   it('pulls a banner position back into 0–100', () => {
     const at = (offsetY: number) =>
-      parseMeta(JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: 'banner.png', offsetY } }))?.banner?.offsetY
+      parseMeta(JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: '00000000-0000-4000-8000-000000000003.png', offsetY } }))?.banner?.offsetY
     expect(at(-20)).toBe(0)
     expect(at(140)).toBe(100)
   })
@@ -44,7 +44,9 @@ describe('parseMeta', () => {
     ['a non-object banner', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: 'banner.webp' })],
     ['a banner path', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: '../x/banner.webp', offsetY: 50 } })],
     ['a banner naming another file', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: 'content.json', offsetY: 50 } })],
-    ['a banner without a position', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: 'banner.webp' } })],
+    ['a banner not named as a media file', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: 'banner.webp', offsetY: 50 } })],
+    ['a banner with an uppercase name', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: '00000000-0000-ABCD-8000-000000000001.webp', offsetY: 50 } })],
+    ['a banner without a position', JSON.stringify({ version: 1, type: 'note', title: 'A', banner: { file: '00000000-0000-4000-8000-000000000001.webp' } })],
   ])('rejects %s', (_name, raw) => {
     expect(parseMeta(raw)).toBeNull()
   })

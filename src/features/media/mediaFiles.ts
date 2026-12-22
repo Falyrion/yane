@@ -1,7 +1,7 @@
 import { copyFile, exists, mkdir, remove, rename, writeFile } from '@tauri-apps/plugin-fs'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { join } from '@tauri-apps/api/path'
-import { activeWorkspaceStore, type MediaKind } from '@/features/storage'
+import { activeWorkspaceStore, splitMediaName, type MediaKind } from '@/features/storage'
 import { getNotesRoot } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
 
@@ -23,17 +23,8 @@ const MEDIA_DIR = 'media'
 
 const FOLDERS: Record<MediaKind, string> = { image: 'images', pdf: 'pdf', html: 'html' }
 
-// The file names the app gives media files.
-const MEDIA_NAME = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([a-z0-9]{1,8})$/
-
 // Browser demo only: the blob URL of each file stored this session.
 const blobs = new Map<string, string>()
-
-// The uuid and extension of a media file name, or null for anything else.
-export function splitMediaName(name: string): { uuid: string, ext: string } | null {
-  const match = MEDIA_NAME.exec(name)
-  return match ? { uuid: match[1], ext: match[2] } : null
-}
 
 // The folder in media/ that holds files of `kind`, e.g. images/.
 export function mediaFolder(kind: MediaKind): string {

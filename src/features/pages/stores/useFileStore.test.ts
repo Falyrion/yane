@@ -4,16 +4,15 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  // Stands in for copying a template's files into media/: its banner becomes BANNER.
-  importFolderFiles: vi.fn(async (_dir: string, meta: { banner?: object }) => (
-    meta.banner ? { ...meta, banner: { ...meta.banner, file: '00000000-0000-4000-8000-0000000000bb.webp' } } : meta
-  )),
-  readFolderBoards: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
   removePageFromDisk: vi.fn(async () => true),
+}))
+vi.mock('@/features/pages/pageBundle', () => ({
+  importBundle: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
-import { importFolderFiles, readFolderBoards, removePageFromDisk } from '@/features/pages/persistence'
+import { removePageFromDisk } from '@/features/pages/persistence'
+import { importBundle } from '@/features/pages/pageBundle'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
 import type { PageNode } from '../model/types'
 import { useFavouritesStore } from './useFavouritesStore'
@@ -69,39 +68,39 @@ describe('creating pages', () => {
 
   it("copies a template's icon, and its banner only along with its files", async () => {
     const store = useFilesStore()
-    const meta = { version: 1, type: 'note' as const, title: 'Plan', icon: '📅', banner: { file: 'banner.webp', offsetY: 20 } }
+    const banner = { file: `${BANNER}.webp`, offsetY: 20 }
+    const meta = { version: 1, type: 'note' as const, title: 'Plan', icon: '📅', banner }
 
     const full = await store.addPageFromTemplate(meta, 'body', 'templates/plan')
-    const banner = { file: `${BANNER}.webp`, offsetY: 20 }
     expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅', banner })
-    expect(importFolderFiles).toHaveBeenLastCalledWith('templates/plan', meta)
+    expect(importBundle).toHaveBeenLastCalledWith('templates/plan', 'body')
     expect(await row(full!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner })
 
     const bare = await store.addPageFromTemplate(meta, 'body')
     expect(await row(bare!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner: null })
-    expect(importFolderFiles, 'only for a template with a folder').toHaveBeenCalledOnce()
+    expect(importBundle, 'only for a template with a bundle').toHaveBeenCalledOnce()
   })
 
-  it("brings a template folder's embedded boards along, with the body pointing at them", async () => {
+  it("brings a template bundle's embedded boards along, with the body pointing at them", async () => {
     const store = useFilesStore()
-    vi.mocked(readFolderBoards).mockResolvedValueOnce({
+    vi.mocked(importBundle).mockResolvedValueOnce({
       content: '{"type":"doc","src":"new-board"}',
       boards: [{ uuid: 'new-board', scene: '{"items":[]}', contentVersion: 1 }],
     })
 
     const page = await store.addPageFromTemplate(createMeta('note'), '{"type":"doc","src":"old-board"}', 'templates/plan')
-    expect(readFolderBoards).toHaveBeenCalledWith('templates/plan', '{"type":"doc","src":"old-board"}')
+    expect(importBundle).toHaveBeenCalledWith('templates/plan', '{"type":"doc","src":"old-board"}')
     expect(await db.loadPage(page!.uuid)).toMatchObject({ content: '{"type":"doc","src":"new-board"}' })
     expect(await db.loadBoard('new-board')).toEqual({ scene: '{"items":[]}', contentVersion: 1, pageUuid: page!.uuid })
 
     await store.addPageFromTemplate(createMeta('note'), 'body')
-    expect(readFolderBoards, 'only for a template with a folder').toHaveBeenCalledOnce()
+    expect(importBundle, 'only for a template with a bundle').toHaveBeenCalledOnce()
   })
 
-  it("links nothing in when a template folder's boards can't be read", async () => {
+  it("links nothing in when a template bundle's body isn't JSON", async () => {
     const store = useFilesStore()
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
-    vi.mocked(readFolderBoards).mockRejectedValueOnce(new Error('not JSON'))
+    vi.mocked(importBundle).mockRejectedValueOnce(new Error('not JSON'))
 
     expect(await store.addPageFromTemplate(createMeta('note'), '{ nope', 'templates/plan')).toBeNull()
     expect(store.pages).toEqual([])
@@ -141,7 +140,7 @@ describe('creating pages', () => {
 
   it("links nothing into the tree when a template's files could not be copied", async () => {
     const store = useFilesStore()
-    vi.mocked(importFolderFiles).mockRejectedValueOnce(new Error('disk full'))
+    vi.mocked(importBundle).mockRejectedValueOnce(new Error('disk full'))
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
 
     expect(await store.addPageFromTemplate(createMeta('whiteboard'), '{}', 'templates/plan')).toBeNull()

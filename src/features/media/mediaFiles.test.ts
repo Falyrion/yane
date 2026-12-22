@@ -16,8 +16,8 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 
 import { copyFile, exists, mkdir, remove, rename, writeFile } from '@tauri-apps/plugin-fs'
-import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
-import { exportMediaFile, importMediaFile, mediaUrl, splitMediaName, storeMedia } from './mediaFiles'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore, splitMediaName } from '@/features/storage'
+import { exportMediaFile, importMediaFile, mediaUrl, storeMedia } from './mediaFiles'
 
 const IMG = '00000000-0000-4000-8000-000000000001'
 const BYTES = new Uint8Array([1, 2, 3])

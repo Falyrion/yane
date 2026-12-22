@@ -111,21 +111,23 @@ The workspace is a folder on your device, so you keep full control over it. Don'
 
 ## Custom templates
 
-Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and holds a copy of a page: its body as `content.json`, its `meta.json`, the media files it uses and its embedded whiteboards in `boards/`:
+Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and holds one page as a page bundle: its body as `content.json`, its `meta.json`, its embedded whiteboards in `boards/`, and the media files it uses in `images/`, `pdf/` and `html/`, named as in the workspace's `media/` folder:
 
 ```yaml
 templates/<any_name>/
 ├─ content.json              # Main content of the template
 ├─ meta.json                 # Title, icon, type and banner
-│
-├─ banner.<ext>              # Optional banner, named in meta.json
-├─ images/, pdf/, html/
-└─ boards/                   # Embedded whiteboards, one <board uuid>.json each
+├─ boards/                   # Embedded whiteboards, one <board uuid>.json each
+├─ images/                   # <uuid>.<ext>, the banner among them
+├─ pdf/
+└─ html/
 ```
 
-A new page's files are copied into `media/`: those in `images/`, `pdf/` and `html/` keep their names, which its body refers to, and one that is in `media/` already is kept as it is, so a template used ten times stores its files once. A file not named `<uuid>.<ext>` is left out. The banner is stored as a new image. Its embedded whiteboards are copied into `workspace.db` under new uuids, so two pages made from one template don't share a board. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
+`meta.json` names the banner by its file name in `images/`. A banner whose image isn't there is left out, and a banner not named `<uuid>.<ext>` makes the whole `meta.json` unreadable.
 
-"Save as template" in a note's menu adds a template: it writes the page's body as `content.json`, its embedded whiteboards into `boards/`, and its `meta.json` with the current title and icon, and copies the media files it uses into `images/`, `pdf/` and `html/` and its banner as `banner.<ext>`, into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
+A new page's media files are copied into the workspace's `media/` under the same names, which its body and banner refer to. A file that is in `media/` already is kept as it is, so a template used ten times stores its files once. A file not named `<uuid>.<ext>` is left out. Its embedded whiteboards are copied into `workspace.db` under new uuids, so two pages made from one template don't share a board. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
+
+"Save as template" in a note's menu adds a template: it writes the page as a bundle into a new folder named after the page's title (with a number added when that name is taken): its body as `content.json`, its own embedded whiteboards into `boards/`, the media files its body, boards and banner use into `images/`, `pdf/` and `html/`, and its `meta.json` with the current title and icon. A media file that is missing from the workspace is left out. The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
 
