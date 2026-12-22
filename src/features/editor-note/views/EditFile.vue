@@ -11,11 +11,8 @@ import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
-import { BANNER_ACCEPT, cleanUpBannerFiles, isBannerFile, pruneHtml, pruneImages, prunePdfs, removeBanner, saveBanner } from '@/features/media'
+import { BANNER_ACCEPT, isBannerFile, saveBanner } from '@/features/media'
 import { isTauri } from '@/shared/platform'
-import { collectImageRefs } from '@/features/editor-note/tiptap/extensions/image/imageRefs'
-import { collectPdfRefs } from '@/features/editor-note/tiptap/extensions/pdf-block/pdfRefs'
-import { collectHtmlRefs } from '@/features/editor-note/tiptap/extensions/html-block/htmlRefs'
 import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-reference/pageLinks'
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
@@ -51,16 +48,14 @@ function openPage(uuid: string, inNewTab = false) {
 // useContentFile loads the page when the uuid changes and debounce-saves edits to
 // the workspace store. Switching notes / leaving the view flushes pending saves. The
 // content is the TipTap document as a JSON string.
-// Garbage-collect a page's assets (image, PDF and HTML files, and the boards of its
-// whiteboard blocks) by deleting any the page no longer references. Runs on page load and on leave
-// (see useContentFile), never on the live edit, so undo can still restore a
-// just-deleted asset until you leave or reopen the page (its undo history is
-// cleared on switch anyway). An unparseable doc must never read as "references
-// nothing", so it skips the cleanup rather than falling back to an empty one.
-function pruneAssets(uuid: string, doc: JSONContent) {
-  void pruneImages(uuid, () => collectImageRefs(doc))
-  void prunePdfs(uuid, () => collectPdfRefs(doc))
-  void pruneHtml(uuid, () => collectHtmlRefs(doc))
+// Deletes the boards of whiteboard blocks the page no longer has. Runs on page load and
+// on leave (see useContentFile), never on the live edit, so undo can still restore a
+// just-deleted block until you leave or reopen the page (its undo history is cleared on
+// switch anyway). An unparseable doc must never read as "references nothing", so it
+// skips the cleanup rather than falling back to an empty one. Media files need nothing
+// here: the workspace store works out which ones the page uses, and collects the rest
+// after a grace period.
+function pruneBoards(uuid: string, doc: JSONContent) {
   void pruneUnreferencedBoards(uuid, doc)
 }
 
@@ -76,22 +71,18 @@ function parseNote(raw: string): JSONContent | null {
 
 // Opening a note also brings its links up to date, which records those of a note made
 // from a template (created without them). Links that are as recorded aren't saved again.
-//
-// The banner is checked first, since it lives in meta.json rather than the body:
-// banner files meta.json doesn't name are left over from a crash and deleted.
-function onNoteLoaded(uuid: string, raw: string, loaded: PageMeta) {
+function onNoteLoaded(uuid: string, raw: string) {
   void showPosition(uuid)
-  void cleanUpBannerFiles(uuid, loaded.banner?.file ?? null)
 
   const doc = parseNote(raw)
   if (!doc) return
-  pruneAssets(uuid, doc)
+  pruneBoards(uuid, doc)
   void syncPageLinks(uuid, collectPageLinks(doc))
 }
 
 function onNoteLeft(uuid: string, raw: string) {
   const doc = parseNote(raw)
-  if (doc) pruneAssets(uuid, doc)
+  if (doc) pruneBoards(uuid, doc)
 }
 
 const { content, meta: loadedMeta, flush, loading, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
@@ -350,7 +341,7 @@ function openIconPicker() {
 //
 // `bannerBusy` covers a save in progress. `bannerBroken` is set when the image file
 // failed to load (e.g. it was deleted by hand), so the page shows as having none
-// and offers "Add banner" again; meta.json is left alone, in case the file returns.
+// and offers "Add banner" again; the page keeps naming it, in case the file returns.
 const bannerBusy = ref(false)
 const bannerBroken = ref(false)
 const hasBanner = computed(() => !!meta.banner && !bannerBroken.value)
@@ -391,14 +382,10 @@ async function setBannerImage(file: File) {
   }
 
   const uuid = props.uuid
-  let saved: PageBanner | undefined
   bannerBusy.value = true
   try {
-    const name = await saveBanner(file, uuid, (name) => {
-      saved = { file: name, offsetY: 50 }
-      return filesStore.setPageMeta(uuid, { banner: saved })
-    })
-    if (!name) throw new Error('meta.json could not be written')
+    const saved: PageBanner = { file: await saveBanner(file), offsetY: 50 }
+    if (!(await filesStore.setPageMeta(uuid, { banner: saved }))) throw new Error('the banner could not be set')
     if (props.uuid === uuid) meta.banner = saved
   } catch (err) {
     console.error(`[banner] couldn't save the banner of ${uuid}:`, err)
@@ -408,10 +395,10 @@ async function setBannerImage(file: File) {
   }
 }
 
-// Removes the banner and deletes its file. There's no undo.
+// Removes the banner. Its file is collected once no page has used it for a while.
 async function removePageBanner() {
   const uuid = props.uuid
-  const removed = await removeBanner(uuid, () => filesStore.setPageMeta(uuid, { banner: undefined }))
+  const removed = await filesStore.setPageMeta(uuid, { banner: undefined })
   if (removed && props.uuid === uuid) meta.banner = undefined
 }
 
@@ -425,9 +412,10 @@ function repositionBanner(offsetY: number) {
 // Export
 // -----------------------------------------------------------------------
 
-// Saves the note as <title>.md in its page folder, next to its images/, and shows
-// it in the file explorer. Exporting again replaces the file. The browser build has no
-// page folder, so there it's downloaded instead (without the images).
+// Saves the note as <title>.md in its page folder, with copies of the images and PDFs it
+// shows, and shows it in the file explorer. Exporting again replaces the file. The
+// browser build has no page folder, so there it's downloaded instead (without the
+// images).
 async function exportMarkdown() {
   const uuid = props.uuid
   const title = meta.title

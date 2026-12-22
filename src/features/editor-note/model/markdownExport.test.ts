@@ -340,9 +340,7 @@ describe('markdownFileName', () => {
     ['???', 'Untitled.md'],
     ['CON', '_CON.md'],
     ['nul.txt', '_nul.txt.md'],
-    ['banner', 'banner_.md'],
-    ['banner.old', 'banner_.old.md'],
-    ['Banner ideas', 'Banner ideas.md'],
+    ['banner', 'banner.md'],
     ['🦎 Lizards', '🦎 Lizards.md'],
   ])('%j → %j', (title, expected) => {
     expect(markdownFileName(title)).toBe(expected)

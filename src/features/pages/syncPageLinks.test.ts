@@ -4,9 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  createPageOnDisk: vi.fn(async () => true),
   readFolderBoards: vi.fn(),
-  writePageMeta: vi.fn(async () => true),
+  importFolderFiles: vi.fn(),
   removePageFromDisk: vi.fn(async () => true),
 }))
 

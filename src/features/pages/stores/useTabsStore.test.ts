@@ -47,6 +47,9 @@ const disk = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRouter: () => nav.router }))
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => disk.root, onBeforeRootChange: () => () => {} }))
+// Reached through the media feature, which pages use for their files. Its index holds
+// components this test can't load, and nothing here saves an image.
+vi.mock('@/features/settings', () => ({ currentSettings: () => ({}) }))
 vi.stubGlobal('window', { history: nav.history })
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, settleBackgroundWrites } from '@/features/storage'

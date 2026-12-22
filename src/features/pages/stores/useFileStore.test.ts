@@ -4,15 +4,16 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  createPageOnDisk: vi.fn(async () => true),
+  // Stands in for copying a template's files into media/: its banner becomes BANNER.
+  importFolderFiles: vi.fn(async (_dir: string, meta: { banner?: object }) => (
+    meta.banner ? { ...meta, banner: { ...meta.banner, file: '00000000-0000-4000-8000-0000000000bb.webp' } } : meta
+  )),
   readFolderBoards: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
-  writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
-  writeFavourites: vi.fn(async () => true),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
-import { createPageOnDisk, readFolderBoards, removePageFromDisk, writePageMeta } from '@/features/pages/persistence'
+import { importFolderFiles, readFolderBoards, removePageFromDisk } from '@/features/pages/persistence'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
 import type { PageNode } from '../model/types'
 import { useFavouritesStore } from './useFavouritesStore'
@@ -21,11 +22,16 @@ import { useLinksStore } from './useLinksStore'
 
 let db: MemoryWorkspaceStore
 
-beforeEach(() => {
+// Registered images, which a page can name as its banner.
+const IMG = '00000000-0000-4000-8000-0000000000aa'
+const BANNER = '00000000-0000-4000-8000-0000000000bb'
+
+beforeEach(async () => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
   db = new MemoryWorkspaceStore()
   setActiveWorkspaceStore(db)
+  for (const uuid of [IMG, BANNER]) await db.registerMedia({ uuid, kind: 'image', ext: 'webp' })
 })
 
 // The tree as nested [uuid, children] pairs, which is easy to compare.
@@ -47,18 +53,16 @@ async function row(uuid: string): Promise<PageRow | undefined> {
 }
 
 describe('creating pages', () => {
-  it('writes each type with its own meta and empty body, to its folder and the store', async () => {
+  it('writes each type with its own meta and empty body to the store', async () => {
     const store = useFilesStore()
 
     const note = await store.addPageAtRoot('note')
     expect(note?.type).toBe('note')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), undefined)
     expect(await row(note!.uuid)).toMatchObject({ type: 'note', title: createMeta('note').title, icon: null, parentUuid: null })
     expect(await db.loadPage(note!.uuid)).toMatchObject({ content: NOTE_INITIAL_CONTENT })
 
     const board = await store.addPageAtRoot('whiteboard')
     expect(board?.type).toBe('whiteboard')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), undefined)
     expect(await row(board!.uuid)).toMatchObject({ type: 'whiteboard' })
     expect(await db.loadPage(board!.uuid)).toMatchObject({ content: WHITEBOARD_INITIAL_CONTENT })
   })
@@ -68,13 +72,14 @@ describe('creating pages', () => {
     const meta = { version: 1, type: 'note' as const, title: 'Plan', icon: '📅', banner: { file: 'banner.webp', offsetY: 20 } }
 
     const full = await store.addPageFromTemplate(meta, 'body', 'templates/plan')
-    expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅' })
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(full?.uuid, meta, 'templates/plan')
-    expect(await row(full!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner: null })
+    const banner = { file: `${BANNER}.webp`, offsetY: 20 }
+    expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅', banner })
+    expect(importFolderFiles).toHaveBeenLastCalledWith('templates/plan', meta)
+    expect(await row(full!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner })
 
-    const { banner: _, ...withoutBanner } = meta
     const bare = await store.addPageFromTemplate(meta, 'body')
-    expect(createPageOnDisk).toHaveBeenLastCalledWith(bare?.uuid, withoutBanner, undefined)
+    expect(await row(bare!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner: null })
+    expect(importFolderFiles, 'only for a template with a folder').toHaveBeenCalledOnce()
   })
 
   it("brings a template folder's embedded boards along, with the body pointing at them", async () => {
@@ -101,7 +106,6 @@ describe('creating pages', () => {
     expect(await store.addPageFromTemplate(createMeta('note'), '{ nope', 'templates/plan')).toBeNull()
     expect(store.pages).toEqual([])
     expect(await db.loadTree()).toEqual([])
-    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
   })
 
   it('nests any type under any type, and keeps the nesting after a restart', async () => {
@@ -135,39 +139,24 @@ describe('creating pages', () => {
     expect(shape(await reloaded())).toEqual(shape(store.pages))
   })
 
-  it('links nothing into the tree when the files could not be written', async () => {
+  it("links nothing into the tree when a template's files could not be copied", async () => {
     const store = useFilesStore()
-    vi.mocked(createPageOnDisk).mockRejectedValueOnce(new Error('disk full'))
+    vi.mocked(importFolderFiles).mockRejectedValueOnce(new Error('disk full'))
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
 
-    expect(await store.addPageAtRoot('whiteboard')).toBeNull()
+    expect(await store.addPageFromTemplate(createMeta('whiteboard'), '{}', 'templates/plan')).toBeNull()
     expect(store.pages).toEqual([])
     expect(await db.loadTree()).toEqual([])
-    expect(removePageFromDisk).toHaveBeenCalled()
   })
 
-  it('deletes the folder and links nothing in when the store refuses the page', async () => {
+  it('links nothing in when the store refuses the page', async () => {
     const store = useFilesStore()
     vi.spyOn(db, 'createPage').mockRejectedValueOnce(new Error('locked'))
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
 
     expect(await store.addPageAtRoot('note')).toBeNull()
     expect(store.pages).toEqual([])
-    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
-  })
-
-  it('gives up on a child whose parent is deleted while its files are written', async () => {
-    const store = useFilesStore()
-    const parent = (await store.addPageAtRoot('note'))!.uuid
-    vi.mocked(createPageOnDisk).mockImplementationOnce(async () => {
-      store.deleteNode(parent)
-      return true
-    })
-
-    expect(await store.addChildPage(parent, 'note')).toBeNull()
-    expect(store.pages).toEqual([])
-    expect(await db.loadTree()).toEqual([])
-    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
+    expect(removePageFromDisk).not.toHaveBeenCalled()
   })
 
   it('gives up on a child whose parent is deleted while the store saves it', async () => {
@@ -208,7 +197,6 @@ describe('addImportedPage', () => {
 
     const page = await store.addImportedPage(parent!.uuid, { uuid: 'chosen', meta, content: '{"type":"doc"}' })
     expect(page).toEqual({ uuid: 'chosen', type: 'note', title: 'Imported' })
-    expect(createPageOnDisk).toHaveBeenLastCalledWith('chosen', meta, undefined)
     expect(await db.loadPage('chosen')).toMatchObject({ content: '{"type":"doc"}' })
     expect(store.findPage(parent!.uuid)?.children?.map((child) => child.uuid)).toEqual(['chosen'])
     expect(await row('chosen')).toMatchObject({ parentUuid: parent!.uuid, title: 'Imported' })
@@ -224,12 +212,11 @@ describe('addImportedPage', () => {
     expect(shape(await reloaded())).toEqual(['a', 'b'])
   })
 
-  it('deletes the folder and links nothing in when the page could not be written', async () => {
+  it('links nothing in when the page could not be written', async () => {
     const store = useFilesStore()
-    vi.mocked(createPageOnDisk).mockRejectedValueOnce(new Error('disk full'))
+    vi.spyOn(db, 'createPage').mockRejectedValueOnce(new Error('disk full'))
     vi.spyOn(console, 'error').mockImplementationOnce(() => {})
     expect(await store.addImportedPage(null, { uuid: 'c', meta, content: '{}' })).toBeNull()
-    expect(removePageFromDisk).toHaveBeenCalledWith('c')
     expect(store.pages).toEqual([])
   })
 })
@@ -243,7 +230,6 @@ describe('setPageMeta', () => {
     expect(await store.setPageMeta(board!.uuid, { icon: '🎨' })).toBe(true)
     expect(store.findPage(board!.uuid)).toEqual({ uuid: board!.uuid, type: 'whiteboard', title: 'Roadmap', icon: '🎨' })
     expect((await reloaded())[0]).toEqual({ uuid: board!.uuid, type: 'whiteboard', title: 'Roadmap', icon: '🎨' })
-    expect(writePageMeta, 'meta.json is only for the banner').not.toHaveBeenCalled()
   })
 
   it('cuts a long title, and clears the icon when asked', async () => {
@@ -256,17 +242,22 @@ describe('setPageMeta', () => {
     expect(await row(note!.uuid)).toMatchObject({ title: 'x'.repeat(60), icon: null })
   })
 
-  it("writes the banner to meta.json, with the page's current title and icon", async () => {
+  it('saves the banner to the store and the tree node, and clears it', async () => {
     const store = useFilesStore()
     const note = await store.addPageAtRoot('note')
     await store.setPageMeta(note!.uuid, { title: 'Trip', icon: '🧭' })
-    const banner = { file: 'banner.webp', offsetY: 40 }
+    const banner = { file: `${IMG}.webp`, offsetY: 40 }
 
     expect(await store.setPageMeta(note!.uuid, { banner })).toBe(true)
-    expect(writePageMeta).toHaveBeenLastCalledWith(note!.uuid, { version: 1, type: 'note', title: 'Trip', icon: '🧭', banner })
+    expect(store.findPage(note!.uuid)).toEqual({ uuid: note!.uuid, type: 'note', title: 'Trip', icon: '🧭', banner })
+    expect((await reloaded())[0], 'after a restart').toEqual({ uuid: note!.uuid, type: 'note', title: 'Trip', icon: '🧭', banner })
 
-    await store.setPageMeta(note!.uuid, { banner: undefined })
-    expect(writePageMeta).toHaveBeenLastCalledWith(note!.uuid, { version: 1, type: 'note', title: 'Trip', icon: '🧭' })
+    setActivePinia(createPinia())
+    const fresh = useFilesStore()
+    await fresh.load()
+    expect(await fresh.setPageMeta(note!.uuid, { banner: undefined })).toBe(true)
+    expect(fresh.findPage(note!.uuid)?.banner).toBeUndefined()
+    expect(await row(note!.uuid)).toMatchObject({ title: 'Trip', icon: '🧭', banner: null })
   })
 
   it('resolves false when something could not be saved, or the page is gone', async () => {
@@ -274,8 +265,7 @@ describe('setPageMeta', () => {
     const note = await store.addPageAtRoot('note')
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    vi.mocked(writePageMeta).mockRejectedValueOnce(new Error('locked'))
-    expect(await store.setPageMeta(note!.uuid, { banner: { file: 'banner.png', offsetY: 0 } })).toBe(false)
+    expect(await store.setPageMeta(note!.uuid, { banner: { file: 'unknown.png', offsetY: 0 } }), 'an image the store does not know').toBe(false)
 
     vi.spyOn(db, 'updatePageMeta').mockRejectedValueOnce(new Error('locked'))
     expect(await store.setPageMeta(note!.uuid, { title: 'X' })).toBe(false)

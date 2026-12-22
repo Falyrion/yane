@@ -305,9 +305,5 @@ export function noteToMarkdown(doc: JSONContent, extensions: AnyExtension[], opt
 
 // The export's file name: the page's title, made safe for the file system.
 export function markdownFileName(title: string): string {
-  let name = safeFileName(title, i18n.global.t('common.untitled'))
-  // The banner's cleanup deletes every `banner.*` file in the page's folder that
-  // meta.json doesn't name (see features/media/banner.ts), so the export must not be one.
-  if (/^banner(\.|$)/.test(name)) name = name.replace(/^banner/, 'banner_')
-  return `${name}.md`
+  return `${safeFileName(title, i18n.global.t('common.untitled'))}.md`
 }

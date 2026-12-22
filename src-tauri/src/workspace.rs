@@ -128,6 +128,7 @@ impl OpenWorkspace {
         }
 
         let conn = db::open(&database_path(root))?;
+        crate::media::collect_logged(&conn, root, now_ms());
         Ok(OpenWorkspace { root: root.to_path_buf(), conn, _lock: lock })
     }
 
@@ -152,8 +153,10 @@ impl OpenWorkspace {
         Ok(())
     }
 
-    // Closes the database, then lets go of the lock.
+    // Deletes the media nothing has used for a while, closes the database, then lets go of
+    // the lock.
     pub fn close(self) -> Result<(), WorkspaceError> {
+        crate::media::collect_logged(&self.conn, &self.root, now_ms());
         db::close(self.conn)?;
         Ok(())
     }

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { collectMediaRefs, drawItems, hitTestItem, isClickThrough, isLinkable } from './registry'
-import { makeImage } from './image'
+import { drawItems, hitTestItem, isClickThrough, isLinkable } from './registry'
 import { makePen } from './pen'
 import { makeBoxShape } from './shapes'
 import { DrawContext } from './types'
@@ -76,36 +75,5 @@ describe('a highlighter stroke', () => {
     const item = makePen('h', [0, 0, 100, 0], STROKE, 'highlighter')
     expect(hitTestItem(item, 50, 11, 0)).toBe(true)
     expect(hitTestItem(item, 50, 13, 0)).toBe(false)
-  })
-})
-
-describe('collectMediaRefs', () => {
-  it('finds each image once, however often it is used', () => {
-    const refs = collectMediaRefs([
-      makeImage('a', 'one.jpg', 0, 0, 10, 10),
-      makeImage('b', 'one.jpg', 50, 0, 10, 10),
-      makeImage('c', 'two.webp', 90, 0, 10, 10),
-    ])
-    expect([...refs].sort()).toEqual(['one.jpg', 'two.webp'])
-  })
-
-  it('counts an image too damaged to place on the board', () => {
-    expect([...collectMediaRefs([{ id: 'i', type: 'image', x: 'oops', src: 'kept.jpg' }])]).toEqual(['kept.jpg'])
-  })
-
-  it('ignores what known kinds of item say in other fields', () => {
-    const pen = makePen('p', [0, 0, 10, 10], STYLE)
-    const label = { id: 't', type: 'text', x: 0, y: 0, w: 1, h: 1, text: 'not-a-file.jpg' }
-    expect(collectMediaRefs([pen, label]).size).toBe(0)
-  })
-
-  it('keeps every string on a kind this build does not know, at any depth', () => {
-    const refs = collectMediaRefs([{ type: 'video', poster: 'poster.jpg', sources: [{ file: 'clip.mp4' }] }])
-    expect(refs.has('poster.jpg')).toBe(true)
-    expect(refs.has('clip.mp4')).toBe(true)
-  })
-
-  it('survives items that are not items', () => {
-    expect(collectMediaRefs([null, 3, 'stray', []]).size).toBe(0)
   })
 })

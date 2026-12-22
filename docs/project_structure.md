@@ -65,7 +65,7 @@ src/
 │  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
 │  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
-│  │  │                           #   store), page folders
+│  │  │                           #   store), template folders, exports
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
@@ -78,11 +78,14 @@ src/
 │  │                              #   useLinksStore (links, kept in the workspace store), useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore
 │  │
-│  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
+│  ├─ media/                      # Media files for all editors: images, PDFs, HTML files, banners
 │  │  ├─ index.ts
+│  │  ├─ mediaFiles.ts            # The workspace's media/ folder: storing and registering files,
+│  │  │                           #   copying them in and out, their URLs
 │  │  ├─ images.ts
+│  │  ├─ pdfs.ts
 │  │  ├─ html.ts                  # Files of HTML embed blocks
-│  │  └─ pruneFolder.ts           # Deletes a page's unused files from one asset folder
+│  │  └─ banner.ts                # Note banners
 │  │
 │  ├─ editor-note/                # The note page editor
 │  │  ├─ index.ts
@@ -161,14 +164,15 @@ Allowed imports (as enforced by `npm run lint`):
 
 ```text
 main.ts, app       ──> every feature's index.ts, shared
-editor-note        ──> workspace, settings, pages, media, shared
+editor-note        ──> workspace, storage, settings, pages, media, templates, shared
 editor-whiteboard  ──> pages, media, shared
 graph              ──> workspace, settings, pages, shared
-settings           ──> workspace, updates, shared
+settings           ──> workspace, updates, storage, shared
 updates            ──> workspace, shared
-pages              ──> workspace, shared
-media              ──> workspace, settings, shared
-workspace          ──> shared
+pages              ──> workspace, storage, media, shared
+media              ──> workspace, settings, storage, shared
+workspace          ──> storage, shared
+storage            ──> shared
 home               ──> pages, media, shared
 templates          ──> workspace, pages, shared
 shared             ──> no app or feature code

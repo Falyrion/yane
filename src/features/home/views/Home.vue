@@ -2,7 +2,7 @@
   import { computed, ref, watch } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
-  import { PageIcon, readPageBanner, useFilesStore, useRecentsStore, type PageNode, type PageType } from '@/features/pages';
+  import { PageIcon, useFilesStore, useRecentsStore, type PageNode, type PageType } from '@/features/pages';
   import { resolveBannerSrc } from '@/features/media';
   import { useI18n } from 'vue-i18n';
 
@@ -28,17 +28,17 @@
   )
 
   // The banners of the recent pages that have one, by page uuid: the URL to show and
-  // the crop position. Reading them is async, so a card shows its icon until its
+  // the crop position. Resolving the URL is async, so a card shows its icon until its
   // banner is ready.
   const banners = ref<Record<string, { src: string, offsetY: number }>>({})
 
   watch(recentPages, async (pages) => {
     const entries = await Promise.all(
       pages.map(async (page) => {
-        const banner = await readPageBanner(page.uuid)
+        const banner = page.banner
         if (!banner) return null
         try {
-          return [page.uuid, { src: await resolveBannerSrc(page.uuid, banner.file), offsetY: banner.offsetY }] as const
+          return [page.uuid, { src: await resolveBannerSrc(banner.file), offsetY: banner.offsetY }] as const
         } catch (err) {
           console.error('Failed to resolve banner for', page.uuid, err)
           return null
@@ -46,7 +46,7 @@
       }),
     )
     banners.value = Object.fromEntries(entries.filter((entry) => entry !== null))
-  }, { immediate: true })
+  }, { immediate: true, deep: true })
 
   // -----------------------------------------------------------------------
   // New page / new canvas

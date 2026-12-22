@@ -13,7 +13,7 @@ let db: MemoryWorkspaceStore
 // Adds pages to the workspace store, favourites among them, and loads the store.
 async function loaded(favourites: string[] = [], others: string[] = []) {
   for (const uuid of [...favourites, ...others]) {
-    await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [], media: [] })
+    await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [] })
   }
   for (const [i, uuid] of favourites.entries()) await db.addFavourite(uuid, `a${i}`)
   const store = useFavouritesStore()

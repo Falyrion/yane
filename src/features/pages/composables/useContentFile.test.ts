@@ -216,7 +216,7 @@ describe('useContentFile with a collectLinks option', () => {
     await file.flush()
 
     expect(collectLinks).toHaveBeenCalledWith('{"edited":true}')
-    expect(savePageContent).toHaveBeenCalledWith('A', { content: '{"edited":true}', contentVersion: 1, links: ['B', 'C', 'gone'], media: [] })
+    expect(savePageContent).toHaveBeenCalledWith('A', { content: '{"edited":true}', contentVersion: 1, links: ['B', 'C', 'gone'] })
     expect(useLinksStore().links).toEqual({ A: ['B', 'C'] })
   })
 

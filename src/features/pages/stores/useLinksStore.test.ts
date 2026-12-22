@@ -7,7 +7,7 @@ let db: MemoryWorkspaceStore
 
 async function addPages(...uuids: string[]) {
   for (const uuid of uuids) {
-    await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [], media: [] })
+    await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [] })
   }
 }
 

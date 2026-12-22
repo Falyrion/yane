@@ -15,21 +15,24 @@ beforeEach(() => {
 
 // A note with an empty body, under `parentUuid`.
 function newPage(uuid: string, parentUuid: string | null = null, extra: Partial<NewPage> = {}): NewPage {
-  return { uuid, type: 'note', title: uuid, parentUuid, sortKey: 'a0', content: '{}', contentVersion: 1, links: [], media: [], ...extra }
+  return { uuid, type: 'note', title: uuid, parentUuid, sortKey: 'a0', content: '{}', contentVersion: 1, links: [], ...extra }
 }
 
 async function addPages(...pages: [uuid: string, parent?: string | null][]) {
   for (const [uuid, parent = null] of pages) await store.createPage(newPage(uuid, parent))
 }
 
-const save = (content = '{}', links: string[] = [], media: string[] = []) => ({ content, contentVersion: 1, links, media })
+const save = (content = '{}', links: string[] = []) => ({ content, contentVersion: 1, links })
+
+// A media file as the app names them.
+const IMG = '00000000-0000-4000-8000-000000000001'
 
 async function uuids() {
   return (await store.loadTree()).map((row) => row.uuid).sort()
 }
 
 async function registerImage(uuid: string) {
-  await store.registerMedia({ uuid, kind: 'image', ext: 'webp', size: 10 })
+  await store.registerMedia({ uuid, kind: 'image', ext: 'webp' })
 }
 
 // ---------------------------------------------------------------------------
@@ -55,24 +58,29 @@ describe('createPage', () => {
     await expect(store.createPage(newPage('p1'))).rejects.toThrow()
   })
 
-  it('refuses a banner whose media is unknown', async () => {
-    await expect(store.createPage(newPage('p1', null, { banner: { media: 'gone', offsetY: 0 } }))).rejects.toThrow()
+  it('refuses a banner that is not a registered image', async () => {
+    await store.registerMedia({ uuid: IMG, kind: 'pdf', ext: 'pdf' })
+    for (const file of [`${IMG}.webp`, `${IMG}.pdf`, 'gone']) {
+      await expect(store.createPage(newPage('p1', null, { banner: { file, offsetY: 0 } }))).rejects.toThrow()
+    }
     expect(await uuids()).toEqual([])
   })
 
-  it('stores its links, boards and media refs with it', async () => {
+  it('keeps a banner by its file name', async () => {
+    await registerImage(IMG)
+    const row = await store.createPage(newPage('p1', null, { banner: { file: `${IMG}.webp`, offsetY: 20 } }))
+    expect(row?.banner).toEqual({ file: `${IMG}.webp`, offsetY: 20 })
+  })
+
+  it('stores its links and boards with it', async () => {
     await addPages(['target'])
-    await registerImage('img')
     await store.createPage(newPage('p1', null, {
       links: ['target', 'gone'],
-      media: ['img'],
       boards: [{ uuid: 'b1', scene: '{"items":[]}', contentVersion: 1 }],
     }))
 
     expect(await store.loadLinks()).toEqual({ p1: ['target'] })
     expect(await store.loadBoard('b1')).toEqual({ scene: '{"items":[]}', contentVersion: 1, pageUuid: 'p1' })
-    clock += 10_000
-    expect(await store.collectUnusedMedia(0)).toEqual([])
   })
 })
 
@@ -90,9 +98,16 @@ describe('updatePageMeta', () => {
     expect(await store.updatePageMeta('gone', { title: 'x' })).toBeNull()
   })
 
-  it('refuses a banner whose media is unknown', async () => {
+  it('refuses a banner that is not a registered image', async () => {
     await addPages(['p1'])
-    await expect(store.updatePageMeta('p1', { banner: { media: 'gone', offsetY: 0 } })).rejects.toThrow()
+    await expect(store.updatePageMeta('p1', { banner: { file: `${IMG}.webp`, offsetY: 0 } })).rejects.toThrow()
+  })
+
+  it('sets and clears a banner', async () => {
+    await addPages(['p1'])
+    await registerImage(IMG)
+    expect((await store.updatePageMeta('p1', { banner: { file: `${IMG}.webp`, offsetY: 50 } }))?.banner).toEqual({ file: `${IMG}.webp`, offsetY: 50 })
+    expect((await store.updatePageMeta('p1', { banner: null }))?.banner).toBeNull()
   })
 })
 
@@ -164,7 +179,7 @@ describe('savePageContent', () => {
   it('replaces the body and counts as a change', async () => {
     await addPages(['p1'])
     clock = 3000
-    expect(await store.savePageContent('p1', { content: '{"v":2}', contentVersion: 2, links: [], media: [] })).toBe(true)
+    expect(await store.savePageContent('p1', { content: '{"v":2}', contentVersion: 2, links: [] })).toBe(true)
 
     const loaded = await store.loadPage('p1')
     expect(loaded).toMatchObject({ status: 'ok', content: '{"v":2}', contentVersion: 2, page: { updatedAt: 3000 } })
@@ -344,79 +359,22 @@ describe('JSON values', () => {
 // ---------------------------------------------------------------------------
 
 describe('media', () => {
-  const DAY = 24 * 60 * 60 * 1000
-
-  beforeEach(async () => {
-    await addPages(['p1'], ['p2'])
-    await registerImage('img')
+  it('registers a file once, leaving a known uuid as it is', async () => {
+    await registerImage(IMG)
+    await store.registerMedia({ uuid: IMG, kind: 'image', ext: 'png' })
+    await addPages(['p1'])
+    await expect(store.updatePageMeta('p1', { banner: { file: `${IMG}.png`, offsetY: 0 } })).rejects.toThrow()
+    await store.updatePageMeta('p1', { banner: { file: `${IMG}.webp`, offsetY: 0 } })
   })
 
-  it('collects a registered file no page ever used, after the grace period', async () => {
-    clock += DAY - 1
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-    clock += 1
-    expect(await store.collectUnusedMedia(DAY)).toEqual([{ uuid: 'img', kind: 'image', ext: 'webp' }])
-    expect(await store.collectUnusedMedia(DAY), 'collected only once').toEqual([])
-  })
-
-  it('keeps a file while a page uses it', async () => {
-    await store.savePageContent('p1', save('{}', [], ['img']))
-    clock += 10 * DAY
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-  })
-
-  it('starts the grace period when the last page stops using the file', async () => {
-    await store.savePageContent('p1', save('{}', [], ['img']))
-    await store.savePageContent('p2', save('{}', [], ['img']))
-    clock += 10 * DAY
-
-    await store.savePageContent('p1', save())
-    clock += 2 * DAY
-    expect(await store.collectUnusedMedia(DAY), 'p2 still uses it').toEqual([])
-
-    await store.savePageContent('p2', save())
-    clock += DAY - 1
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-    clock += 1
-    expect(await store.collectUnusedMedia(DAY)).toHaveLength(1)
-  })
-
-  it('keeps a file whose use came back within the grace period (undo)', async () => {
-    await store.savePageContent('p1', save('{}', [], ['img']))
-    await store.savePageContent('p1', save()) // the image was deleted
-    clock += DAY / 2
-    await store.savePageContent('p1', save('{}', [], ['img'])) // ...and the deletion undone
-    clock += 10 * DAY
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-  })
-
-  it('counts a page banner as a use', async () => {
-    await store.updatePageMeta('p1', { banner: { media: 'img', offsetY: 50 } })
-    await store.savePageContent('p1', save()) // the content doesn't list it
-    clock += 10 * DAY
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-
-    await store.updatePageMeta('p1', { banner: null })
-    clock += DAY
-    expect(await store.collectUnusedMedia(DAY)).toHaveLength(1)
-  })
-
-  it('starts the grace period when the page using the file is deleted', async () => {
-    await store.savePageContent('p1', save('{}', [], ['img']))
-    clock += 10 * DAY
-    await store.deletePage('p1')
-    expect(await store.collectUnusedMedia(DAY)).toEqual([])
-    clock += DAY
-    expect(await store.collectUnusedMedia(DAY)).toHaveLength(1)
-  })
-
-  it('ignores media refs to files it does not know', async () => {
-    await store.savePageContent('p1', save('{}', [], ['unknown']))
-    clock += DAY
-    expect(await store.collectUnusedMedia(DAY)).toEqual([{ uuid: 'img', kind: 'image', ext: 'webp' }])
-  })
-
-  it('refuses a uuid that is already registered', async () => {
-    await expect(registerImage('img')).rejects.toThrow()
+  it('refuses what the database would not take as a media file', async () => {
+    for (const media of [
+      { uuid: 'img', kind: 'image', ext: 'webp' },
+      { uuid: IMG, kind: 'video', ext: 'mp4' },
+      { uuid: IMG, kind: 'image', ext: 'WEBP' },
+      { uuid: IMG, kind: 'image', ext: '' },
+    ] as const) {
+      await expect(store.registerMedia({ ...media } as never)).rejects.toThrow()
+    }
   })
 })

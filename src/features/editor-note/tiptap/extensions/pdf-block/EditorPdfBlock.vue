@@ -19,7 +19,6 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { openPdf } from '@/features/media'
 import { isTauri } from '@/shared/platform'
-import { currentPageUuid } from '../page-context/PageContext'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -94,10 +93,9 @@ function onClick() {
 }
 
 async function open() {
-  const pageUuid = currentPageUuid(props.editor)
-  if (!src.value || !pageUuid) return
+  if (!src.value) return
   try {
-    await openPdf(src.value, pageUuid)
+    await openPdf(src.value)
   } catch (err) {
     console.error('[pdf] couldn\'t open a PDF:', err)
     if (!isTauri()) return

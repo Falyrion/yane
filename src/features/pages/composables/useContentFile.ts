@@ -134,8 +134,6 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
       contentVersion: CONTENT_VERSION,
       // Links that couldn't be worked out stay as they were.
       links: links ?? linksStore.links[id] ?? [],
-      // The page's media files are still kept in its folder, not tracked by the store.
-      media: [],
     })
       .then((ok) => {
         // False once the page is deleted: the store never brings it back.

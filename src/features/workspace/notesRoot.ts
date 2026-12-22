@@ -39,7 +39,9 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 // A workspace root holds these folders and a text file:
 //  - .yane/      the app's own files: workspace.db, the workspace's database, whose
 //                presence is what marks a folder as a workspace, and its lock file;
-//  - notes/      one folder per page, for its banner and media files;
+//  - media/      the files pages show: images/, pdf/ and html/, each file named by a
+//                uuid (see the media feature), made by the first file stored;
+//  - notes/      one folder per page, for its exports;
 //  - themes/     the user's own themes, and templates/ their own templates (see
 //                appFolder.ts). Neither exists until something is put there;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).
@@ -220,7 +222,7 @@ async function grantAccess(root: string): Promise<void> {
 
 // Initialise the workspace layout under `root`, creating only what's missing:
 //   - the folder   .yane/    (the app's own files, see WORKSPACE_DIRNAME)
-//   - the folder   notes/    (each page lives in its own notes/<uuid>/ dir)
+//   - the folder   notes/    (a page's exports go into its own notes/<uuid>/ dir)
 //   - .yane/index.json   seeded with {"pages": []}  (the empty page tree)
 // It's create-if-missing on purpose: an existing workspace is adopted as-is (never
 // overwriting index.json and losing the user's notes).
@@ -272,8 +274,8 @@ async function openDatabase(root: string): Promise<DatabaseOpen> {
 }
 
 // README.txt's text: what the folder is, what's safe to do with it and what breaks
-// it. Pages sit in folders named by UUID, so without it someone browsing the folder
-// can't tell which is which and may rename them, which loses the pages. Written in
+// it. Media files are named by UUID, so without it someone browsing the folder can't
+// tell which is which and may rename them, which breaks the pages that show them. Written in
 // the language of the moment, like other texts the app saves.
 function readmeText(): string {
   const t = i18n.global.t
@@ -282,6 +284,7 @@ function readmeText(): string {
     '',
     t('workspace.readme.contentsTitle'),
     `  .yane/       ${t('workspace.readme.contentsAppFolder')}`,
+    `  media/       ${t('workspace.readme.contentsMediaFolder')}`,
     `  notes/       ${t('workspace.readme.contentsNotesFolder')}`,
     `  themes/      ${t('workspace.readme.contentsThemesFolder')}`,
     `  templates/   ${t('workspace.readme.contentsTemplatesFolder')}`,
@@ -294,7 +297,7 @@ function readmeText(): string {
     '',
     t('workspace.readme.riskTitle'),
     `  - ${t('workspace.readme.riskSync')}`,
-    `  - ${t('workspace.readme.riskNoteFolders')}`,
+    `  - ${t('workspace.readme.riskMediaFiles')}`,
     `  - ${t('workspace.readme.riskEditing')}`,
     '',
     t('workspace.readme.export'),

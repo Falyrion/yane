@@ -10,8 +10,12 @@
 //    with it: deleting a page deletes all of it, for its whole subtree.
 //  - Nothing brings a deleted page back. Writes to a page that is gone report `false`
 //    (or null) and change nothing, which is how a late autosave tells it was too late.
-//  - References to pages or media that don't exist are dropped from links and media
-//    refs rather than failing a save: a note keeps its blocks after their target goes.
+//  - References to pages that don't exist are dropped from links rather than failing a
+//    save: a note keeps its blocks after their target goes.
+//  - Which media files a page uses is worked out by the store, from every string in its
+//    body and its embedded boards that names a registered file (`<uuid>.<ext>`), and its
+//    banner. A file no page uses is deleted after a grace period, which lets undo bring it
+//    back; the desktop store does this itself when a workspace is opened and closed.
 //  - Values cross as copies. JSON values (settings, device state, views) come back as
 //    if serialized and parsed, so `undefined` fields are gone.
 //  - Times are Unix milliseconds, set by the store, never by the caller.
@@ -24,7 +28,7 @@
 export const PAGE_TYPES = ['note', 'whiteboard'] as const
 export type PageType = typeof PAGE_TYPES[number]
 
-// The kinds of media file there are, each in its own folder (media/<kind>/).
+// The kinds of media file there are, each in its own folder in media/.
 export const MEDIA_KINDS = ['image', 'pdf', 'html'] as const
 export type MediaKind = typeof MEDIA_KINDS[number]
 
@@ -35,10 +39,10 @@ export type JsonValue = string | number | boolean | null | JsonValue[] | { [key:
 // Pages
 // -----------------------------------------------------------------------
 
-// A page's banner: an image in media/images/ and its vertical crop position in percent
-// (0 = top, 100 = bottom).
+// A page's banner: an image in media/images/, by its file name (`<uuid>.<ext>`), and its
+// vertical crop position in percent (0 = top, 100 = bottom).
 export interface StoredBanner {
-  media: string
+  file: string
   offsetY: number
 }
 
@@ -58,17 +62,14 @@ export interface PageRow {
   updatedAt: number
 }
 
-// What a save of a page's body carries. `links` and `media` are what the content refers
-// to, as worked out by its editor, and replace the page's previous sets.
+// What a save of a page's body carries. `links` are the pages the content refers to, as
+// worked out by its editor, and replace the page's previous links.
 export interface ContentSave {
   content: string
   // The format version of `content`, so an older format can be recognised later.
   contentVersion: number
   // The pages it references.
   links: string[]
-  // The media files it uses, by uuid, including those in its embedded boards. The
-  // banner always counts as used, so it needn't be listed.
-  media: string[]
 }
 
 // An embedded board a new page comes with (a page made from a template, say).
@@ -120,16 +121,9 @@ export interface Favourite {
 // Media
 // -----------------------------------------------------------------------
 
-// A media file that was just written to media/<kind>/<uuid>.<ext>.
+// A media file that was just written to media/<kind folder>/<uuid>.<ext>. The desktop
+// store takes its size from the file.
 export interface NewMedia {
-  uuid: string
-  kind: MediaKind
-  ext: string
-  size: number
-}
-
-// A media file the store has stopped keeping track of, whose file can now be deleted.
-export interface UnusedMedia {
   uuid: string
   kind: MediaKind
   ext: string
@@ -146,12 +140,12 @@ export interface WorkspaceStore {
   // and `sortKey`.
   loadTree(): Promise<PageRow[]>
 
-  // Creates a page with its content, boards, links and media refs, all at once. Null
+  // Creates a page with its content, boards and links, all at once. Null
   // when its parent doesn't exist (anymore). Rejects when the uuid is taken.
   createPage(page: NewPage): Promise<PageRow | null>
 
   // Changes a page's title, icon or banner. Returns the page as it is now, or null when
-  // it doesn't exist. Rejects when the banner's media file isn't known.
+  // it doesn't exist. Rejects when the banner isn't a registered image.
   updatePageMeta(uuid: string, patch: PageMetaPatch): Promise<PageRow | null>
 
   // Puts a page under `parentUuid` (null for the tree root) at `sortKey`. False when the
@@ -167,7 +161,7 @@ export interface WorkspaceStore {
 
   loadPage(uuid: string): Promise<PageLoad>
 
-  // Replaces a page's body, links and media refs. False when the page doesn't exist:
+  // Replaces a page's body and links. False when the page doesn't exist:
   // a save never creates a page.
   savePageContent(uuid: string, save: ContentSave): Promise<boolean>
 
@@ -233,11 +227,9 @@ export interface WorkspaceStore {
 
   // ---- Media ----
 
-  // Starts tracking a media file. It counts as unused until a page's save refers to it.
+  // Starts tracking a media file just written. It counts as unused until a page uses it.
+  // A uuid that is tracked already is left as it is, so a file copied in again is stored
+  // once. Rejects what can't be a media file (a malformed uuid or extension) and, on the
+  // desktop, a file that isn't there.
   registerMedia(media: NewMedia): Promise<void>
-
-  // Stops tracking media that no page has used for at least `graceMs`, and returns it,
-  // so the caller can delete the files. The grace period lets undo bring back a file
-  // whose last use was deleted and saved.
-  collectUnusedMedia(graceMs: number): Promise<UnusedMedia[]>
 }

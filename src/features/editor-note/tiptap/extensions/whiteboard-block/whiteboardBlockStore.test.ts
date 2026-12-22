@@ -12,7 +12,7 @@ const stored = (scene: unknown) => ({ scene: JSON.stringify(scene), contentVersi
 let db: MemoryWorkspaceStore
 
 async function addPage(uuid: string) {
-  await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [], media: [] })
+  await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [] })
 }
 
 beforeEach(async () => {

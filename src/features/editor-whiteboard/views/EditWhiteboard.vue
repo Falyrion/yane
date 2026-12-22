@@ -2,12 +2,10 @@
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { pruneImages } from '@/features/media'
 import { PageError, TopBar, readPageView, revealPageInExplorer, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
 import BoardCanvas from '@/features/editor-whiteboard/components/BoardCanvas.vue'
 import BoardMenu from '@/features/editor-whiteboard/components/BoardMenu.vue'
 import { collectPageLinks } from '@/features/editor-whiteboard/items/pageReference'
-import { collectMediaRefs } from '@/features/editor-whiteboard/items/registry'
 import { Board } from '@/features/editor-whiteboard/model/board'
 import { parseCamera } from '@/features/editor-whiteboard/model/camera'
 import { EMPTY_SCENE_JSON, isScene, parseScene, serializeScene } from '@/features/editor-whiteboard/model/scene'
@@ -54,17 +52,6 @@ let cameraTimer: ReturnType<typeof setTimeout> | undefined
 
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
-// Deletes the page's image files that the saved board doesn't use. It only runs when a
-// page opens or closes, so undo can still bring back a deleted image until then.
-// Anything wrong with the text throws, and then nothing gets deleted.
-function cleanUpImages(uuid: string, text: string) {
-  void pruneImages(uuid, () => {
-    const scene: unknown = JSON.parse(text)
-    if (!isScene(scene)) throw new Error('not a board')
-    return collectMediaRefs((scene as Scene).items)
-  })
-}
-
 // Takes the board off screen. From here until the next one opens, nothing can edit
 // or save it, so it can't get written over the page that's opening.
 function closeBoard() {
@@ -81,7 +68,6 @@ async function openBoard(uuid: string, text: string) {
   finishOpening?.()
   finishOpening = null
   closeBoard()
-  cleanUpImages(uuid, text)
 
   // Parsing blocks the page, so make sure the spinner is showing before it starts.
   if (text.length > LARGE_FILE_CHARS) {
@@ -117,7 +103,6 @@ const { loading, showSpinner, loadError, retryLoad, markDirty } = useContentFile
   emptyContent: EMPTY_SCENE_JSON,
   isValidContent: isScene,
   onLoad: openBoard,
-  onLeave: cleanUpImages,
   // Written out only at save time: a board is too big to serialize on every edit.
   // Edits only reach this with a board open, and a missing one must throw rather than
   // ever save something empty over the file.

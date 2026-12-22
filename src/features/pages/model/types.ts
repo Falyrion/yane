@@ -3,24 +3,24 @@
 import type { PageType } from '@/features/storage'
 export { PAGE_TYPES, type PageType } from '@/features/storage'
 
-// A note's banner (cover) image. `file` is the name of the image in the page's own
-// folder (`banner.<ext>`), never a path, so it survives the workspace moving.
-// `offsetY` is the vertical crop position in percent (0 = top, 100 = bottom).
-// Only notes use it, whiteboards ignore it.
+// A note's banner (cover) image. `file` is the name of the image in media/images/
+// (`<uuid>.<ext>`), never a path, so it survives the workspace moving. `offsetY` is the
+// vertical crop position in percent (0 = top, 100 = bottom). Only notes use it,
+// whiteboards ignore it.
 export interface PageBanner {
   file: string
   offsetY: number
 }
 
-// A single page in the tree. Every node is a page (there is no folder type): it
-// has its own notes/<uuid>/ folder and may nest other pages under `children`.
-// `type`, `title` and `icon` are the page's, as the workspace store keeps them, so
-// the sidebar and page-reference blocks can render without opening the page. The
-// banner isn't here: it's only shown by the open page, which reads it from meta.json.
+// A single page in the tree. Every node is a page (there is no folder type): it may
+// nest other pages under `children`. `type`, `title`, `icon` and `banner` are the
+// page's, as the workspace store keeps them, so the sidebar, page-reference blocks and
+// the home page's cards can render without opening the page.
 export interface PageNode {
   uuid: string,
   type: PageType,
   title: string,
   icon?: string,
+  banner?: PageBanner,
   children?: PageNode[]
 }

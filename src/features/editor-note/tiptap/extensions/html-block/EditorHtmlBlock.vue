@@ -31,7 +31,6 @@ import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { useI18n } from 'vue-i18n'
 import { HTML_ACCEPT, isHtmlFile, isStoredHtmlRef, readHtml, saveHtml } from '@/features/media'
 import { isTauri } from '@/shared/platform'
-import { currentPageUuid } from '../page-context/PageContext'
 import { HTML_BLOCK_MIN_HEIGHT, htmlBlockHeight } from './height'
 
 // Scripts, forms and alert/confirm/prompt work. No `allow-same-origin`: see above.
@@ -40,10 +39,6 @@ const SANDBOX = 'allow-scripts allow-forms allow-modals'
 const { t } = useI18n()
 
 const props = defineProps(nodeViewProps)
-
-// The file lives in the owning page's html/ dir. A node view only ever renders inside
-// the page it belongs to, so the editor's current page is that page.
-const pageUuid = currentPageUuid(props.editor) ?? ''
 
 const src = computed(() => {
   const value = props.node.attrs.src
@@ -82,7 +77,7 @@ async function load() {
   try {
     // A stored file is read from disk. In browser dev a picked file is only a blob
     // URL, which a reload of the app has already let go of (then it reads as missing).
-    const text = isStoredHtmlRef(current) ? await readHtml(current, pageUuid) : await (await fetch(current)).text()
+    const text = isStoredHtmlRef(current) ? await readHtml(current) : await (await fetch(current)).text()
     if (id !== loadId) return
     html.value = text
     frameKey.value++
@@ -101,7 +96,6 @@ watch(src, () => void load(), { immediate: true })
 // ---------------------------------------------------------------------------
 
 function pickFile() {
-  if (!pageUuid) return
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = HTML_ACCEPT
@@ -121,7 +115,7 @@ async function useFile(file: File) {
     return
   }
   try {
-    const name = await saveHtml(file, pageUuid)
+    const name = await saveHtml(file)
     if (unmounted || props.editor.isDestroyed) return
     props.updateAttributes({ src: name })
   } catch (error) {

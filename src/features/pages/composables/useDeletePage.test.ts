@@ -12,8 +12,6 @@ vi.mock('vue-router', () => ({ useRouter: () => router }))
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  createPageOnDisk: vi.fn(async () => true),
-  writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
   writeGraph: vi.fn(async () => true),
 }))

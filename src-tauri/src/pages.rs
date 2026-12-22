@@ -4,13 +4,15 @@
 //  - A page's own data goes with it: deleting a page deletes its whole subtree, and the
 //    schema's cascades take its content, boards, links, favourite, recent and view along.
 //  - Writes to a page that is gone report false (or null) and change nothing.
-//  - Links and media refs to pages or files that don't exist are dropped, not refused.
+//  - Links to pages that don't exist are dropped, not refused. Which media files a page
+//    uses is worked out from its body and boards (see media.rs).
 //  - Times are set here, never by the WebView.
 //
 // Every change runs in one transaction, so a page is never half created or half deleted.
 // The functions take the connection and the time, so the tests can run them directly; the
 // commands at the end only add the open workspace and the clock.
 
+use crate::media::{refresh_page_media, refresh_usage, split_file_name};
 use crate::workspace::{WorkspaceError, with_open_workspace};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -28,10 +30,12 @@ const MAX_SORT_KEY_LEN: usize = 256;
 // What crosses to and from the WebView
 // -----------------------------------------------------------------------------------------
 
+// A page's banner: an image in media/, by its file name (`<uuid>.<ext>`), and its vertical
+// crop position in percent. The database keeps only the file's uuid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Banner {
-    pub media: String,
+    pub file: String,
     pub offset_y: f64,
 }
 
@@ -74,7 +78,6 @@ pub struct NewPage {
     pub content: String,
     pub content_version: i64,
     pub links: Vec<String>,
-    pub media: Vec<String>,
     #[serde(default)]
     pub boards: Vec<NewBoard>,
 }
@@ -127,15 +130,23 @@ pub(crate) fn page_exists(conn: &Connection, uuid: &str) -> rusqlite::Result<boo
     exists(conn, "SELECT EXISTS (SELECT 1 FROM pages WHERE uuid = ?1)", uuid)
 }
 
-// A banner must name a media file the workspace knows, as the foreign key demands. Checked
-// first, so the WebView gets a clear error rather than a failed constraint.
-fn check_banner(conn: &Connection, banner: Option<&Banner>) -> Result<(), WorkspaceError> {
-    if let Some(banner) = banner {
-        if !exists(conn, "SELECT EXISTS (SELECT 1 FROM media WHERE uuid = ?1)", &banner.media)? {
-            return Err(invalid(format!("banner media {} is unknown", banner.media)));
-        }
+// The uuid of a banner's image, which must be an image the workspace knows, as the foreign
+// key demands. Checked first, so the WebView gets a clear error rather than a failed
+// constraint.
+fn banner_media(conn: &Connection, banner: Option<&Banner>) -> Result<Option<String>, WorkspaceError> {
+    let Some(banner) = banner else { return Ok(None) };
+    let known = match split_file_name(&banner.file) {
+        Some((uuid, ext)) => conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM media WHERE uuid = ?1 AND ext = ?2 AND kind = 'image')",
+            [uuid, ext],
+            |row| row.get(0),
+        )?,
+        None => false,
+    };
+    if !known {
+        return Err(invalid(format!("banner image {} is unknown", banner.file)));
     }
-    Ok(())
+    Ok(split_file_name(&banner.file).map(|(uuid, _)| uuid.to_string()))
 }
 
 pub(crate) fn immediate(conn: &Connection) -> rusqlite::Result<Transaction<'_>> {
@@ -144,18 +155,20 @@ pub(crate) fn immediate(conn: &Connection) -> rusqlite::Result<Transaction<'_>> 
     Transaction::new_unchecked(conn, TransactionBehavior::Immediate)
 }
 
-const ROW_COLUMNS: &str =
-    "uuid, type, title, icon, banner_media, banner_offset_y, parent_uuid, sort_key, created_at, updated_at";
+// The banner's file name is put together from its media row.
+const ROW_COLUMNS: &str = "uuid, type, title, icon,
+     (SELECT media.uuid || '.' || media.ext FROM media WHERE media.uuid = pages.banner_media),
+     banner_offset_y, parent_uuid, sort_key, created_at, updated_at";
 
 fn read_row(row: &rusqlite::Row) -> rusqlite::Result<PageRow> {
-    let banner_media: Option<String> = row.get(4)?;
+    let banner_file: Option<String> = row.get(4)?;
     let banner_offset_y: Option<f64> = row.get(5)?;
     Ok(PageRow {
         uuid: row.get(0)?,
         page_type: row.get(1)?,
         title: row.get(2)?,
         icon: row.get(3)?,
-        banner: banner_media.map(|media| Banner { media, offset_y: banner_offset_y.unwrap_or(50.0) }),
+        banner: banner_file.map(|file| Banner { file, offset_y: banner_offset_y.unwrap_or(50.0) }),
         parent_uuid: row.get(6)?,
         sort_key: row.get(7)?,
         created_at: row.get(8)?,
@@ -181,49 +194,6 @@ pub(crate) fn set_links(conn: &Connection, source: &str, targets: &[String]) -> 
     Ok(())
 }
 
-fn media_refs_of(conn: &Connection, page: &str) -> rusqlite::Result<BTreeSet<String>> {
-    let mut stmt = conn.prepare("SELECT media_uuid FROM media_refs WHERE page_uuid = ?1")?;
-    let refs = stmt.query_map([page], |row| row.get(0))?.collect();
-    refs
-}
-
-// Replaces the media refs of a page with the files in `media` it knows, plus the page's
-// banner, which always counts as used. Then updates the usage of every file that gained or
-// lost a ref.
-pub(crate) fn set_media_refs(conn: &Connection, page: &str, media: &[String], now: i64) -> rusqlite::Result<()> {
-    let previous = media_refs_of(conn, page)?;
-    conn.execute("DELETE FROM media_refs WHERE page_uuid = ?1", [page])?;
-
-    let banner: Option<String> =
-        conn.query_row("SELECT banner_media FROM pages WHERE uuid = ?1", [page], |row| row.get(0))?;
-    let mut insert = conn.prepare(
-        "INSERT OR IGNORE INTO media_refs (media_uuid, page_uuid)
-         SELECT uuid, ?2 FROM media WHERE uuid = ?1",
-    )?;
-    for media_uuid in media.iter().chain(banner.iter()) {
-        insert.execute([media_uuid.as_str(), page])?;
-    }
-
-    let next = media_refs_of(conn, page)?;
-    refresh_usage(conn, previous.union(&next), now)
-}
-
-// A file in use has no unused_since. One that just lost its last ref gets the time now;
-// one that was already unused keeps its time, so its grace period isn't restarted.
-fn refresh_usage<'a>(conn: &Connection, media: impl IntoIterator<Item = &'a String>, now: i64) -> rusqlite::Result<()> {
-    let mut update = conn.prepare(
-        "UPDATE media SET unused_since = CASE
-             WHEN EXISTS (SELECT 1 FROM media_refs WHERE media_uuid = media.uuid) THEN NULL
-             ELSE COALESCE(unused_since, ?2)
-         END
-         WHERE uuid = ?1",
-    )?;
-    for media_uuid in media {
-        update.execute(params![media_uuid, now])?;
-    }
-    Ok(())
-}
-
 // -----------------------------------------------------------------------------------------
 // The tree
 // -----------------------------------------------------------------------------------------
@@ -235,7 +205,8 @@ pub fn load_tree(conn: &Connection) -> Result<Vec<PageRow>, WorkspaceError> {
     Ok(rows)
 }
 
-// Creates a page with its content, boards, links and media refs. None when its parent
+// Creates a page with its content, boards and links, and the refs to the media they use.
+// None when its parent
 // doesn't exist. Refuses a uuid that is taken.
 pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option<PageRow>, WorkspaceError> {
     check_page_type(&page.page_type)?;
@@ -250,7 +221,7 @@ pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option
             return Ok(None);
         }
     }
-    check_banner(&tx, page.banner.as_ref())?;
+    let banner = banner_media(&tx, page.banner.as_ref())?;
     for board in &page.boards {
         if exists(&tx, "SELECT EXISTS (SELECT 1 FROM embedded_boards WHERE uuid = ?1)", &board.uuid)? {
             return Err(invalid(format!("board {} already exists", board.uuid)));
@@ -265,7 +236,7 @@ pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option
             page.page_type,
             page.title,
             page.icon,
-            page.banner.as_ref().map(|b| &b.media),
+            banner,
             page.banner.as_ref().map(|b| b.offset_y),
             page.parent_uuid,
             page.sort_key,
@@ -283,7 +254,7 @@ pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option
         )?;
     }
     set_links(&tx, &page.uuid, &page.links)?;
-    set_media_refs(&tx, &page.uuid, &page.media, now)?;
+    refresh_page_media(&tx, &page.uuid, now)?;
 
     let row = page_row(&tx, &page.uuid)?;
     tx.commit()?;
@@ -291,18 +262,17 @@ pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option
 }
 
 // Changes a page's title, icon or banner, and counts as a change to it. None when the page
-// doesn't exist.
-//
-// A banner that is replaced or removed loses its ref, and the new one gains one. The
-// database keeps no separate list of the files the content uses, so an image that was both
-// the banner and in the content counts as unused until the page's next save, which lists it
-// again. The grace period covers that gap.
+// doesn't exist. A banner that is replaced or removed loses the page's ref, unless the body
+// uses the same image too.
 pub fn update_page_meta(conn: &Connection, uuid: &str, patch: &PageMetaPatch, now: i64) -> Result<Option<PageRow>, WorkspaceError> {
     let tx = immediate(conn)?;
-    let Some(before) = page_row(&tx, uuid)? else { return Ok(None) };
-    if let Some(banner) = &patch.banner {
-        check_banner(&tx, banner.as_ref())?;
+    if !page_exists(&tx, uuid)? {
+        return Ok(None);
     }
+    let banner = match &patch.banner {
+        Some(banner) => Some(banner_media(&tx, banner.as_ref())?),
+        None => None,
+    };
 
     if let Some(title) = &patch.title {
         tx.execute("UPDATE pages SET title = ?2 WHERE uuid = ?1", params![uuid, title])?;
@@ -310,22 +280,12 @@ pub fn update_page_meta(conn: &Connection, uuid: &str, patch: &PageMetaPatch, no
     if let Some(icon) = &patch.icon {
         tx.execute("UPDATE pages SET icon = ?2 WHERE uuid = ?1", params![uuid, icon])?;
     }
-    if let Some(banner) = &patch.banner {
+    if let (Some(media), Some(banner)) = (banner, &patch.banner) {
         tx.execute(
             "UPDATE pages SET banner_media = ?2, banner_offset_y = ?3 WHERE uuid = ?1",
-            params![uuid, banner.as_ref().map(|b| &b.media), banner.as_ref().map(|b| b.offset_y)],
+            params![uuid, media, banner.as_ref().map(|b| b.offset_y)],
         )?;
-        let old = before.banner.map(|b| b.media);
-        let new = banner.as_ref().map(|b| b.media.clone());
-        if old != new {
-            if let Some(old) = &old {
-                tx.execute("DELETE FROM media_refs WHERE page_uuid = ?1 AND media_uuid = ?2", [uuid, old.as_str()])?;
-            }
-            if let Some(new) = &new {
-                tx.execute("INSERT OR IGNORE INTO media_refs (media_uuid, page_uuid) VALUES (?1, ?2)", [new.as_str(), uuid])?;
-            }
-            refresh_usage(&tx, old.iter().chain(new.iter()), now)?;
-        }
+        refresh_page_media(&tx, uuid, now)?;
     }
     tx.execute("UPDATE pages SET updated_at = ?2 WHERE uuid = ?1", params![uuid, now])?;
 

@@ -7,6 +7,21 @@ use crate::db;
 const T0: i64 = 1000;
 const DAY: i64 = 24 * 60 * 60 * 1000;
 
+// Media files are named by uuid, as the WebView names them.
+const IMG: &str = "00000000-0000-4000-8000-000000000001";
+const SHARED: &str = "00000000-0000-4000-8000-000000000002";
+const UNKNOWN: &str = "00000000-0000-4000-8000-0000000000ff";
+
+fn webp(uuid: &str) -> String {
+    format!("{uuid}.webp")
+}
+
+// A body that uses the given files, the way a note's image blocks do.
+fn using(files: &[String]) -> String {
+    let blocks: Vec<_> = files.iter().map(|f| serde_json::json!({ "type": "image", "attrs": { "src": f } })).collect();
+    serde_json::json!({ "type": "doc", "content": blocks }).to_string()
+}
+
 fn new_page(uuid: &str, parent: Option<&str>) -> NewPage {
     NewPage {
         uuid: uuid.into(),
@@ -19,7 +34,6 @@ fn new_page(uuid: &str, parent: Option<&str>) -> NewPage {
         content: "{}".into(),
         content_version: 1,
         links: vec![],
-        media: vec![],
         boards: vec![],
     }
 }
@@ -110,8 +124,13 @@ fn create_refuses_a_uuid_that_is_taken() {
 #[test]
 fn create_refuses_a_banner_whose_media_is_unknown() {
     let conn = db::open_in_memory();
-    let page = NewPage { banner: Some(Banner { media: "gone".into(), offset_y: 0.0 }), ..new_page("p1", None) };
-    assert!(matches!(create_page(&conn, &page, T0), Err(WorkspaceError::InvalidInput { .. })));
+    for file in [webp(UNKNOWN), "not-a-file".into()] {
+        let page = NewPage { banner: Some(Banner { file, offset_y: 0.0 }), ..new_page("p1", None) };
+        assert!(matches!(create_page(&conn, &page, T0), Err(WorkspaceError::InvalidInput { .. })));
+    }
+    register_image(&conn, IMG, T0);
+    let wrong_ext = NewPage { banner: Some(Banner { file: format!("{IMG}.png"), offset_y: 0.0 }), ..new_page("p1", None) };
+    assert!(matches!(create_page(&conn, &wrong_ext, T0), Err(WorkspaceError::InvalidInput { .. })));
     assert!(uuids(&conn).is_empty());
 }
 
@@ -131,11 +150,12 @@ fn create_refuses_what_the_schema_cannot_hold() {
 fn create_stores_its_links_boards_and_media_refs_with_it() {
     let conn = db::open_in_memory();
     add_pages(&conn, &[("target", None)]);
-    register_image(&conn, "img", T0);
+    register_image(&conn, IMG, T0);
+    register_image(&conn, SHARED, T0);
     let page = NewPage {
         links: vec!["target".into(), "gone".into(), "p1".into()],
-        media: vec!["img".into(), "unknown".into()],
-        boards: vec![NewBoard { uuid: "b1".into(), scene: r#"{"items":[]}"#.into(), content_version: 1 }],
+        content: using(&[webp(IMG), webp(UNKNOWN)]),
+        boards: vec![NewBoard { uuid: "b1".into(), scene: using(&[webp(SHARED)]), content_version: 1 }],
         ..new_page("p1", None)
     };
     create_page(&conn, &page, T0 + 5).unwrap().unwrap();
@@ -149,8 +169,8 @@ fn create_stores_its_links_boards_and_media_refs_with_it() {
         .unwrap();
     assert_eq!(links, vec![("p1".to_string(), "target".to_string())], "no missing target, no link to itself");
     assert_eq!(count(&conn, "SELECT COUNT(*) FROM embedded_boards WHERE uuid = 'b1' AND page_uuid = 'p1'"), 1);
-    assert_eq!(count(&conn, "SELECT COUNT(*) FROM media_refs"), 1, "only the known file");
-    assert_eq!(unused_since(&conn, "img"), None, "in use");
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM media_refs"), 2, "only the known files, the board's too");
+    assert_eq!((unused_since(&conn, IMG), unused_since(&conn, SHARED)), (None, None), "in use");
 }
 
 #[test]
@@ -194,7 +214,7 @@ fn update_returns_none_for_a_page_that_does_not_exist() {
 fn update_refuses_a_banner_whose_media_is_unknown() {
     let conn = db::open_in_memory();
     add_pages(&conn, &[("p1", None)]);
-    let patch = PageMetaPatch { banner: Some(Some(Banner { media: "gone".into(), offset_y: 0.0 })), ..Default::default() };
+    let patch = PageMetaPatch { banner: Some(Some(Banner { file: webp(UNKNOWN), offset_y: 0.0 })), ..Default::default() };
     assert!(matches!(update_page_meta(&conn, "p1", &patch, T0), Err(WorkspaceError::InvalidInput { .. })));
 }
 
@@ -202,16 +222,29 @@ fn update_refuses_a_banner_whose_media_is_unknown() {
 fn a_banner_counts_as_a_use_while_it_is_set() {
     let conn = db::open_in_memory();
     add_pages(&conn, &[("p1", None)]);
-    register_image(&conn, "img", T0);
+    register_image(&conn, IMG, T0);
 
-    let banner = Banner { media: "img".into(), offset_y: 30.0 };
+    let banner = Banner { file: webp(IMG), offset_y: 30.0 };
     let set = PageMetaPatch { banner: Some(Some(banner.clone())), ..Default::default() };
     assert_eq!(update_page_meta(&conn, "p1", &set, 2000).unwrap().unwrap().banner, Some(banner));
-    assert_eq!(unused_since(&conn, "img"), None);
+    assert_eq!(unused_since(&conn, IMG), None);
+    assert_eq!(row(&conn, "p1").banner.map(|b| b.file), Some(webp(IMG)), "read back by file name");
 
     let clear = PageMetaPatch { banner: Some(None), ..Default::default() };
     update_page_meta(&conn, "p1", &clear, 3000).unwrap();
-    assert_eq!(unused_since(&conn, "img"), Some(3000), "the grace period starts");
+    assert_eq!(unused_since(&conn, IMG), Some(3000), "the grace period starts");
+}
+
+#[test]
+fn a_banner_that_the_body_uses_too_stays_in_use_when_removed() {
+    let conn = db::open_in_memory();
+    register_image(&conn, IMG, T0);
+    create_page(&conn, &NewPage { content: using(&[webp(IMG)]), ..new_page("p1", None) }, T0).unwrap();
+    let set = PageMetaPatch { banner: Some(Some(Banner { file: webp(IMG), offset_y: 0.0 })), ..Default::default() };
+    update_page_meta(&conn, "p1", &set, 2000).unwrap();
+    let clear = PageMetaPatch { banner: Some(None), ..Default::default() };
+    update_page_meta(&conn, "p1", &clear, 3000).unwrap();
+    assert_eq!(unused_since(&conn, IMG), None);
 }
 
 #[test]
@@ -322,16 +355,16 @@ fn deletes_everything_that_belongs_to_the_deleted_pages() {
 #[test]
 fn deleting_the_page_that_used_a_file_starts_its_grace_period() {
     let conn = db::open_in_memory();
-    register_image(&conn, "img", T0);
-    register_image(&conn, "shared", T0);
+    register_image(&conn, IMG, T0);
+    register_image(&conn, SHARED, T0);
     add_pages(&conn, &[("a", None)]);
-    let child = NewPage { media: vec!["img".into(), "shared".into()], ..new_page("a1", Some("a")) };
+    let child = NewPage { content: using(&[webp(IMG), webp(SHARED)]), ..new_page("a1", Some("a")) };
     create_page(&conn, &child, T0).unwrap();
-    create_page(&conn, &NewPage { media: vec!["shared".into()], ..new_page("b", None) }, T0).unwrap();
+    create_page(&conn, &NewPage { content: using(&[webp(SHARED)]), ..new_page("b", None) }, T0).unwrap();
 
     delete_page(&conn, "a", T0 + DAY).unwrap();
-    assert_eq!(unused_since(&conn, "img"), Some(T0 + DAY));
-    assert_eq!(unused_since(&conn, "shared"), None, "b still uses it");
+    assert_eq!(unused_since(&conn, IMG), Some(T0 + DAY));
+    assert_eq!(unused_since(&conn, SHARED), None, "b still uses it");
 }
 
 // -----------------------------------------------------------------------------------------
@@ -352,7 +385,7 @@ fn rows_reach_the_webview_in_its_shape() {
 
     let page: NewPage = serde_json::from_value(serde_json::json!({
         "uuid": "p2", "type": "whiteboard", "title": "Board", "parentUuid": "p1", "sortKey": "a1",
-        "content": "{}", "contentVersion": 1, "links": [], "media": [],
+        "content": "{}", "contentVersion": 1, "links": [],
     }))
     .unwrap();
     assert_eq!((page.icon, page.banner, page.boards.len()), (None, None, 0), "optional fields may be left out");

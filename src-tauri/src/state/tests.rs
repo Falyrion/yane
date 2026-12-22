@@ -22,7 +22,6 @@ fn add_pages(conn: &Connection, uuids: &[&str]) {
             content: "{}".into(),
             content_version: 1,
             links: vec![],
-            media: vec![],
             boards: vec![],
         };
         create_page(conn, &page, T0).unwrap().expect("created");

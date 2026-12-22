@@ -17,7 +17,6 @@ export type {
   PageType,
   StoredBanner,
   StoredBoard,
-  UnusedMedia,
   WorkspaceStore,
 } from './workspaceStore'
 export { MemoryWorkspaceStore, type MemoryWorkspaceStoreOptions } from './memoryWorkspaceStore'

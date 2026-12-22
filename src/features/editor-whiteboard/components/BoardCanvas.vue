@@ -19,7 +19,7 @@ import type { ClickSparkHandle } from '@/shared/ui/click-spark'
 import { PinchGesture } from '@/shared/pinchGesture'
 import { onThemeChange } from '@/shared/themeTokens'
 import { GifPlayer } from '@/features/editor-whiteboard/renderer/gifPlayer'
-import { imageFileSize, isGifSrc, pageGifLoader, pageImageLoader } from '@/features/editor-whiteboard/renderer/loadImage'
+import { gifLoader, imageFileSize, imageLoader, isGifSrc } from '@/features/editor-whiteboard/renderer/loadImage'
 import { BoardOverlay } from '@/features/editor-whiteboard/renderer/overlay'
 import { SelectionHandles } from '@/features/editor-whiteboard/renderer/selectionHandles'
 import { TileRenderer } from '@/features/editor-whiteboard/renderer/tileRenderer'
@@ -125,7 +125,7 @@ function syncBusy() {
   busy.value = session.busy
 }
 
-const images = new BoardImages(pageImageLoader(props.pageUuid), onImagesLoaded)
+const images = new BoardImages(imageLoader(), onImagesLoaded)
 
 // The tiles those images are on were drawn without them.
 function onImagesLoaded(srcs: Set<string>) {
@@ -145,7 +145,7 @@ function onImagesLoaded(srcs: Set<string>) {
 
 const GIF_MIN_PX = 24 // smaller than this on screen, a GIF isn't worth playing
 
-const gifs = new GifPlayer(pageGifLoader(props.pageUuid), onGifFrames)
+const gifs = new GifPlayer(gifLoader(), onGifFrames)
 let gifAreas = new Map<string, Box[]>() // where each GIF on screen is, by file
 let gifCheckFrame = 0
 
@@ -714,7 +714,7 @@ async function addImageFiles(files: File[], at: { x: number, y: number }) {
     if (!file.type.startsWith('image/')) continue
     try {
       const size = await imageFileSize(file)
-      saved.push({ src: await saveImage(file, props.pageUuid), ...size })
+      saved.push({ src: await saveImage(file), ...size })
     } catch (error) {
       console.error('[whiteboard] could not add an image:', error)
     }

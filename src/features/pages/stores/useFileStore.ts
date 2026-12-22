@@ -16,9 +16,9 @@
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageRow } from '@/features/storage'
+import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageMetaPatch, type PageRow } from '@/features/storage'
 import { onBeforeRootChange } from '@/features/workspace'
-import { createPageOnDisk, readFolderBoards, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
+import { importFolderFiles, readFolderBoards, removePageFromDisk } from '@/features/pages/persistence'
 import { CONTENT_VERSION, INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import type { NewBoard } from '@/features/storage'
 import type { PageBanner, PageNode, PageType } from '../model/types'
@@ -57,13 +57,24 @@ function buildTreeIndex(pages: PageNode[]): TreeIndex {
 
 // Builds the tree from the store's rows: children under their parents, siblings by their
 // sort keys (ties, which only a hand-edited database has, by uuid so the order is stable).
+// The tree node of a stored page, without its children.
+function nodeOf(row: PageRow): PageNode {
+  return {
+    uuid: row.uuid,
+    type: row.type,
+    title: row.title,
+    ...(row.icon ? { icon: row.icon } : {}),
+    ...(row.banner ? { banner: { file: row.banner.file, offsetY: row.banner.offsetY } } : {}),
+  }
+}
+
 // A page whose parent isn't there, which the database's foreign key rules out, goes to the
 // tree root rather than vanishing.
 function buildTree(rows: PageRow[]): { pages: PageNode[], sortKeys: Map<string, string> } {
   const sortKeys = new Map<string, string>()
   const nodes = new Map<string, PageNode>()
   for (const row of rows) {
-    nodes.set(row.uuid, { uuid: row.uuid, type: row.type, title: row.title, ...(row.icon ? { icon: row.icon } : {}) })
+    nodes.set(row.uuid, nodeOf(row))
     sortKeys.set(row.uuid, row.sortKey)
   }
 
@@ -247,12 +258,10 @@ export const useFilesStore = defineStore('files', () => {
     // Title / icon / banner
     // ------------------------------------------------------------------------------
     // The editor calls setPageMeta when the open page's title, icon or banner change.
-    // The title and icon go to the store. The banner is a file in the page's folder
-    // and is still described by its meta.json, which is written whole with the
-    // page's current title and icon.
+    // The node changes right away, the store follows in the write queue. A banner is an
+    // image already stored in media/ (see saveBanner), named by its file.
     //
-    // Resolves to whether everything was saved, for callers that must order other
-    // file work after it (the banner). Never rejects.
+    // Resolves to whether it was saved. Never rejects.
 
     function setPageMeta(
         uuid: string,
@@ -261,8 +270,7 @@ export const useFilesStore = defineStore('files', () => {
         const node = findPage(uuid)
         if (!node) return Promise.resolve(false)
 
-        const saves: Promise<boolean>[] = []
-        const patch: { title?: string, icon?: string | null } = {}
+        const patch: PageMetaPatch = {}
         if (meta.title !== undefined) {
             node.title = meta.title.length > MAX_TITLE ? meta.title.slice(0, MAX_TITLE) : meta.title
             patch.title = node.title
@@ -272,25 +280,19 @@ export const useFilesStore = defineStore('files', () => {
             else delete node.icon
             patch.icon = meta.icon ?? null
         }
-        if (Object.keys(patch).length > 0) {
-            saves.push(write(() => activeWorkspaceStore().updatePageMeta(uuid, patch)).then(
-                (row) => row !== null,
-                (err) => {
-                    console.error('Failed to save the page title or icon', err)
-                    return false
-                },
-            ))
-        }
         if ('banner' in meta) {
-            const page: PageMeta = { version: META_VERSION, type: node.type, title: node.title }
-            if (node.icon) page.icon = node.icon
-            if (meta.banner) page.banner = meta.banner
-            saves.push(writePageMeta(uuid, page).catch((err) => {
-                console.error('Failed to save meta.json on set page meta', err)
-                return false
-            }))
+            if (meta.banner) node.banner = { file: meta.banner.file, offsetY: meta.banner.offsetY }
+            else delete node.banner
+            patch.banner = node.banner ? { ...node.banner } : null
         }
-        return Promise.all(saves).then((saved) => saved.every(Boolean))
+        if (Object.keys(patch).length === 0) return Promise.resolve(true)
+        return write(() => activeWorkspaceStore().updatePageMeta(uuid, patch)).then(
+            (row) => row !== null,
+            (err) => {
+                console.error('Failed to save the page meta', err)
+                return false
+            },
+        )
     }
 
     // ------------------------------------------------------------------------------
@@ -300,16 +302,16 @@ export const useFilesStore = defineStore('files', () => {
     // Creates a page under `parentUuid` (null: the tree root), at the end of its
     // siblings, and returns its node, placed in the tree. The page is empty, or a
     // copy of `template`'s title, icon and content, and with `filesFrom` (a folder
-    // laid out like a page's) its banner, files and embedded boards too. Its folder
-    // (meta.json and those files) is written first, then the store's page with its
-    // body and boards, both in the write queue: the sort key is taken from the siblings as they are once
+    // laid out like a page's) its banner, files and embedded boards too. The files are
+    // copied into media/ first, then the store's page is made with its body and boards,
+    // both in the write queue: the sort key is taken from the siblings as they are once
     // every earlier change has been saved, and the node joins them before the next
     // write works out its own. Resolves only once both are saved, so opening the
     // page can't race the writes and report it as missing (see loadPage).
     //
     // `orRoot`: when the parent is gone by the time the page is saved, put it at the
     // tree root instead. Otherwise that returns null, as does a failed write; either
-    // leaves nothing behind (the folder goes, with anything already saved into it).
+    // leaves no page behind (files already copied are collected as unused).
     // `uuid` is a new one unless given.
     async function makePage(
         type: PageType,
@@ -324,20 +326,18 @@ export const useFilesStore = defineStore('files', () => {
 
         // A banner is a file, so it only comes along with the others.
         const { icon, banner } = template?.meta ?? {}
-        const meta: PageMeta = template
+        let meta: PageMeta = template
             ? { version: META_VERSION, type, title: template.meta.title, ...(icon ? { icon } : {}), ...(banner && template.filesFrom ? { banner } : {}) }
             : createMeta(type)
         let content = template?.content ?? INITIAL_CONTENT[type]
         let boards: NewBoard[] = []
 
-        const discard = () => {
-            removePageFromDisk(uuid).catch((err) => console.error('Failed to remove page directory', err))
-        }
-
         const node = await write(async () => {
             try {
-                await createPageOnDisk(uuid, meta, template?.filesFrom)
-                if (template?.filesFrom) ({ content, boards } = await readFolderBoards(template.filesFrom, content))
+                if (template?.filesFrom) {
+                    meta = await importFolderFiles(template.filesFrom, meta)
+                    ;({ content, boards } = await readFolderBoards(template.filesFrom, content))
+                }
             } catch (err) {
                 console.error('Failed to create page files', err)
                 return null
@@ -356,13 +356,13 @@ export const useFilesStore = defineStore('files', () => {
                 type,
                 title: meta.title,
                 icon: meta.icon ?? null,
+                banner: meta.banner ? { file: meta.banner.file, offsetY: meta.banner.offsetY } : null,
                 parentUuid: parent?.uuid ?? null,
                 sortKey,
                 content,
                 contentVersion: CONTENT_VERSION,
                 // Worked out by the editor: the page's first open records them.
                 links: [],
-                media: [],
                 boards,
             })
             if (!row) return null
@@ -373,7 +373,7 @@ export const useFilesStore = defineStore('files', () => {
             const home = parent ? findPage(parent.uuid) : null
             if (parent && !home) return null
 
-            const created: PageNode = { uuid, type, title: row.title, ...(row.icon ? { icon: row.icon } : {}) }
+            const created = nodeOf(row)
             sortKeys.set(uuid, sortKey)
             if (home) (home.children ??= []).push(created)
             else pages.value.push(created)
@@ -383,10 +383,7 @@ export const useFilesStore = defineStore('files', () => {
             return null
         })
 
-        if (!node) {
-            discard()
-            return null
-        }
+        if (!node) return null
         // A copied note keeps its title: only an empty one opens to name it.
         if (type === 'note' && !template) newNotes.add(uuid)
         return node
@@ -456,7 +453,7 @@ export const useFilesStore = defineStore('files', () => {
 
         const [removed] = container.list.splice(index, 1)
 
-        // The folders go at once: from here on no late save can write into them.
+        // The folders go at once: from here on no late export can write into them.
         const removedUuids = collectPageUuids(removed)
         for (const pageUuid of removedUuids) {
             sortKeys.delete(pageUuid)

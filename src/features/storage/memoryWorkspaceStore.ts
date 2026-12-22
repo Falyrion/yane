@@ -4,6 +4,9 @@
 // workspaceStore.ts), so code tested against it behaves the same on the desktop. When
 // the two disagree, the database is right and this is the bug.
 //
+// It knows which media files are registered, but not which pages use them: there are no
+// files to delete, so it never collects any.
+//
 // Nothing is kept: a reload starts empty.
 // -----------------------------------------------------------------------
 
@@ -19,16 +22,14 @@ import type {
   PageMetaPatch,
   PageRow,
   StoredBoard,
-  UnusedMedia,
   WorkspaceStore,
 } from './workspaceStore'
+import { MEDIA_KINDS } from './workspaceStore'
 
 interface MemoryPage {
   row: PageRow
   content: string
   contentVersion: number
-  // The media its content uses. The page's refs are these plus its banner.
-  contentMedia: Set<string>
 }
 
 interface MemoryBoard extends StoredBoard {
@@ -38,13 +39,16 @@ interface MemoryBoard extends StoredBoard {
 interface MemoryMedia {
   kind: MediaKind
   ext: string
-  unusedSince: number | null
 }
 
 export interface MemoryWorkspaceStoreOptions {
   // The clock, in Unix milliseconds. Tests pass their own.
   now?: () => number
 }
+
+// What the database accepts as a media file's uuid and extension (see media.rs).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+const EXT = /^[a-z0-9]{1,8}$/
 
 // Compares sort keys as SQLite compares text: code unit by code unit.
 const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -62,7 +66,6 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   private readonly boards = new Map<string, MemoryBoard>()
   private readonly links = new Map<string, Set<string>>()
   private readonly media = new Map<string, MemoryMedia>()
-  private readonly refs = new Map<string, Set<string>>()
   private readonly favourites = new Map<string, string>()
   private readonly recents = new Map<string, number>()
   private readonly views = new Map<string, string>()
@@ -101,12 +104,11 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
       createdAt: now,
       updatedAt: now,
     }
-    this.pages.set(page.uuid, { row, content: page.content, contentVersion: page.contentVersion, contentMedia: new Set() })
+    this.pages.set(page.uuid, { row, content: page.content, contentVersion: page.contentVersion })
     for (const board of page.boards ?? []) {
       this.boards.set(board.uuid, { pageUuid: page.uuid, scene: board.scene, contentVersion: board.contentVersion })
     }
     this.setLinks(page.uuid, page.links)
-    this.setContentMedia(page.uuid, page.media)
     return copyRow(row)
   }
 
@@ -119,7 +121,6 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     if (patch.icon !== undefined) page.row.icon = patch.icon
     if (patch.banner !== undefined) page.row.banner = patch.banner && { ...patch.banner }
     page.row.updatedAt = this.now()
-    this.updateRefs(uuid)
     return copyRow(page.row)
   }
 
@@ -149,15 +150,12 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     }
 
     const removed = new Set(deleted)
-    const touchedMedia = new Set<string>()
     for (const pageUuid of deleted) {
       this.pages.delete(pageUuid)
       this.links.delete(pageUuid)
       this.favourites.delete(pageUuid)
       this.recents.delete(pageUuid)
       this.views.delete(pageUuid)
-      for (const mediaUuid of this.refs.get(pageUuid) ?? []) touchedMedia.add(mediaUuid)
-      this.refs.delete(pageUuid)
     }
     for (const targets of this.links.values()) {
       for (const target of targets) if (removed.has(target)) targets.delete(target)
@@ -165,7 +163,6 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     for (const [boardUuid, board] of this.boards) {
       if (removed.has(board.pageUuid)) this.boards.delete(boardUuid)
     }
-    this.refreshUsage(touchedMedia)
     return deleted
   }
 
@@ -187,7 +184,6 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     page.contentVersion = save.contentVersion
     page.row.updatedAt = this.now()
     this.setLinks(uuid, save.links)
-    this.setContentMedia(uuid, save.media)
     return true
   }
 
@@ -306,28 +302,24 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   // ---------------------------------------------------------------------
 
   async registerMedia(media: NewMedia): Promise<void> {
-    if (this.media.has(media.uuid)) throw new Error(`media ${media.uuid} already exists`)
-    this.media.set(media.uuid, { kind: media.kind, ext: media.ext, unusedSince: this.now() })
-  }
-
-  async collectUnusedMedia(graceMs: number): Promise<UnusedMedia[]> {
-    const cutoff = this.now() - graceMs
-    const collected: UnusedMedia[] = []
-    for (const [uuid, media] of this.media) {
-      if (media.unusedSince === null || media.unusedSince > cutoff) continue
-      this.media.delete(uuid)
-      collected.push({ uuid, kind: media.kind, ext: media.ext })
+    if (!UUID.test(media.uuid) || !(MEDIA_KINDS as readonly string[]).includes(media.kind) || !EXT.test(media.ext)) {
+      throw new Error(`not a media file: ${media.uuid}.${media.ext} (${media.kind})`)
     }
-    return collected
+    if (!this.media.has(media.uuid)) this.media.set(media.uuid, { kind: media.kind, ext: media.ext })
   }
 
   // ---------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------
 
-  // A banner must name a media file the store knows, as the database's foreign key does.
-  private checkBanner(banner: { media: string } | null | undefined) {
-    if (banner && !this.media.has(banner.media)) throw new Error(`banner media ${banner.media} is unknown`)
+  // A banner must name a registered image, as the database's foreign key does.
+  private checkBanner(banner: { file: string } | null | undefined) {
+    if (!banner) return
+    const [uuid, ext] = banner.file.split('.', 2)
+    const media = this.media.get(uuid)
+    if (media?.kind !== 'image' || media.ext !== ext || banner.file !== `${uuid}.${ext}`) {
+      throw new Error(`banner image ${banner.file} is unknown`)
+    }
   }
 
   // Replaces a page's links, keeping only targets that exist and aren't the page itself.
@@ -335,36 +327,5 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     const kept = new Set([...targets].filter((target) => target !== source && this.pages.has(target)))
     if (kept.size > 0) this.links.set(source, kept)
     else this.links.delete(source)
-  }
-
-  // Replaces the media a page's content uses, keeping only files the store knows.
-  private setContentMedia(uuid: string, media: Iterable<string>) {
-    this.pages.get(uuid)!.contentMedia = new Set([...media].filter((m) => this.media.has(m)))
-    this.updateRefs(uuid)
-  }
-
-  // Recomputes a page's refs (its content's media plus its banner) and the usage of every
-  // file that gained or lost one.
-  private updateRefs(uuid: string) {
-    const page = this.pages.get(uuid)!
-    const next = new Set(page.contentMedia)
-    if (page.row.banner) next.add(page.row.banner.media)
-
-    const previous = this.refs.get(uuid) ?? new Set<string>()
-    this.refs.set(uuid, next)
-    this.refreshUsage(new Set([...previous, ...next]))
-  }
-
-  // A file in use has no `unusedSince`. One that just lost its last use gets the time
-  // now; one that was already unused keeps its time, so its grace period isn't restarted.
-  private refreshUsage(mediaUuids: Iterable<string>) {
-    const now = this.now()
-    for (const mediaUuid of mediaUuids) {
-      const media = this.media.get(mediaUuid)
-      if (!media) continue
-      const used = [...this.refs.values()].some((refs) => refs.has(mediaUuid))
-      if (used) media.unusedSince = null
-      else media.unusedSince ??= now
-    }
   }
 }

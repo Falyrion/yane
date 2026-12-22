@@ -13,6 +13,9 @@ let tauri = true
 vi.mock('@/shared/platform', () => ({ isTauri: () => tauri }))
 vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root', WORKSPACE_DIRNAME: '.yane' }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
+vi.mock('@/shared/reveal', () => ({ revealInExplorer: vi.fn() }))
+// Reached through the media feature. Its index holds components this test can't load.
+vi.mock('@/features/settings', () => ({ currentSettings: () => ({ optimizeImages: false }) }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readTextFile: async (path: string) => {
     if (fs.locked.has(path)) throw new Error('locked')
@@ -54,15 +57,22 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   }),
 }))
 
-import { writeTextFile, rename, mkdir, remove } from '@tauri-apps/plugin-fs'
+import { writeTextFile, rename, remove } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
-import { copyPageToFolder, createPageOnDisk, loadPage, readFolderBoards, readPageBanner, readPageView, removePageFromDisk, savePageContent, writePageMeta, writePageView } from './persistence'
+import { revealInExplorer } from '@/shared/reveal'
+import { copyPageToFolder, importFolderFiles, loadPage, readFolderBoards, readPageView, removePageFromDisk, savePageContent, savePageExport, writePageView } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
 
 const DIR = 'root/notes/page'
-const META = `${DIR}/meta.json`
+
+// Media files as the app names them.
+const IMG = '00000000-0000-4000-8000-00000000000a.webp'
+const GIF = '00000000-0000-4000-8000-00000000000b.gif'
+const PDF = '00000000-0000-4000-8000-00000000000c.pdf'
+const HTML = '00000000-0000-4000-8000-00000000000d.html'
+const uuidOf = (name: string) => name.slice(0, name.indexOf('.'))
 
 const options = {
   isValidContent: (parsed: unknown) => (parsed as { ok?: boolean })?.ok === true,
@@ -77,17 +87,25 @@ let store: MemoryWorkspaceStore
 
 // A page in the store, with `content` as its body.
 function newPage(uuid: string, content = '{"ok":true}', extra: Partial<NewPage> = {}): NewPage {
-  return { uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content, contentVersion: 1, links: [], media: [], ...extra }
+  return { uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content, contentVersion: 1, links: [], ...extra }
 }
 
-// The page `page` in the store, and its folder with a meta.json unless that is null.
-async function seed(content = '{"ok":true}', meta: string | null = serializeMeta(createMeta('note'))) {
-  await store.createPage(newPage('page', content))
-  fs.dirs.add(DIR)
-  if (meta !== null) fs.files.set(META, meta)
+// The page `page` in the store, with `content` as its body.
+async function seed(content = '{"ok":true}', extra: Partial<NewPage> = {}) {
+  await store.createPage(newPage('page', content, extra))
 }
 
-const save = (content: string) => ({ content, contentVersion: 1, links: [], media: [] })
+// A media file in media/, registered with the store.
+async function addMedia(name: string, text = name) {
+  const ext = name.slice(name.indexOf('.') + 1)
+  const kind = ext === 'pdf' ? 'pdf' : ext === 'html' ? 'html' : 'image'
+  const folder = `root/media/${kind === 'image' ? 'images' : kind}`
+  fs.dirs.add(folder)
+  fs.files.set(`${folder}/${name}`, text)
+  await store.registerMedia({ uuid: uuidOf(name), kind, ext })
+}
+
+const save = (content: string) => ({ content, contentVersion: 1, links: [] })
 
 beforeEach(() => {
   tauri = true
@@ -137,22 +155,16 @@ describe('loadPage', () => {
     expect(await load()).toEqual({ status: 'unreadable' })
   })
 
-  it('takes the title and icon from the tree and the banner from meta.json', async () => {
-    const banner = { file: 'banner.webp', offsetY: 30 }
-    await seed(undefined, serializeMeta({ ...createMeta('note'), title: 'Old', icon: '📄', banner }))
+  it('takes the title and icon from the tree and the banner from the store', async () => {
+    const banner = { file: IMG, offsetY: 30 }
+    await addMedia(IMG)
+    await seed(undefined, { title: 'Old', icon: '📄', banner })
 
     expect(await load('page', 'note', { type: 'note', title: 'New', icon: '🌱' })).toMatchObject({
       status: 'ok', meta: { type: 'note', title: 'New', icon: '🌱', banner },
     })
     const result = await load('page', 'note', { type: 'note', title: 'New' })
     expect(result.status === 'ok' && result.meta.icon, 'the icon was removed').toBeUndefined()
-  })
-
-  it('opens without a banner when meta.json is missing or damaged', async () => {
-    await seed(undefined, null)
-    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
-    fs.files.set(META, '{ nope')
-    expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: '{"ok":true}' })
   })
 
   it('waits for a running save, so reopening a page reads what was just saved', async () => {
@@ -176,12 +188,11 @@ describe('loadPage', () => {
     expect(await loading).toMatchObject({ status: 'ok', content: '{"ok":true,"v":2}' })
   })
 
-  it('works the same without a filesystem, with the banner kept in memory', async () => {
+  it('works the same without a filesystem', async () => {
     tauri = false
-    await store.createPage(newPage('page'))
-    const banner = { file: 'banner.png', offsetY: 20 }
-    await writePageMeta('page', { ...createMeta('note'), banner })
-    expect(await load()).toEqual({ status: 'ok', meta: { ...createMeta('note'), banner }, content: '{"ok":true}' })
+    await addMedia(IMG)
+    await seed(undefined, { banner: { file: IMG, offsetY: 20 } })
+    expect(await load()).toEqual({ status: 'ok', meta: { ...createMeta('note'), banner: { file: IMG, offsetY: 20 } }, content: '{"ok":true}' })
     expect(writeTextFile).not.toHaveBeenCalled()
   })
 })
@@ -216,58 +227,49 @@ describe('savePageContent', () => {
   })
 })
 
-describe('readPageBanner', () => {
-  it("reads the banner meta.json names, and null for none or a file it can't read", async () => {
-    const banner = { file: 'banner.png', offsetY: 10 }
-    await seed(undefined, serializeMeta({ ...createMeta('note'), banner }))
-    expect(await readPageBanner('page')).toEqual(banner)
+describe('importFolderFiles', () => {
+  const FROM = 'root/templates/plan'
+  const meta = { ...createMeta('note'), banner: { file: 'banner.webp', offsetY: 50 } }
 
-    fs.files.set(META, serializeMeta(createMeta('note')))
-    expect(await readPageBanner('page')).toBeNull()
-    fs.files.set(META, '{ nope')
-    expect(await readPageBanner('page')).toBeNull()
-    expect(await readPageBanner('gone')).toBeNull()
-  })
-})
-
-describe('createPageOnDisk', () => {
-  it('writes the folder with its meta.json', async () => {
-    await createPageOnDisk('page', createMeta('note'))
-    expect(fs.dirs.has(DIR)).toBe(true)
-    expect(fs.files.get(META)).toBe(serializeMeta(createMeta('note')))
-    expect(rename).toHaveBeenCalledWith(`${META}.tmp`, META)
+  beforeEach(() => {
+    for (const dir of ['', '/images', '/images/nested', '/pdf', '/html', '/boards', '/other']) fs.dirs.add(FROM + dir)
+    for (const file of ['banner.webp', 'meta.json', 'content.json', `images/${IMG}`, `images/${GIF}`, 'images/a.webp', `images/nested/${IMG}`, `pdf/${PDF}`, `html/${HTML}`, 'boards/c.json', `other/${IMG}`]) {
+      fs.files.set(`${FROM}/${file}`, file)
+    }
   })
 
-  describe("with another folder's files", () => {
-    const FROM = 'root/templates/plan'
-    const meta = { ...createMeta('note'), banner: { file: 'banner.webp', offsetY: 50 } }
+  const media = () => [...fs.files.keys()].filter((path) => path.startsWith('root/media/')).map((path) => path.slice('root/media/'.length)).sort()
 
-    beforeEach(() => {
-      for (const dir of ['', '/images', '/images/nested', '/boards', '/other']) fs.dirs.add(FROM + dir)
-      for (const file of ['banner.webp', 'view.json', 'Plan.md', 'content.json', 'images/a.webp', 'images/b.gif', 'boards/c.json', 'other/d.txt']) {
-        fs.files.set(`${FROM}/${file}`, file)
-      }
-    })
+  it('copies the media files under their own names and the banner as a new image', async () => {
+    const imported = await importFolderFiles(FROM, meta)
 
-    it('copies the banner and the asset folders, and nothing else', async () => {
-      await createPageOnDisk('page', meta, FROM)
-      const copied = [...fs.files.keys()].filter((path) => path.startsWith(`${DIR}/`)).map((path) => path.slice(DIR.length + 1))
-      expect(copied.sort()).toEqual(['banner.webp', 'images/a.webp', 'images/b.gif', 'meta.json'])
-    })
+    const banner = imported.banner!.file
+    expect(banner).toMatch(/^[0-9a-f-]{36}\.webp$/)
+    expect(imported).toEqual({ ...meta, banner: { file: banner, offsetY: 50 } })
+    expect(media()).toEqual([`html/${HTML}`, `images/${IMG}`, `images/${GIF}`, `images/${banner}`, `pdf/${PDF}`].sort())
+    expect(fs.files.get(`root/media/images/${banner}`)).toBe('banner.webp')
 
-    it('writes no meta.json when a file could not be copied', async () => {
-      fs.files.delete(`${FROM}/banner.webp`)
-      await expect(createPageOnDisk('page', meta, FROM)).rejects.toThrow()
-      expect(fs.files.has(META)).toBe(false)
-    })
+    // All registered: the store takes them as banners, which it only does for images it knows.
+    await seed()
+    for (const file of [IMG, GIF, banner]) await store.updatePageMeta('page', { banner: { file, offsetY: 0 } })
   })
 
-  it('keeps only the banner without a filesystem', async () => {
-    tauri = false
-    const banner = { file: 'banner.png', offsetY: 0 }
-    await createPageOnDisk('page', { ...createMeta('note'), banner })
-    expect(await readPageBanner('page')).toEqual(banner)
-    expect(mkdir).not.toHaveBeenCalled()
+  it('stores a file once, however often the template is used', async () => {
+    await importFolderFiles(FROM, meta)
+    fs.files.set(`${FROM}/images/${IMG}`, 'changed')
+    await importFolderFiles(FROM, meta)
+    expect(fs.files.get(`root/media/images/${IMG}`)).toBe(`images/${IMG}`)
+    expect(media().filter((name) => name.startsWith('images/'))).toHaveLength(4) // two banners
+  })
+
+  it('throws when the banner is missing', async () => {
+    fs.files.delete(`${FROM}/banner.webp`)
+    await expect(importFolderFiles(FROM, meta)).rejects.toThrow()
+  })
+
+  it('needs no folders but its own', async () => {
+    expect(await importFolderFiles('root/templates/empty', createMeta('note'))).toEqual(createMeta('note'))
+    expect(media()).toEqual([])
   })
 })
 
@@ -302,25 +304,34 @@ describe('readFolderBoards', () => {
 describe('copyPageToFolder', () => {
   const TO = 'root/templates/copy'
 
-  it("writes the body, meta.json, the page's files and its own boards", async () => {
-    const banner = { file: 'banner.webp', offsetY: 40 }
-    const content = JSON.stringify({ ok: true, content: [{ attrs: { src: 'own' } }, { attrs: { src: 'foreign' } }, { attrs: { src: 'new' } }] })
-    await seed(content, serializeMeta({ ...createMeta('note'), title: 'Old', banner }))
-    fs.files.set(`${DIR}/banner.webp`, 'banner')
-    fs.dirs.add(`${DIR}/images`)
-    fs.files.set(`${DIR}/images/a.webp`, 'a')
+  it("writes the body, meta.json, the media it uses, the banner and its own boards", async () => {
+    const BANNER = '00000000-0000-4000-8000-0000000000ee.png'
+    for (const name of [IMG, GIF, PDF, HTML, BANNER]) await addMedia(name)
+    const content = JSON.stringify({ ok: true, content: [
+      { attrs: { src: 'own' } }, { attrs: { src: 'foreign' } }, { attrs: { src: IMG } }, { attrs: { src: PDF } }, { attrs: { src: HTML } },
+    ] })
+    await seed(content, { title: 'Old', banner: { file: BANNER, offsetY: 40 } })
     await store.createPage(newPage('other'))
-    await store.saveBoard('page', 'own', { scene: '{"own":true}', contentVersion: 1 })
+    await store.saveBoard('page', 'own', { scene: JSON.stringify({ items: [{ type: 'image', src: GIF }] }), contentVersion: 1 })
     await store.saveBoard('other', 'foreign', { scene: '{"foreign":true}', contentVersion: 1 })
 
     const meta = await copyPageToFolder('page', { type: 'note', title: 'Plan', icon: '🗓️' }, TO)
-    expect(meta).toEqual({ ...createMeta('note'), title: 'Plan', icon: '🗓️', banner })
+    expect(meta).toEqual({ ...createMeta('note'), title: 'Plan', icon: '🗓️', banner: { file: 'banner.png', offsetY: 40 } })
     expect(fs.files.get(`${TO}/content.json`)).toBe(content)
     expect(fs.files.get(`${TO}/meta.json`)).toBe(serializeMeta(meta))
-    expect(fs.files.get(`${TO}/banner.webp`)).toBe('banner')
-    expect(fs.files.get(`${TO}/images/a.webp`)).toBe('a')
-    expect(fs.files.get(`${TO}/boards/own.json`)).toBe('{"own":true}')
+    expect(fs.files.get(`${TO}/banner.png`)).toBe(BANNER)
+    const copied = [...fs.files.keys()].filter((path) => /\/(images|pdf|html)\//.test(path) && path.startsWith(TO)).map((path) => path.slice(TO.length + 1))
+    expect(copied.sort()).toEqual([`html/${HTML}`, `images/${IMG}`, `images/${GIF}`, `pdf/${PDF}`].sort())
+    expect(fs.files.get(`${TO}/boards/own.json`)).toContain(GIF)
     expect(fs.files.has(`${TO}/boards/foreign.json`), "another page's board").toBe(false)
+  })
+
+  it('leaves out a media file that is gone', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await seed(JSON.stringify({ ok: true, src: IMG }))
+    await copyPageToFolder('page', NOTE, TO)
+    expect(fs.files.has(`${TO}/images/${IMG}`)).toBe(false)
+    expect(fs.files.has(`${TO}/meta.json`)).toBe(true)
   })
 
   it('throws for a page the store does not have', async () => {
@@ -328,45 +339,42 @@ describe('copyPageToFolder', () => {
   })
 })
 
-describe('meta.json writes', () => {
-  it('stage to a temp file and rename it into place', async () => {
-    await seed()
-    const meta = { ...createMeta('note'), title: 'v2' }
-    await writePageMeta('page', meta)
-    expect(writeTextFile).toHaveBeenCalledWith(`${META}.tmp`, serializeMeta(meta))
-    expect(rename).toHaveBeenCalledWith(`${META}.tmp`, META)
-    expect(fs.files.get(META)).toBe(serializeMeta(meta))
-    expect(fs.files.has(`${META}.tmp`)).toBe(false)
+describe('savePageExport', () => {
+  const MD = `${DIR}/Plan.md`
+  const markdown = `# Plan\n\n![](./images/${IMG})\n[Spec](./pdf/${PDF})\n![](./images/${GIF})\n![](./images/not-ours.png)\n`
+
+  it('writes the file into the page folder, with the media it links to, and reveals it', async () => {
+    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await addMedia(IMG)
+    await addMedia(PDF)
+
+    expect(await savePageExport('page', 'Plan.md', markdown)).toBe(true)
+    expect(writeTextFile).toHaveBeenCalledWith(`${MD}.tmp`, markdown)
+    expect(rename).toHaveBeenCalledWith(`${MD}.tmp`, MD)
+    expect(fs.files.get(MD)).toBe(markdown)
+    expect(fs.files.get(`${DIR}/images/${IMG}`)).toBe(IMG)
+    expect(fs.files.get(`${DIR}/pdf/${PDF}`)).toBe(PDF)
+    expect(fs.files.has(`${DIR}/images/${GIF}`), 'a file that is gone is left out').toBe(false)
+    expect(revealInExplorer).toHaveBeenCalledWith(MD)
   })
 
-  it('keep the old file when staging fails', async () => {
-    await seed()
+  it('replaces an earlier export, one write after the other', async () => {
+    await Promise.all(['v1', 'v2', 'v3'].map((text) => savePageExport('page', 'Plan.md', text)))
+    expect(fs.files.get(MD)).toBe('v3')
+    expect(fs.files.has(`${MD}.tmp`)).toBe(false)
+  })
+
+  it('keeps the old file when staging fails', async () => {
+    await savePageExport('page', 'Plan.md', 'v1')
     vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
-    await expect(writePageMeta('page', { ...createMeta('note'), title: 'v2' })).rejects.toThrow('disk full')
-    expect(fs.files.get(META)).toBe(serializeMeta(createMeta('note')))
+    await expect(savePageExport('page', 'Plan.md', 'v2')).rejects.toThrow('disk full')
+    expect(fs.files.get(MD)).toBe('v1')
   })
 
-  it('to the same path run one at a time and the last one wins', async () => {
-    await seed()
-    await Promise.all(['v1', 'v2', 'v3'].map((title) => writePageMeta('page', { ...createMeta('note'), title })))
-    expect(fs.files.get(META)).toBe(serializeMeta({ ...createMeta('note'), title: 'v3' }))
-    expect(fs.files.has(`${META}.tmp`)).toBe(false)
-  })
-
-  it('carry on after an earlier write failed', async () => {
-    await seed()
-    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
-    const failed = writePageMeta('page', { ...createMeta('note'), title: 'v1' })
-    const next = writePageMeta('page', { ...createMeta('note'), title: 'v2' })
-    await expect(failed).rejects.toThrow('disk full')
-    await next
-    expect(fs.files.get(META)).toBe(serializeMeta({ ...createMeta('note'), title: 'v2' }))
-  })
-
-  it("don't create a page's folder", async () => {
-    await expect(writePageMeta('page', createMeta('note'))).rejects.toThrow('no such directory')
-    expect(mkdir).not.toHaveBeenCalled()
-    expect(fs.dirs.has(DIR)).toBe(false)
+  it('does nothing without a filesystem', async () => {
+    tauri = false
+    expect(await savePageExport('page', 'Plan.md', markdown)).toBe(false)
+    expect(fs.files.size).toBe(0)
   })
 })
 
@@ -389,50 +397,21 @@ describe('page views', () => {
 })
 
 describe('removePageFromDisk', () => {
-  it('deletes the folder and blocks later writes', async () => {
+  it('deletes the folder and blocks later exports', async () => {
     fs.dirs.add('root/notes/deleted-1')
-    fs.files.set('root/notes/deleted-1/meta.json', '{}')
+    fs.files.set('root/notes/deleted-1/Plan.md', '# Plan')
 
     await removePageFromDisk('deleted-1')
     expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
+    expect(fs.files.size).toBe(0)
 
-    expect(await writePageMeta('deleted-1', createMeta('note'))).toBe(false)
+    expect(await savePageExport('deleted-1', 'Plan.md', '# Plan')).toBe(false)
     expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
     expect(fs.files.size).toBe(0)
   })
 
-  it('blocks writes from the moment it is called', async () => {
-    fs.dirs.add('root/notes/deleted-2')
-    const removing = removePageFromDisk('deleted-2')
-    expect(await writePageMeta('deleted-2', createMeta('note'))).toBe(false)
-    await removing
-    expect(fs.files.size).toBe(0)
-  })
-
-  it('waits for a running write so nothing is left behind', async () => {
-    const path = 'root/notes/deleted-3/meta.json'
-    fs.dirs.add('root/notes/deleted-3')
-
-    // Hold the write open until the delete has had every chance to run.
-    let finishWrite!: () => void
-    vi.mocked(writeTextFile).mockImplementationOnce(async (file, text) => {
-      await new Promise<void>((resolve) => { finishWrite = resolve })
-      fs.files.set(file as string, text as string)
-    })
-
-    const writing = writePageMeta('deleted-3', createMeta('note'))
-    await vi.waitFor(() => expect(writeTextFile).toHaveBeenCalled())
-
-    const removing = removePageFromDisk('deleted-3')
-    await new Promise((resolve) => setTimeout(resolve))
-    expect(remove).not.toHaveBeenCalled()
-
-    finishWrite()
-    await Promise.all([writing, removing])
-
-    expect(remove).toHaveBeenCalledOnce()
-    expect(fs.dirs.has('root/notes/deleted-3')).toBe(false)
-    expect(fs.files.has(path)).toBe(false)
-    expect(fs.files.has(`${path}.tmp`)).toBe(false)
+  it('is fine with a page that never had a folder', async () => {
+    expect(await removePageFromDisk('deleted-2')).toBe(true)
+    expect(remove).toHaveBeenCalledWith('root/notes/deleted-2', { recursive: true })
   })
 })

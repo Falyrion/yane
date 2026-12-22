@@ -12,16 +12,20 @@ A workspace folder has the following structure:
 │  ├─ workspace.db           # The workspace's database (see below)
 │  └─ workspace.lock         # Locked while the workspace is open
 │
-├─ notes/                    # One sub-folder per page, for its banner and media files
+├─ media/                    # The files pages show, each named by a UUID (see Media files)
+│  ├─ images/                # Images of notes and whiteboards, and banners
+│  ├─ pdf/
+│  └─ html/                  # The files of HTML embed blocks
+├─ notes/                    # One sub-folder per page, for its exports
 ├─ themes/                   # Folder for custom themes
 │  └─ <custom_theme>.css
 ├─ templates/                # Folder for custom templates. One sub-folder per template.
 └─ README.txt                # Explains the folder to someone browsing it
 ```
 
-All required files will be created by the app when creating a new workspace. `themes/` and `templates/` are created when the user first opens them from the app or saves a template; they sit at the root, outside `.yane/`, as the only folders users are meant to put files in. A folder counts as a workspace when it has `.yane/workspace.db`.
+All required files will be created by the app when creating a new workspace. `media/` and its folders are created when the first file of their kind is stored; `themes/` and `templates/` are created when the user first opens them from the app or saves a template; they sit at the root, outside `.yane/`, as the only folders users are meant to put files in. A folder counts as a workspace when it has `.yane/workspace.db`.
 
-`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy or back up the whole folder while the app is closed, move it, add themes and templates) and what breaks it (keeping it in a cloud-synced folder or on a network drive, renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
+`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy or back up the whole folder while the app is closed, move it, add themes and templates) and what breaks it (keeping it in a cloud-synced folder or on a network drive, renaming, moving or deleting files in `media/`, editing the files in `.yane/` by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
 
 ## Cloud-synced folders and network drives
 
@@ -34,17 +38,18 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 `.yane/workspace.db` is a SQLite database. For now it holds:
 
 - the workspace's name and when it was created (table `workspace_meta`);
-- the page tree (table `pages`): each page's type, title, icon, parent page and place among its siblings;
+- the page tree (table `pages`): each page's type, title, icon, banner, parent page and place among its siblings;
 - each page's body (table `page_contents`), saved with the format version it was written in;
 - the whiteboards embedded in notes (table `embedded_boards`), each owned by its note;
 - which pages link to which (table `page_links`), which the graph view shows;
+- the media files (table `media`) and which pages use them (table `media_refs`), see [Media files](#media-files);
 - the favourite pages, in their order (table `favourites`);
 - the workspace's settings (table `settings`): one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting;
 - the state of this device: the last 30 opened pages (table `local_recents`), how each whiteboard was last looked at (table `local_page_views`) and the open tabs (table `local_state`, key `tabs`).
 
 Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
 
-Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs` and `src-tauri/src/state.rs`); the WebView goes through commands. A page's banner and media files are still kept in its folder in `notes/` (see [Note documents](#note-documents)).
+Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs`, `src-tauri/src/state.rs` and `src-tauri/src/media.rs`); the WebView goes through commands.
 
 A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards, its links, its favourite, its recent entry and its saved view along with it.
 
@@ -52,11 +57,21 @@ A page's place among its siblings is a sort key, a short string such as `a0` or 
 
 Its schema version is SQLite's `user_version`. Opening a workspace brings an older schema up to date; a workspace saved by a newer app version is refused instead of being opened. `application_id` marks the file as a yane workspace, so a database of another app isn't taken for one.
 
+## Media files
+
+Images, PDFs and the files of HTML embed blocks are kept in `media/`, one folder per kind: `media/images/`, `media/pdf/` and `media/html/`. Each file is named `<uuid>.<ext>`, and a page refers to it by that name alone, so a block pasted into another page still shows its file. A file is never changed once it is there: a new image gets a new file.
+
+Storing a file writes it to `<name>.tmp`, renames it into place, then registers it in the table `media` (its kind, extension and size). A file that can't be registered is deleted again. A banner is an image like any other, which the page names in `pages.banner_media`.
+
+Which files a page uses (table `media_refs`) is worked out by the Rust side on every save: every string in the page's body and in its embedded whiteboards that is the name of a registered file counts, and so does its banner. A body or board that can't be read as JSON keeps the files it used before rather than losing them.
+
+A file no page uses is deleted after 24 hours, when a workspace is opened or closed (closing the app closes it too). The grace period lets undo bring back an image whose block was deleted and saved. Files in `media/` that aren't registered at all (left behind by a crash, or put there by hand) are deleted once they are 24 hours old. The row goes before the file, so a file that can't be deleted is only left behind, never named by a row while it's missing.
+
 While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
 
 # Documents
 
-Each document a user creates in the app is saved as a own folder within the `/notes` folder of the workspace. The name of the folder is a UUID. This UUID is the main identifier of the note. The structure of the files depends on the type of the document.
+Each document a user creates in the app is a page in `workspace.db`, identified by a UUID. The files it shows are in `media/` (see [Media files](#media-files)). Its folder in `notes/`, named by the same UUID, only holds its exports, and is made by the first one.
 
 ## Preamble: Markdown vs Markup
 
@@ -72,29 +87,13 @@ Markdown remains excellent for what it was designed for: readable, portable text
 
 A note's body is JSON in the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction), the main library for editing notes, kept in `workspace.db` (table `page_contents`). A whiteboard embedded in a note is a row of its own (table `embedded_boards`); the note holds only the board's uuid, so drawing on it never changes the note. A board's uuid is unique in the workspace: a whiteboard block copied into another note gets its own copy of the board the first time it shows there.
 
-Additional data, like images or pdfs, are saved in dedicated data folders within the page's folder, `notes/<uuid>/`. These data folders only exist when the page holds the respective file type. For example, if an image is imported to a page, this image will be saved into `<page_directory>/images`. The image file will get a UUID as filename.
+Images, PDFs and HTML files a note shows are media files (see [Media files](#media-files)): a picked, pasted or dropped file is copied into `media/` under a UUID filename, and the block shows that copy. Its banner is an image in `media/images/` too, named by the page.
 
-This creates the following file structure for a note page:
-
-```yaml
-<uuid>/
-├─ meta.json                 # Metadata about the document: its banner (the type, title and icon
-│                            #   are repeated there, but the ones in workspace.db count)
-│
-├─ images/                   # Optional folder to hold images (including gifs)
-├─ video/                    # Optional folder to hold videos
-├─ audio/                    # Optional folder to hold audio files
-├─ pdf/                      # Optional folder to hold pdfs
-└─ html/                     # Optional folder to hold the files of HTML embed blocks
-```
-
-### Embeded media
-
-A picked media file (images, video, audio, pdf) is copied into `<page_directory>/<media_type>` under a UUID filename, and the block shows that copy. Because embeded files stay with the page, it is save to move and copy the whole page directory.
+Markdown export writes `<title>.md` into the page's folder in `notes/`, with copies of the images and PDFs it shows in `images/` and `pdf/` next to it, so its links work.
 
 ### HTML embed files
 
-An HTML embed block shows a user's own HTML file and runs its scripts. When a file is picked, the app copies it into `<page_directory>/html` under a UUID filename, and the block shows that copy. To change the block, edit the copy in `html/` (the original file isn't read again). Every time the page opens, or Reload is pressed, the block reads the file again.
+An HTML embed block shows a user's own HTML file and runs its scripts. When a file is picked, the app copies it into `media/html/` under a UUID filename, and the block shows that copy. To change the block, edit the copy in `media/html/` (the original file isn't read again). Every time the page opens, or Reload is pressed, the block reads the file again.
 
 The file must be self-contained: put CSS in `<style>` and JavaScript in `<script>` tags inside the file. The block only reads that one file, so relative links to other files (stylesheets, scripts, images) don't load.
 
@@ -102,7 +101,7 @@ The file runs in a sandboxed frame. Its scripts run, but they can't reach the ap
 
 ## Whiteboard documents
 
-A whiteboard's body is its scene as JSON, kept in `workspace.db` like a note's. Its folder is the same as a note's.
+A whiteboard's body is its scene as JSON, kept in `workspace.db` like a note's. Its images are media files, like a note's.
 
 ## Syncronization of note files
 
@@ -112,7 +111,7 @@ The workspace is a folder on your device, so you keep full control over it. Don'
 
 ## Custom templates
 
-Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and is laid out like a copy of a page: the files of the page's folder (see [Note documents](#note-documents)) plus its body as `content.json` and its embedded whiteboards in `boards/`:
+Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and holds a copy of a page: its body as `content.json`, its `meta.json`, the media files it uses and its embedded whiteboards in `boards/`:
 
 ```yaml
 templates/<any_name>/
@@ -124,9 +123,9 @@ templates/<any_name>/
 └─ boards/                   # Embedded whiteboards, one <board uuid>.json each
 ```
 
-A new page gets a copy of the banner and the files in `images/`, `pdf/` and `html/` under the same names. Its embedded whiteboards are copied into `workspace.db` under new uuids, so two pages made from one template don't share a board. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
+A new page's files are copied into `media/`: those in `images/`, `pdf/` and `html/` keep their names, which its body refers to, and one that is in `media/` already is kept as it is, so a template used ten times stores its files once. A file not named `<uuid>.<ext>` is left out. The banner is stored as a new image. Its embedded whiteboards are copied into `workspace.db` under new uuids, so two pages made from one template don't share a board. Anything else in the folder is ignored. A folder without a readable `meta.json` or without a `content.json` isn't listed. The app creates the folder when it is opened from the Templates page.
 
-"Save as template" in a note's menu adds a template: it writes the page's body as `content.json`, its embedded whiteboards into `boards/`, and its `meta.json` with the current title and icon, and copies its banner and asset folders, into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
+"Save as template" in a note's menu adds a template: it writes the page's body as `content.json`, its embedded whiteboards into `boards/`, and its `meta.json` with the current title and icon, and copies the media files it uses into `images/`, `pdf/` and `html/` and its banner as `banner.<ext>`, into a new folder named after the page's title (with a number added when that name is taken). The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
 

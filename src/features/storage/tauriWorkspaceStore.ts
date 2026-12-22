@@ -3,8 +3,6 @@
 // src-tauri/src. Rust holds the open database and checks every rule (see
 // workspaceStore.ts); this only carries the calls across.
 //
-// The media methods aren't backed by the database yet. They reject, so a caller that
-// reaches one too early fails loudly rather than quietly losing data.
 // -----------------------------------------------------------------------
 
 import { invoke } from '@tauri-apps/api/core'
@@ -19,7 +17,6 @@ import type {
   PageMetaPatch,
   PageRow,
   StoredBoard,
-  UnusedMedia,
   WorkspaceStore,
 } from './workspaceStore'
 
@@ -45,10 +42,6 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
     }
     throw new WorkspaceStoreError(command, 'failed', String(err))
   }
-}
-
-function notYet(method: string): Promise<never> {
-  return Promise.reject(new Error(`${method} is not kept in the workspace database yet`))
 }
 
 export class TauriWorkspaceStore implements WorkspaceStore {
@@ -156,13 +149,9 @@ export class TauriWorkspaceStore implements WorkspaceStore {
     return call('save_settings', { settings })
   }
 
-  // ---- Not in the database yet ----
+  // ---- Media ----
 
-  registerMedia(_media: NewMedia): Promise<void> {
-    return notYet('registerMedia')
-  }
-
-  collectUnusedMedia(_graceMs: number): Promise<UnusedMedia[]> {
-    return notYet('collectUnusedMedia')
+  registerMedia(media: NewMedia): Promise<void> {
+    return call('register_media', { media })
   }
 }

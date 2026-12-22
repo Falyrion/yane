@@ -54,7 +54,7 @@
       default: EMPTY_DOC_JSON,
     },
     // The uuid of the page being edited. Extensions and node views read it through
-    // PageContext, e.g. to store images in this page's directory.
+    // PageContext, e.g. to open pages and link to others.
     pageUuid: {
       type: String,
       default: null,

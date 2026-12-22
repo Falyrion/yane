@@ -22,20 +22,23 @@ fn add_pages(conn: &Connection, uuids: &[&str]) {
             content: "{}".into(),
             content_version: 1,
             links: vec![],
-            media: vec![],
             boards: vec![],
         };
         create_page(conn, &page, T0).unwrap().expect("created");
     }
 }
 
-fn save(content: &str, links: &[&str], media: &[&str]) -> ContentSave {
-    ContentSave {
-        content: content.into(),
-        content_version: 1,
-        links: links.iter().map(|s| (*s).into()).collect(),
-        media: media.iter().map(|s| (*s).into()).collect(),
-    }
+fn save(content: &str, links: &[&str]) -> ContentSave {
+    ContentSave { content: content.into(), content_version: 1, links: links.iter().map(|s| (*s).into()).collect() }
+}
+
+const IMG: &str = "00000000-0000-4000-8000-000000000001";
+const UNKNOWN: &str = "00000000-0000-4000-8000-0000000000ff";
+
+// A body or scene that holds the given files, as an image block or item does.
+fn using(files: &[&str]) -> String {
+    let items: Vec<_> = files.iter().map(|f| serde_json::json!({ "type": "image", "src": format!("{f}.webp") })).collect();
+    serde_json::json!({ "items": items }).to_string()
 }
 
 fn board(scene: &str) -> StoredBoard {
@@ -85,7 +88,7 @@ fn a_page_that_does_not_exist_loads_as_missing() {
 fn a_save_replaces_the_body_and_counts_as_a_change() {
     let conn = db::open_in_memory();
     add_pages(&conn, &["p1"]);
-    let next = ContentSave { content_version: 2, ..save(r#"{"v":2}"#, &[], &[]) };
+    let next = ContentSave { content_version: 2, ..save(r#"{"v":2}"#, &[]) };
     assert!(save_page_content(&conn, "p1", &next, 3000).unwrap());
 
     let PageLoad::Ok { page, content, content_version } = load_page(&conn, "p1").unwrap() else { panic!("missing") };
@@ -99,7 +102,7 @@ fn a_save_never_brings_a_deleted_page_back() {
     add_pages(&conn, &["p1"]);
     delete_page(&conn, "p1", T0).unwrap();
 
-    assert!(!save_page_content(&conn, "p1", &save(r#"{"late":true}"#, &[], &[]), T0).unwrap());
+    assert!(!save_page_content(&conn, "p1", &save(r#"{"late":true}"#, &[]), T0).unwrap());
     assert_eq!(load_page(&conn, "p1").unwrap(), PageLoad::Missing);
     let rows: i64 = conn.query_row("SELECT COUNT(*) FROM page_contents", [], |row| row.get(0)).unwrap();
     assert_eq!(rows, 0);
@@ -110,13 +113,13 @@ fn a_save_replaces_the_links_without_missing_targets_or_the_page_itself() {
     let conn = db::open_in_memory();
     add_pages(&conn, &["p1", "p2", "p3"]);
 
-    save_page_content(&conn, "p1", &save("{}", &["p3", "p2", "p2", "p1", "gone"], &[]), T0).unwrap();
+    save_page_content(&conn, "p1", &save("{}", &["p3", "p2", "p2", "p1", "gone"]), T0).unwrap();
     assert_eq!(links_of(&conn), vec![("p1".into(), vec!["p2".into(), "p3".into()])]);
 
-    save_page_content(&conn, "p1", &save("{}", &["p3"], &[]), T0).unwrap();
+    save_page_content(&conn, "p1", &save("{}", &["p3"]), T0).unwrap();
     assert_eq!(links_of(&conn), vec![("p1".into(), vec!["p3".into()])]);
 
-    save_page_content(&conn, "p1", &save("{}", &[], &[]), T0).unwrap();
+    save_page_content(&conn, "p1", &save("{}", &[]), T0).unwrap();
     assert!(links_of(&conn).is_empty());
 }
 
@@ -124,13 +127,43 @@ fn a_save_replaces_the_links_without_missing_targets_or_the_page_itself() {
 fn a_save_replaces_the_media_refs_and_their_usage() {
     let conn = db::open_in_memory();
     add_pages(&conn, &["p1"]);
-    register_image(&conn, "img");
+    register_image(&conn, IMG);
 
-    save_page_content(&conn, "p1", &save("{}", &[], &["img", "unknown"]), T0 + DAY).unwrap();
-    assert_eq!(unused_since(&conn, "img"), None);
+    save_page_content(&conn, "p1", &save(&using(&[IMG, UNKNOWN]), &[]), T0 + DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), None);
 
-    save_page_content(&conn, "p1", &save("{}", &[], &[]), T0 + 2 * DAY).unwrap();
-    assert_eq!(unused_since(&conn, "img"), Some(T0 + 2 * DAY));
+    save_page_content(&conn, "p1", &save("{}", &[]), T0 + 2 * DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), Some(T0 + 2 * DAY));
+}
+
+#[test]
+fn a_body_that_does_not_parse_keeps_the_files_it_used() {
+    let conn = db::open_in_memory();
+    add_pages(&conn, &["p1"]);
+    register_image(&conn, IMG);
+    save_page_content(&conn, "p1", &save(&using(&[IMG]), &[]), T0 + DAY).unwrap();
+
+    save_page_content(&conn, "p1", &save("{ broken", &[]), T0 + 2 * DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), None);
+}
+
+#[test]
+fn the_images_on_an_embedded_board_count_for_its_note() {
+    let conn = db::open_in_memory();
+    add_pages(&conn, &["note"]);
+    register_image(&conn, IMG);
+
+    save_board(&conn, "note", "b1", &board(&using(&[IMG])), T0 + DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), None, "a board save adds them");
+    save_page_content(&conn, "note", &save("{}", &[]), T0 + 2 * DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), None, "and a save of the note's body keeps them");
+
+    save_board(&conn, "note", "b1", &board(&using(&[])), T0 + 3 * DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), Some(T0 + 3 * DAY));
+
+    save_board(&conn, "note", "b1", &board(&using(&[IMG])), T0 + 4 * DAY).unwrap();
+    delete_boards_except(&conn, "note", &[], T0 + 5 * DAY).unwrap();
+    assert_eq!(unused_since(&conn, IMG), Some(T0 + 5 * DAY), "deleting the board drops them");
 }
 
 // -----------------------------------------------------------------------------------------
@@ -204,7 +237,7 @@ fn deletes_only_the_boards_of_that_page_that_are_not_kept() {
     save_board(&conn, "note", "drop", &board(""), T0).unwrap();
     save_board(&conn, "other", "foreign", &board(""), T0).unwrap();
 
-    delete_boards_except(&conn, "note", &["keep".into()]).unwrap();
+    delete_boards_except(&conn, "note", &["keep".into()], T0).unwrap();
     assert!(load_board(&conn, "keep").unwrap().is_some());
     assert_eq!(load_board(&conn, "drop").unwrap(), None);
     assert!(load_board(&conn, "foreign").unwrap().is_some());
@@ -241,6 +274,6 @@ fn values_reach_the_webview_in_its_shape() {
     );
 
     let save: ContentSave =
-        serde_json::from_value(serde_json::json!({ "content": "{}", "contentVersion": 1, "links": [], "media": [] })).unwrap();
+        serde_json::from_value(serde_json::json!({ "content": "{}", "contentVersion": 1, "links": [] })).unwrap();
     assert_eq!(save.content_version, 1);
 }

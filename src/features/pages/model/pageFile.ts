@@ -32,9 +32,9 @@ export interface PageMeta {
   banner?: PageBanner
 }
 
-// A banner's file is a bare `banner.<ext>` name in the page folder. Anything else
-// (a path, another file of the page) is refused, since the name is joined into a
-// path on disk.
+// In a page folder copy (a template), the banner's file is a bare `banner.<ext>` name.
+// Anything else (a path, another file of the page) is refused, since the name is joined
+// into a path on disk.
 const BANNER_FILE = /^banner\.[a-z0-9]{1,5}$/
 
 // Read a stored banner. Returns null for anything that isn't one. A crop position

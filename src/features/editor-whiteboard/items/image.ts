@@ -91,7 +91,4 @@ export const imageType: ItemType = {
   hitTest(item, x, y, tolerance) {
     return x >= item.x - tolerance && x <= item.x + item.w + tolerance && y >= item.y - tolerance && y <= item.y + item.h + tolerance
   },
-  mediaRefs(item: BoardItem) {
-    return typeof item.src === 'string' ? [item.src] : []
-  },
 }

@@ -3,11 +3,14 @@
 // gone reports false and changes nothing, links to pages that don't exist are dropped, and
 // times are set here.
 //
-// A page's body, links and media refs are saved in one transaction, so they always match.
+// A page's body, its links and the refs to the media it uses (worked out in media.rs) are
+// saved in one transaction, so they always match. Saving or deleting an embedded board updates
+// its note's media refs too, as the images on a board count for the note it's in.
 // The functions take the connection and the time, so the tests can run them directly; the
 // commands at the end only add the open workspace and the clock.
 
-use crate::pages::{immediate, page_exists, page_row, set_links, set_media_refs, PageRow};
+use crate::media::refresh_page_media;
+use crate::pages::{immediate, page_exists, page_row, set_links, PageRow};
 use crate::workspace::{with_open_workspace, WorkspaceError};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -31,7 +34,6 @@ pub struct ContentSave {
     pub content: String,
     pub content_version: i64,
     pub links: Vec<String>,
-    pub media: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -83,7 +85,7 @@ pub fn save_page_content(conn: &Connection, uuid: &str, save: &ContentSave, now:
     }
     tx.execute("UPDATE pages SET updated_at = ?2 WHERE uuid = ?1", params![uuid, now])?;
     set_links(&tx, uuid, &save.links)?;
-    set_media_refs(&tx, uuid, &save.media, now)?;
+    refresh_page_media(&tx, uuid, now)?;
     tx.commit()?;
     Ok(true)
 }
@@ -145,12 +147,15 @@ pub fn save_board(conn: &Connection, page: &str, uuid: &str, board: &StoredBoard
          WHERE embedded_boards.page_uuid = excluded.page_uuid",
         params![uuid, page, board.scene, board.content_version, now],
     )?;
+    if changed > 0 {
+        refresh_page_media(&tx, page, now)?;
+    }
     tx.commit()?;
     Ok(changed > 0)
 }
 
 // Deletes the boards of `page` that aren't in `keep`: those whose blocks were deleted.
-pub fn delete_boards_except(conn: &Connection, page: &str, keep: &[String]) -> Result<(), WorkspaceError> {
+pub fn delete_boards_except(conn: &Connection, page: &str, keep: &[String], now: i64) -> Result<(), WorkspaceError> {
     let keep: HashSet<&str> = keep.iter().map(String::as_str).collect();
     let tx = immediate(conn)?;
     let boards: Vec<String> = {
@@ -158,8 +163,13 @@ pub fn delete_boards_except(conn: &Connection, page: &str, keep: &[String]) -> R
         let uuids = stmt.query_map([page], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
         uuids
     };
+    let mut deleted = false;
     for board in boards.iter().filter(|board| !keep.contains(board.as_str())) {
         tx.execute("DELETE FROM embedded_boards WHERE uuid = ?1", [board])?;
+        deleted = true;
+    }
+    if deleted {
+        refresh_page_media(&tx, page, now)?;
     }
     tx.commit()?;
     Ok(())
@@ -210,7 +220,7 @@ pub mod commands {
 
     #[tauri::command]
     pub async fn delete_boards_except(app: tauri::AppHandle, page_uuid: String, keep: Vec<String>) -> Result<(), WorkspaceError> {
-        with_open_workspace(app, move |w| super::delete_boards_except(&w.conn, &page_uuid, &keep)).await
+        with_open_workspace(app, move |w| super::delete_boards_except(&w.conn, &page_uuid, &keep, now_ms())).await
     }
 }
 
