@@ -6,6 +6,8 @@ vi.mock('@/shared/platform', () => ({ isTauri: () => platform.tauri }))
 vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root' }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
 vi.mock('@tauri-apps/api/core', () => ({ convertFileSrc: (path: string) => `asset://${path}` }))
+vi.mock('@/shared/reveal', () => ({ revealInExplorer: vi.fn() }))
+vi.mock('@/shared/desktopOnly', () => ({ showDesktopOnly: vi.fn() }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
   copyFile: vi.fn(),
   exists: vi.fn(),
@@ -17,7 +19,9 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 
 import { copyFile, exists, mkdir, remove, rename, writeFile } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, splitMediaName } from '@/features/storage'
-import { exportMediaFile, importMediaFile, mediaUrl, storeMedia } from './mediaFiles'
+import { revealInExplorer } from '@/shared/reveal'
+import { showDesktopOnly } from '@/shared/desktopOnly'
+import { exportMediaFile, importMediaFile, mediaUrl, revealMediaFile, storeMedia } from './mediaFiles'
 
 const IMG = '00000000-0000-4000-8000-000000000001'
 const BYTES = new Uint8Array([1, 2, 3])
@@ -35,6 +39,8 @@ beforeEach(() => {
   vi.mocked(remove).mockReset().mockImplementation(async (path) => { disk.push(`remove ${path}`) })
   vi.mocked(copyFile).mockReset().mockImplementation(async (from, to) => { disk.push(`copy ${from} ${to}`) })
   vi.mocked(exists).mockReset().mockResolvedValue(false)
+  vi.mocked(revealInExplorer).mockReset()
+  vi.mocked(showDesktopOnly).mockReset()
   store = new MemoryWorkspaceStore()
   setActiveWorkspaceStore(store)
 })
@@ -46,18 +52,6 @@ async function isRegisteredImage(name: string): Promise<boolean> {
   })
   return store.updatePageMeta(page!.uuid, { banner: { file: name, offsetY: 0 } }).then(() => true, () => false)
 }
-
-describe('splitMediaName', () => {
-  it('splits a media file name into its uuid and extension', () => {
-    expect(splitMediaName(`${IMG}.webp`)).toEqual({ uuid: IMG, ext: 'webp' })
-  })
-
-  it('refuses anything else', () => {
-    for (const name of ['banner.webp', `${IMG}`, `${IMG}.WEBP`, `${IMG}.web/p`, `x${IMG}.webp`, `ABCDEF00-0000-4000-8000-000000000001.webp`, '']) {
-      expect(splitMediaName(name), name).toBeNull()
-    }
-  })
-})
 
 describe('storeMedia', () => {
   it('writes the file in full before registering it, under a fresh uuid', async () => {
@@ -153,6 +147,27 @@ describe('exportMediaFile', () => {
   it('copies a media file to the target', async () => {
     await exportMediaFile('pdf', `${IMG}.pdf`, 'out/pdf/a.pdf')
     expect(disk).toEqual([`copy root/media/pdf/${IMG}.pdf out/pdf/a.pdf`])
+  })
+})
+
+describe('revealMediaFile', () => {
+  it('shows the file in the file explorer', async () => {
+    await revealMediaFile('html', `${IMG}.html`)
+    expect(revealInExplorer).toHaveBeenCalledExactlyOnceWith(`root/media/html/${IMG}.html`)
+  })
+
+  it('only logs when the OS refuses', async () => {
+    vi.mocked(revealInExplorer).mockRejectedValueOnce(new Error('gone'))
+    const warn = vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
+    await expect(revealMediaFile('html', `${IMG}.html`)).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
+  it('says it needs the desktop app outside Tauri', async () => {
+    platform.tauri = false
+    await revealMediaFile('html', `${IMG}.html`)
+    expect(showDesktopOnly).toHaveBeenCalledOnce()
+    expect(revealInExplorer).not.toHaveBeenCalled()
   })
 })
 

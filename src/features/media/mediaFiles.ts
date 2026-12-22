@@ -4,6 +4,8 @@ import { join } from '@tauri-apps/api/path'
 import { activeWorkspaceStore, splitMediaName, type MediaKind } from '@/features/storage'
 import { getNotesRoot } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
+import { showDesktopOnly } from '@/shared/desktopOnly'
+import { revealInExplorer } from '@/shared/reveal'
 
 // Where media files live: in the workspace's media/ folder, one folder per kind,
 //   <root>/media/images/<uuid>.<ext>   images of notes and whiteboards, and banners
@@ -34,6 +36,21 @@ export function mediaFolder(kind: MediaKind): string {
 // The absolute path of a media file. Desktop only.
 export function mediaPath(kind: MediaKind, name: string): Promise<string> {
   return join(getNotesRoot(), MEDIA_DIR, FOLDERS[kind], name)
+}
+
+// Shows a media file in the OS file explorer, selected, e.g. an HTML block's file, which is
+// meant to be edited by hand. Outside Tauri it only says that this is a desktop app feature.
+// Best-effort: a file that is gone or an OS that refuses is only logged.
+export async function revealMediaFile(kind: MediaKind, name: string): Promise<void> {
+  if (!isTauri()) {
+    showDesktopOnly()
+    return
+  }
+  try {
+    await revealInExplorer(await mediaPath(kind, name))
+  } catch (err) {
+    console.warn(`[media] couldn't reveal ${name}:`, err)
+  }
 }
 
 // Stores `bytes` as a new media file and returns its name. The file is written in full

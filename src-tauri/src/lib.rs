@@ -2,6 +2,7 @@ use tauri::Manager;
 
 mod content;
 mod db;
+mod export;
 mod location;
 mod media;
 mod pages;
@@ -310,6 +311,7 @@ pub fn run() {
       state::commands::load_settings,
       state::commands::save_settings,
       media::commands::register_media,
+      export::commands::export_markdown,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has

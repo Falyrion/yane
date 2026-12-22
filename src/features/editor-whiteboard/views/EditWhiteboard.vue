@@ -2,7 +2,7 @@
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PageError, TopBar, readPageView, revealPageInExplorer, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
+import { PageError, TopBar, readPageView, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
 import BoardCanvas from '@/features/editor-whiteboard/components/BoardCanvas.vue'
 import BoardMenu from '@/features/editor-whiteboard/components/BoardMenu.vue'
 import { collectPageLinks } from '@/features/editor-whiteboard/items/pageReference'
@@ -173,7 +173,6 @@ onBeforeUnmount(() => {
           @update:show-grid="canvas?.setShowGrid($event)"
           @update:snap-to-grid="canvas?.setSnapToGrid($event)"
           @clear="canvas?.session.clearBoard()"
-          @reveal="revealPageInExplorer(props.uuid)"
           @delete="deletePage(props.uuid)"
           @close="close"
         />

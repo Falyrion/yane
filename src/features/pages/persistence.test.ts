@@ -13,9 +13,6 @@ let tauri = true
 vi.mock('@/shared/platform', () => ({ isTauri: () => tauri }))
 vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root', WORKSPACE_DIRNAME: '.yane' }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
-vi.mock('@/shared/reveal', () => ({ revealInExplorer: vi.fn() }))
-// Reached through the media feature. Its index holds components this test can't load.
-vi.mock('@/features/settings', () => ({ currentSettings: () => ({ optimizeImages: false }) }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readTextFile: async (path: string) => {
     if (fs.locked.has(path)) throw new Error('locked')
@@ -28,27 +25,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
     if (!fs.dirs.has(dir)) throw new Error('no such directory')
     fs.files.set(path, text)
   }),
-  rename: vi.fn(async (from: string, to: string) => {
-    fs.files.set(to, fs.files.get(from)!)
-    fs.files.delete(from)
-  }),
   exists: async (path: string) => fs.files.has(path) || fs.locked.has(path) || fs.dirs.has(path),
-  mkdir: vi.fn(async (path: string) => { fs.dirs.add(path) }),
-  copyFile: vi.fn(async (from: string, to: string) => {
-    const text = fs.files.get(from)
-    if (text === undefined) throw new Error('not found')
-    if (!fs.dirs.has(to.slice(0, to.lastIndexOf('/')))) throw new Error('no such directory')
-    fs.files.set(to, text)
-  }),
-  readDir: async (path: string) => {
-    if (!fs.dirs.has(path)) throw new Error('not found')
-    const within = (entry: string) => entry.startsWith(`${path}/`) && !entry.slice(path.length + 1).includes('/')
-    const entry = (full: string, isFile: boolean) => ({ name: full.slice(path.length + 1), isFile, isDirectory: !isFile, isSymlink: false })
-    return [
-      ...[...fs.dirs].filter(within).map((dir) => entry(dir, false)),
-      ...[...fs.files.keys()].filter(within).map((file) => entry(file, true)),
-    ]
-  },
   remove: vi.fn(async (path: string) => {
     fs.dirs.delete(path)
     for (const file of [...fs.files.keys()]) {
@@ -57,21 +34,15 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   }),
 }))
 
-import { writeTextFile, rename, remove } from '@tauri-apps/plugin-fs'
+import { writeTextFile, remove } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
-import { revealInExplorer } from '@/shared/reveal'
-import { loadPage, readPageView, removePageFromDisk, savePageContent, savePageExport, writePageView } from './persistence'
+import { loadPage, readPageView, removePageFromDisk, savePageContent, writePageView } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
 
-const DIR = 'root/notes/page'
-
-// Media files as the app names them.
+// A media file as the app names them.
 const IMG = '00000000-0000-4000-8000-00000000000a.webp'
-const GIF = '00000000-0000-4000-8000-00000000000b.gif'
-const PDF = '00000000-0000-4000-8000-00000000000c.pdf'
-const HTML = '00000000-0000-4000-8000-00000000000d.html'
 const uuidOf = (name: string) => name.slice(0, name.indexOf('.'))
 
 const options = {
@@ -227,45 +198,6 @@ describe('savePageContent', () => {
   })
 })
 
-describe('savePageExport', () => {
-  const MD = `${DIR}/Plan.md`
-  const markdown = `# Plan\n\n![](./images/${IMG})\n[Spec](./pdf/${PDF})\n![](./images/${GIF})\n![](./images/not-ours.png)\n`
-
-  it('writes the file into the page folder, with the media it links to, and reveals it', async () => {
-    vi.spyOn(console, 'warn').mockImplementationOnce(() => {})
-    await addMedia(IMG)
-    await addMedia(PDF)
-
-    expect(await savePageExport('page', 'Plan.md', markdown)).toBe(true)
-    expect(writeTextFile).toHaveBeenCalledWith(`${MD}.tmp`, markdown)
-    expect(rename).toHaveBeenCalledWith(`${MD}.tmp`, MD)
-    expect(fs.files.get(MD)).toBe(markdown)
-    expect(fs.files.get(`${DIR}/images/${IMG}`)).toBe(IMG)
-    expect(fs.files.get(`${DIR}/pdf/${PDF}`)).toBe(PDF)
-    expect(fs.files.has(`${DIR}/images/${GIF}`), 'a file that is gone is left out').toBe(false)
-    expect(revealInExplorer).toHaveBeenCalledWith(MD)
-  })
-
-  it('replaces an earlier export, one write after the other', async () => {
-    await Promise.all(['v1', 'v2', 'v3'].map((text) => savePageExport('page', 'Plan.md', text)))
-    expect(fs.files.get(MD)).toBe('v3')
-    expect(fs.files.has(`${MD}.tmp`)).toBe(false)
-  })
-
-  it('keeps the old file when staging fails', async () => {
-    await savePageExport('page', 'Plan.md', 'v1')
-    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
-    await expect(savePageExport('page', 'Plan.md', 'v2')).rejects.toThrow('disk full')
-    expect(fs.files.get(MD)).toBe('v1')
-  })
-
-  it('does nothing without a filesystem', async () => {
-    tauri = false
-    expect(await savePageExport('page', 'Plan.md', markdown)).toBe(false)
-    expect(fs.files.size).toBe(0)
-  })
-})
-
 describe('page views', () => {
   it('reads back a view saved just before, without waiting for the save', async () => {
     await store.createPage(newPage('page'))
@@ -285,15 +217,11 @@ describe('page views', () => {
 })
 
 describe('removePageFromDisk', () => {
-  it('deletes the folder and blocks later exports', async () => {
+  it('deletes the folder', async () => {
     fs.dirs.add('root/notes/deleted-1')
     fs.files.set('root/notes/deleted-1/Plan.md', '# Plan')
 
     await removePageFromDisk('deleted-1')
-    expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
-    expect(fs.files.size).toBe(0)
-
-    expect(await savePageExport('deleted-1', 'Plan.md', '# Plan')).toBe(false)
     expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
     expect(fs.files.size).toBe(0)
   })

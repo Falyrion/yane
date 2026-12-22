@@ -1,6 +1,7 @@
 import type { AnyExtension, JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import { isStoredImageRef, isStoredPdfRef } from '@/features/media'
+import { splitMediaName } from '@/features/storage'
 import {
   placeItem,
   readItems,
@@ -10,18 +11,19 @@ import { rangeLabel } from '@/features/editor-note/tiptap/extensions/timeline-bl
 import { i18n } from '@/shared/i18n'
 import { safeFileName } from '@/shared/fileName'
 
-// Turns a note into the Markdown file "Export as Markdown" writes into the page's
-// folder (notes/<pageUuid>/<title>.md). The editor's extensions do the actual
-// serializing (@tiptap/markdown reads each one's `renderMarkdown`); this module first
-// rewrites the document into what Markdown can say:
-//   - images point into the page's images/ folder, which sits next to the file
+// Turns a note into the Markdown file "Export as Markdown" writes (see
+// exportMarkdown.ts), and names the media files it links to, which are copied next to
+// it. The editor's extensions do the actual serializing (@tiptap/markdown reads each
+// one's `renderMarkdown`); this module first rewrites the document into what Markdown
+// can say:
+//   - images point into an images/ folder next to the file
 //   - a spoiler is written between `||`, as in Discord
 //   - formatting Markdown has no syntax for (colour, underline, sub/superscript, etc.) is
 //     dropped, keeping the text; alignment is an attribute nothing renders anyway
 //   - a table of contents becomes a plain nested list of the headings
 //   - a timeline becomes its title, then a list of its items with their dates
 //   - a page reference becomes its page's title as plain text
-//   - a PDF block becomes a link with its name to the file in the page's pdf/ folder
+//   - a PDF block becomes a link with its name to the file in a pdf/ folder next to it
 //   - an HTML embed becomes a line saying it can't be exported
 //   - emoji become their character instead of a `:shortcode:`
 //   - checklists become plain bullet lists
@@ -43,11 +45,25 @@ export interface MarkdownExportOptions {
 // mark is dropped and its text kept.
 const MARKDOWN_MARKS = new Set(['bold', 'italic', 'strike', 'code', 'link', 'spoiler'])
 
-// Where a page's images sit, relative to the exported file.
+// Where the images sit, relative to the exported file.
 const IMAGES_DIR = './images/'
 
-// Where a page's PDFs sit, relative to the exported file.
+// Where the PDFs sit, relative to the exported file.
 const PDF_DIR = './pdf/'
+
+// A media file the export links to, which goes next to it: images in images/, PDFs in pdf/.
+export interface ExportedFile {
+  kind: 'image' | 'pdf'
+  name: string
+}
+
+// A note as a Markdown file, and the media files it links to.
+export interface MarkdownExport {
+  text: string
+  // Each once, in the order of their first link. Only files named as media files
+  // (`<uuid>.<ext>`): a link to anything else is written, but there's nothing to copy.
+  files: ExportedFile[]
+}
 
 // The characters @tiptap/markdown escapes in text, for the title it doesn't write.
 function escapeText(text: string): string {
@@ -178,6 +194,13 @@ function isEmptyParagraph(node: JSONContent): boolean {
 interface RewriteContext {
   options: MarkdownExportOptions
   toc: JSONContent | null
+  // The media files linked so far, by name.
+  files: Map<string, ExportedFile>
+}
+
+// Notes that the export links to `name`, for copying it next to the file.
+function linkFile(context: RewriteContext, kind: ExportedFile['kind'], name: string) {
+  if (splitMediaName(name) && !context.files.has(name)) context.files.set(name, { kind, name })
 }
 
 function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] {
@@ -217,6 +240,7 @@ function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] 
       const name = (typeof node.attrs?.name === 'string' ? node.attrs.name.trim() : '') || i18n.global.t('editorNote.pdf.untitled')
       const src = node.attrs?.src
       if (typeof src !== 'string' || !isStoredPdfRef(src)) return [paragraph(name)]
+      linkFile(context, 'pdf', src)
       return [{ type: 'paragraph', content: [{ type: 'text', text: name, marks: [{ type: 'link', attrs: { href: PDF_DIR + src } }] }] }]
     }
 
@@ -257,6 +281,7 @@ function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] 
   if (node.type === 'image') {
     const src = node.attrs?.src
     if (typeof src === 'string' && isStoredImageRef(src)) {
+      linkFile(context, 'image', src)
       result.attrs = { ...node.attrs, src: IMAGES_DIR + src }
     }
   }
@@ -279,24 +304,37 @@ function calloutQuote(node: JSONContent, context: RewriteContext): JSONContent {
   return { ...quote, content }
 }
 
+// The document rewritten into what Markdown can say (see the top of this file), and the
+// media files it links to.
+function rewriteDoc(doc: JSONContent, options: MarkdownExportOptions): { doc: JSONContent, files: ExportedFile[] } {
+  const context: RewriteContext = { options, toc: tocList(collectHeadings(doc, options)), files: new Map() }
+  const rewritten = rewriteNode(doc, context)[0]
+  return { doc: rewritten, files: [...context.files.values()] }
+}
+
 // The document rewritten into what Markdown can say (see the top of this file).
 export function prepareForMarkdown(doc: JSONContent, options: MarkdownExportOptions): JSONContent {
-  const context: RewriteContext = { options, toc: tocList(collectHeadings(doc, options)) }
-  return rewriteNode(doc, context)[0]
+  return rewriteDoc(doc, options).doc
 }
 
 // The whole Markdown file: the page's title as its heading, then the note.
 // `extensions` are the editor's, which say how each node is written.
 export function noteToMarkdown(doc: JSONContent, extensions: AnyExtension[], options: MarkdownExportOptions): string {
+  return noteToMarkdownExport(doc, extensions, options).text
+}
+
+// The Markdown file (see noteToMarkdown) and the media files it links to.
+export function noteToMarkdownExport(doc: JSONContent, extensions: AnyExtension[], options: MarkdownExportOptions): MarkdownExport {
   const manager = new MarkdownManager({ extensions })
+  const prepared = rewriteDoc(doc, options)
   // Block by block, so each is set apart by exactly one blank line: some handlers
   // (tables) add line breaks of their own around what they write.
-  const body = (prepareForMarkdown(doc, options).content ?? [])
+  const body = (prepared.doc.content ?? [])
     .map((block) => manager.serialize({ type: 'doc', content: [block] }).replace(/^\n+|\n+$/g, ''))
     .filter((block) => block.trim())
     .join('\n\n')
   const heading = `# ${escapeText(options.title.trim() || i18n.global.t('common.untitled'))}`
-  return body ? `${heading}\n\n${body}\n` : `${heading}\n`
+  return { text: body ? `${heading}\n\n${body}\n` : `${heading}\n`, files: prepared.files }
 }
 
 // -----------------------------------------------------------------------------

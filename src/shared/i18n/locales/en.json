@@ -224,8 +224,6 @@
       "openInNewTab": "Open in new tab",
       "addFavourite": "Pin page",
       "removeFavourite": "Remove pin",
-      "revealExplorer": "Reveal in file explorer",
-      "revealFinder": "Reveal in Finder",
       "importMarkdown": "Import Markdown"
     },
     "error": {
@@ -372,8 +370,6 @@
       "showGrid": "Show grid",
       "snapToGrid": "Snap to grid",
       "exportJpeg": "Export as JPEG",
-      "revealExplorer": "Reveal in file explorer",
-      "revealFinder": "Reveal in Finder",
       "clear": "Clear canvas",
       "delete": "Delete canvas",
       "elementCount": "{n} element | {n} elements",
@@ -486,8 +482,6 @@
       "exportPdf": "Export as PDF",
       "print": "Print",
       "template": "Save as template",
-      "revealExplorer": "Reveal in file explorer",
-      "revealFinder": "Reveal in Finder",
       "delete": "Delete page",
       "blockCount": "{n} block | {n} blocks"
     },
@@ -625,6 +619,8 @@
       "notHtml": "Choose an HTML file (.html or .htm).",
       "saveFailed": "The HTML file couldn't be copied into the page.",
       "reload": "Reload",
+      "revealExplorer": "Reveal in file explorer",
+      "revealFinder": "Reveal in Finder",
       "resize": "Drag to change the height",
       "exportPlaceholder": "Embedded HTML (cannot be exported)"
     },

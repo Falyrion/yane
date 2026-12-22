@@ -19,11 +19,9 @@ import { useDeletePage } from '@/features/pages/composables/useDeletePage'
 import { useFavouritesStore } from '@/features/pages/stores/useFavouritesStore'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { useTabsStore } from '@/features/pages/stores/useTabsStore'
-import { revealPageInExplorer } from '@/features/pages/persistence'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import type { PageType } from '@/features/pages/model/types'
 import { useI18n } from 'vue-i18n'
-import { isMacOS } from '@/shared/platform'
 
 const { t } = useI18n()
 
@@ -31,9 +29,6 @@ const { t } = useI18n()
 // uuid, or at the tree's root (null). The note editor does the importing, which this
 // feature can't reach, so the app passes it on (see Sidebar).
 const emit = defineEmits<{ importMarkdown: [parentUuid: string | null] }>()
-
-// macOS calls its file manager Finder; elsewhere it's the file explorer.
-const mac = isMacOS()
 
 const { state, close } = useFileTreeContextMenu()
 const { expand } = useFileTreeCollapse()
@@ -88,15 +83,6 @@ function deleteNode() {
 function toggleFavourite() {
   if (!state.node) return
   favouritesStore.toggle(state.node.uuid)
-  close()
-}
-
-// Open the notes folder in the OS file explorer, highlighting the page's folder
-// (notes/<uuid>/). Outside Tauri it says this needs the desktop app; the reveal is
-// best-effort, so we close the menu regardless.
-function revealInExplorer() {
-  if (!state.node) return
-  void revealPageInExplorer(state.node.uuid)
   close()
 }
 
@@ -239,14 +225,6 @@ onBeforeUnmount(() => {
       </button>
       
       <!-- <div class="file-tree-menu__divider"></div> -->
-
-      <!-- Open on disk -->
-      <button type="button" class="file-tree-menu__item" @click.prevent="revealInExplorer">
-        <span class="file-tree-menu__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor"><path d="M200-800v241-1 400-640 200-200Zm0 720q-33 0-56.5-23.5T120-160v-640q0-33 23.5-56.5T200-880h320l240 240v100q-19-8-39-12.5t-41-6.5v-41H480v-200H200v640h241q16 24 36 44.5T521-80H200Zm531-149q29-29 29-71t-29-71q-29-29-71-29t-71 29q-29 29-29 71t29 71q29 29 71 29t71-29ZM864-40 756-148q-21 14-45.5 21t-50.5 7q-75 0-127.5-52.5T480-300q0-75 52.5-127.5T660-480q75 0 127.5 52.5T840-300q0 26-7 50.5T812-204L920-96l-56 56Z"/></svg>
-        </span>
-        <span class="file-tree-menu__label">{{ t(mac ? 'pages.contextMenu.revealFinder' : 'pages.contextMenu.revealExplorer') }}</span>
-      </button>
 
       <div class="file-tree-menu__divider"></div>
 

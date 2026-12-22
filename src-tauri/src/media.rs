@@ -205,7 +205,7 @@ pub(crate) fn refresh_usage<'a>(
 // Collecting
 // -----------------------------------------------------------------------------------------
 
-fn media_path(root: &Path, folder: &str, name: &str) -> PathBuf {
+pub(crate) fn media_path(root: &Path, folder: &str, name: &str) -> PathBuf {
     root.join(MEDIA_DIR).join(folder).join(name)
 }
 

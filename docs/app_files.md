@@ -16,7 +16,7 @@ A workspace folder has the following structure:
 │  ├─ images/                # Images of notes and whiteboards, and banners
 │  ├─ pdf/
 │  └─ html/                  # The files of HTML embed blocks
-├─ notes/                    # One sub-folder per page, for its exports
+├─ notes/                    # Still created, but nothing is written to it anymore
 ├─ themes/                   # Folder for custom themes
 │  └─ <custom_theme>.css
 ├─ templates/                # Folder for custom templates. One sub-folder per template.
@@ -71,7 +71,7 @@ While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so
 
 # Documents
 
-Each document a user creates in the app is a page in `workspace.db`, identified by a UUID. The files it shows are in `media/` (see [Media files](#media-files)). Its folder in `notes/`, named by the same UUID, only holds its exports, and is made by the first one.
+Each document a user creates in the app is a page in `workspace.db`, identified by a UUID. The files it shows are in `media/` (see [Media files](#media-files)). A page has no folder or file of its own.
 
 ## Preamble: Markdown vs Markup
 
@@ -89,11 +89,13 @@ A note's body is JSON in the [file format of TipTap](https://tiptap.dev/docs/edi
 
 Images, PDFs and HTML files a note shows are media files (see [Media files](#media-files)): a picked, pasted or dropped file is copied into `media/` under a UUID filename, and the block shows that copy. Its banner is an image in `media/images/` too, named by the page.
 
-Markdown export writes `<title>.md` into the page's folder in `notes/`, with copies of the images and PDFs it shows in `images/` and `pdf/` next to it, so its links work.
+"Export as Markdown" asks where to save the file, starting in Downloads with the note's title as its name. It writes `<title>.md` there, with copies of the images and PDFs it shows in `images/` and `pdf/` next to it, so its links work in any Markdown editor. Files already in those folders are replaced when they have the same name (the same UUID is the same file), and an image or PDF missing from `media/` is left out. The browser version downloads the `.md` file alone.
+
+"Import Markdown" (in the page tree's menu) makes a note of each picked Markdown file. The images and PDFs it shows, found next to the file or anywhere in the Obsidian vault it's in, are copied into `media/` under new UUID filenames, so the note keeps working when the originals are moved. One that isn't found is left as text.
 
 ### HTML embed files
 
-An HTML embed block shows a user's own HTML file and runs its scripts. When a file is picked, the app copies it into `media/html/` under a UUID filename, and the block shows that copy. To change the block, edit the copy in `media/html/` (the original file isn't read again). Every time the page opens, or Reload is pressed, the block reads the file again.
+An HTML embed block shows a user's own HTML file and runs its scripts. When a file is picked, the app copies it into `media/html/` under a UUID filename, and the block shows that copy. To change the block, edit the copy in `media/html/` (the original file isn't read again): the block's "Reveal in file explorer" button shows it. Every time the page opens, or Reload is pressed, the block reads the file again.
 
 The file must be self-contained: put CSS in `<style>` and JavaScript in `<script>` tags inside the file. The block only reads that one file, so relative links to other files (stylesheets, scripts, images) don't load.
 

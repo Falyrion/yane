@@ -224,8 +224,6 @@
             "openInNewTab": "In neuem Tab öffnen",
             "addFavourite": "Pin hinzufügen",
             "removeFavourite": "Pin entfernen",
-            "revealExplorer": "Im Datei-Explorer anzeigen",
-            "revealFinder": "Im Finder anzeigen",
             "importMarkdown": "Markdown importieren"
         },
         "error": {
@@ -372,8 +370,6 @@
             "showGrid": "Raster anzeigen",
             "snapToGrid": "Am Raster ausrichten",
             "exportJpeg": "Als JPEG exportieren",
-            "revealExplorer": "Im Datei-Explorer anzeigen",
-            "revealFinder": "Im Finder anzeigen",
             "clear": "Leinwand leeren",
             "delete": "Leinwand löschen",
             "elementCount": "{n} Element | {n} Elemente",
@@ -486,8 +482,6 @@
             "exportPdf": "Als PDF exportieren",
             "print": "Drucken",
             "template": "Als Vorlage speichern",
-            "revealExplorer": "Im Datei-Explorer anzeigen",
-            "revealFinder": "Im Finder anzeigen",
             "delete": "Seite löschen",
             "blockCount": "{n} Block | {n} Blöcke"
         },
@@ -625,6 +619,8 @@
             "notHtml": "Wähle eine HTML-Datei (.html oder .htm).",
             "saveFailed": "Die HTML-Datei konnte nicht in die Seite kopiert werden.",
             "reload": "Neu laden",
+            "revealExplorer": "Im Datei-Explorer anzeigen",
+            "revealFinder": "Im Finder anzeigen",
             "resize": "Ziehen, um die Größe zu ändern",
             "exportPlaceholder": "Eingebettetes HTML (kann nicht exportiert werden)"
         },

@@ -92,6 +92,9 @@ src/
 │  │
 │  ├─ editor-note/                # The note page editor
 │  │  ├─ index.ts
+│  │  ├─ importMarkdown.ts        # "Import Markdown": picked files become notes
+│  │  ├─ exportMarkdown.ts        # "Export as Markdown": saves where the user picks
+│  │  │                           #   (writing through the export_markdown command)
 │  │  ├─ model/                   # noteDoc (TipTap document helpers)
 │  │  ├─ views/                   # EditFile
 │  │  └─ tiptap/

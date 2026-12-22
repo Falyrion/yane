@@ -18,7 +18,7 @@
   import { PageContext } from './extensions/page-context/PageContext'
   import { parseDoc, serializeDoc, EMPTY_DOC_JSON } from '@/features/editor-note/model/noteDoc'
   import { readNotePosition, restoreNotePosition } from './notePosition'
-  import { noteToMarkdown } from '@/features/editor-note/model/markdownExport'
+  import { noteToMarkdownExport } from '@/features/editor-note/model/markdownExport'
   import { isNarrowScreen, isTouchScreen } from '@/shared/screen'
 
   import EditorBubbleMenu from './extensions/bubble-menu/EditorBubbleMenu.vue'
@@ -297,14 +297,15 @@
     ed.view.focus()
   }
 
-  // The note as a Markdown file, for "Export as Markdown" (see model/markdownExport).
-  // Built from the live document, so edits not yet saved are in it. `options` gives
+  // The note as a Markdown file and the media files it links to, for "Export as
+  // Markdown" (see model/markdownExport). Built from the live document, so edits not
+  // yet saved are in it. `options` gives
   // the page's title and how to look up a referenced page's; emoji are resolved
   // here from the emoji extension's list. Null before the editor exists.
   function toMarkdown(options) {
     const ed = editor.value
     if (!ed) return null
-    return noteToMarkdown(ed.getJSON(), ed.extensionManager.baseExtensions, {
+    return noteToMarkdownExport(ed.getJSON(), ed.extensionManager.baseExtensions, {
       ...options,
       emoji: (name) => ed.storage.emoji.emojis.find((item) => item.name === name)?.emoji,
     })

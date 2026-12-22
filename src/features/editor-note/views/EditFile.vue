@@ -6,7 +6,7 @@ import type { JSONContent } from '@tiptap/core'
 import NoteBanner from '@/features/editor-note/components/NoteBanner.vue'
 import NoteMenu from '@/features/editor-note/components/NoteMenu.vue'
 import TipTapEditor from '@/features/editor-note/tiptap/TipTapEditor.vue'
-import { PageError, PageIcon, TopBar, revealPageInExplorer, savePageExport, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner, type PageMeta } from '@/features/pages'
+import { PageError, PageIcon, TopBar, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner, type PageMeta } from '@/features/pages'
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
@@ -18,6 +18,7 @@ import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extension
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { savePageAsTemplate } from '@/features/templates'
 import { downloadTextFile } from '@/shared/downloadFile'
+import { saveMarkdownExport } from '@/features/editor-note/exportMarkdown'
 import './notePrint.css'
 import { useI18n } from 'vue-i18n'
 
@@ -412,26 +413,26 @@ function repositionBanner(offsetY: number) {
 // Export
 // -----------------------------------------------------------------------
 
-// Saves the note as <title>.md in its page folder, with copies of the images and PDFs it
-// shows, and shows it in the file explorer. Exporting again replaces the file. The
-// browser build has no page folder, so there it's downloaded instead (without the
-// images).
+// Saves the note as a Markdown file where the user picks, with copies of the images and
+// PDFs it shows next to it, and shows it in the file explorer (see exportMarkdown.ts).
+// The browser build has no folders to write to, so there it's downloaded instead
+// (without the images).
 async function exportMarkdown() {
   const uuid = props.uuid
   const title = meta.title
-  const markdown = editorRef.value?.toMarkdown({
+  const exported = editorRef.value?.toMarkdown({
     title,
     pageTitle: (pageId: string) => filesStore.findPage(pageId)?.title ?? null,
   })
-  if (markdown == null) return
+  if (exported == null) return
 
   if (!isTauri()) {
-    downloadTextFile(markdownFileName(title), markdown, 'text/markdown')
+    downloadTextFile(markdownFileName(title), exported.text, 'text/markdown')
     return
   }
 
   try {
-    await savePageExport(uuid, markdownFileName(title), markdown)
+    await saveMarkdownExport(markdownFileName(title), exported)
   } catch (err) {
     console.error(`[export] couldn't export ${uuid} as Markdown:`, err)
     await notifyError(t('editorNote.errors.exportTitle'), t('editorNote.errors.exportMarkdown'))
@@ -590,7 +591,6 @@ onBeforeUnmount(() => {
           @export-markdown="exportMarkdown"
           @export-pdf="printNote"
           @save-template="saveAsTemplate"
-          @reveal="revealPageInExplorer(props.uuid)"
           @delete="deletePage(props.uuid)"
           @close="close"
         />
