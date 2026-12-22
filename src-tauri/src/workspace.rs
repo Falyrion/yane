@@ -9,7 +9,9 @@
 //   .yane/workspace.lock  locked while the workspace is open. The file itself may stay
 //                         behind: only the lock on it counts, and the OS drops that when
 //                         the app ends, even when it crashes.
+//   .yane/backups/        snapshots of the database (see backup.rs)
 
+use crate::backup::BackupInfo;
 use crate::db::{self, DbError};
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
@@ -18,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const APP_DIR: &str = ".yane";
+pub(crate) const APP_DIR: &str = ".yane";
 const DATABASE_FILE: &str = "workspace.db";
 const LOCK_FILE: &str = "workspace.lock";
 
@@ -48,6 +50,9 @@ pub enum WorkspaceError {
     Locked,
     // open: the workspace was saved by a newer version of the app.
     TooNew { found: u32, supported: u32 },
+    // open: the workspace's database is damaged. `backup` is the newest snapshot that can
+    // take its place (see backup.rs), if there is one.
+    Damaged { backup: Option<BackupInfo> },
     // No workspace is open.
     NoneOpen,
     // The WebView asked for a folder it hasn't been given access to.
@@ -65,6 +70,7 @@ impl From<DbError> for WorkspaceError {
             DbError::AlreadyExists => WorkspaceError::AlreadyExists,
             DbError::Missing | DbError::NotAWorkspace => WorkspaceError::NotAWorkspace,
             DbError::TooNew { found, supported } => WorkspaceError::TooNew { found, supported },
+            DbError::Damaged => WorkspaceError::Damaged { backup: None },
             other => WorkspaceError::Failed { message: other.to_string() },
         }
     }
@@ -111,24 +117,37 @@ pub struct OpenWorkspace {
     _lock: File,
 }
 
+// Takes the lock of the workspace in `root`, which lasts as long as the file returned
+// stays open. Locked when another app instance holds it.
+pub(crate) fn take_lock(root: &Path) -> Result<File, WorkspaceError> {
+    let lock = File::options().read(true).write(true).create(true).truncate(false).open(lock_path(root))?;
+    match lock.try_lock() {
+        Ok(()) => Ok(lock),
+        Err(TryLockError::WouldBlock) => Err(WorkspaceError::Locked),
+        Err(TryLockError::Error(err)) => Err(err.into()),
+    }
+}
+
 impl OpenWorkspace {
-    // Opens the workspace in `root`: takes its lock, then opens its database (bringing
-    // its schema up to date). Nothing is left locked when it fails.
+    // Opens the workspace in `root`: takes its lock, then opens its database (checking it
+    // and bringing its schema up to date). A damaged database is refused, naming the
+    // snapshot that can be restored. Once open, unused media are collected and a snapshot
+    // is made if one is due. Nothing is left locked when it fails.
     pub fn open(root: &Path) -> Result<Self, WorkspaceError> {
         // Checked before the lock, so a folder that isn't a workspace gets no lock file.
         if !database_path(root).is_file() {
             return Err(WorkspaceError::NotAWorkspace);
         }
 
-        let lock = File::options().read(true).write(true).create(true).truncate(false).open(lock_path(root))?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Err(WorkspaceError::Locked),
-            Err(TryLockError::Error(err)) => return Err(err.into()),
-        }
-
-        let conn = db::open(&database_path(root))?;
-        crate::media::collect_logged(&conn, root, now_ms());
+        let lock = take_lock(root)?;
+        let conn = match db::open(&database_path(root)) {
+            Ok(conn) => conn,
+            Err(DbError::Damaged) => return Err(WorkspaceError::Damaged { backup: crate::backup::newest_sound_snapshot(root) }),
+            Err(err) => return Err(err.into()),
+        };
+        let now = now_ms();
+        crate::media::collect_logged(&conn, root, now);
+        crate::backup::snapshot_logged(&conn, root, now);
         Ok(OpenWorkspace { root: root.to_path_buf(), conn, _lock: lock })
     }
 
@@ -228,7 +247,7 @@ fn close_logged(workspace: Option<OpenWorkspace>) {
 
 // The WebView may only name folders set_notes_root has granted it, as for every other
 // command that takes a path.
-fn allowed_root(app: &tauri::AppHandle, root: &str) -> Result<PathBuf, WorkspaceError> {
+pub(crate) fn allowed_root(app: &tauri::AppHandle, root: &str) -> Result<PathBuf, WorkspaceError> {
     use tauri_plugin_fs::FsExt;
     let path = PathBuf::from(root);
     if app.fs_scope().is_allowed(&path) {
@@ -438,5 +457,11 @@ mod tests {
         assert_eq!(json(WorkspaceError::TooNew { found: 3, supported: 1 }), r#"{"code":"too-new","found":3,"supported":1}"#);
         assert_eq!(json(WorkspaceError::Failed { message: "disk full".into() }), r#"{"code":"failed","message":"disk full"}"#);
         assert_eq!(json(WorkspaceError::NotAWorkspace), r#"{"code":"not-a-workspace"}"#);
+        assert_eq!(json(WorkspaceError::Damaged { backup: None }), r#"{"code":"damaged","backup":null}"#);
+        let backup = crate::backup::BackupInfo { name: "workspace-2026-12-22-120000.db".into(), created_at: 5 };
+        assert_eq!(
+            json(WorkspaceError::Damaged { backup: Some(backup) }),
+            r#"{"code":"damaged","backup":{"name":"workspace-2026-12-22-120000.db","createdAt":5}}"#
+        );
     }
 }

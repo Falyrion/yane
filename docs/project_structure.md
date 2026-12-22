@@ -34,16 +34,18 @@ src/
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
-│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace commands
+│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace commands,
+│  │  │                           #   restoring and making backups
 │  │  ├─ appFolder.ts             # themes/ and templates/, the folders users put files in:
 │  │  │                           #   path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
 │  │  │                           #   WorkspaceAlert, WorkspaceLocationToast
 │  │  ├─ model/                   # workspaceConfig (config.json format, name checks),
-│  │  │                           #   workspaceProblem (why a workspace couldn't be opened),
+│  │  │                           #   workspaceProblem (why a workspace couldn't be opened, the
+│  │  │                           #   backup that can replace a damaged database),
 │  │  │                           #   workspaceLocation (cloud or network folder warning)
 │  │  ├─ stores/                  # rootPathStore
-│  │  └─ views/                   # Welcome (create or open a workspace)
+│  │  └─ views/                   # Welcome (create or open a workspace, restore a damaged one)
 │  │
 │  ├─ updates/                    # Tells the user when a newer release is on GitHub
 │  │  ├─ index.ts

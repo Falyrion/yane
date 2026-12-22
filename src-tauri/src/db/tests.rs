@@ -56,6 +56,32 @@ fn add_media(conn: &Connection, uuid: &str) {
     .unwrap();
 }
 
+// A workspace database at `path` with enough pages to span many database pages, closed.
+fn fill_and_close(path: &Path) {
+    let conn = create(path).unwrap();
+    for i in 0..200 {
+        add_page(&conn, &format!("page-{i}"), None);
+    }
+    close(conn).unwrap();
+}
+
+// Writes a wrong count of free pages into the file's header: SQLite still reads the file,
+// but its integrity check reports the mismatch as a problem.
+fn miscount_free_pages(path: &Path) {
+    let mut bytes = std::fs::read(path).unwrap();
+    bytes[36..40].copy_from_slice(&7u32.to_be_bytes());
+    std::fs::write(path, bytes).unwrap();
+}
+
+// Overwrites the middle of the file, past its header, as a disk error might.
+pub(crate) fn damage_pages(path: &Path) {
+    let mut bytes = std::fs::read(path).unwrap();
+    let start = bytes.len() / 2;
+    let end = (start + 8192).min(bytes.len());
+    bytes[start..end].fill(0xA5);
+    std::fs::write(path, bytes).unwrap();
+}
+
 // -----------------------------------------------------------------------------------------
 // Creating, opening and closing
 // -----------------------------------------------------------------------------------------
@@ -147,13 +173,62 @@ fn open_refuses_a_missing_file_without_creating_one() {
 }
 
 #[test]
-fn open_refuses_a_file_that_isnt_a_database() {
+fn open_refuses_a_file_that_isnt_a_database_as_damaged() {
     let dir = TempDir::new();
     let text = "This is not a database, just a text file that is long enough to have a header.";
     std::fs::write(dir.db(), text).unwrap();
 
-    assert!(matches!(open(&dir.db()), Err(DbError::NotAWorkspace)));
+    assert!(matches!(open(&dir.db()), Err(DbError::Damaged)));
+    assert!(matches!(check(&dir.db()), Err(DbError::Damaged)));
     assert_eq!(std::fs::read_to_string(dir.db()).unwrap(), text);
+}
+
+#[test]
+fn open_refuses_a_database_with_damaged_pages_and_leaves_it_alone() {
+    let dir = TempDir::new();
+    fill_and_close(&dir.db());
+    assert!(check(&dir.db()).is_ok());
+
+    damage_pages(&dir.db());
+    let damaged = std::fs::read(dir.db()).unwrap();
+    assert!(matches!(open(&dir.db()), Err(DbError::Damaged)));
+    assert!(matches!(check(&dir.db()), Err(DbError::Damaged)));
+    assert_eq!(std::fs::read(dir.db()).unwrap(), damaged);
+}
+
+#[test]
+fn open_refuses_a_database_its_integrity_check_finds_problems_in() {
+    let dir = TempDir::new();
+    fill_and_close(&dir.db());
+    miscount_free_pages(&dir.db());
+    let damaged = std::fs::read(dir.db()).unwrap();
+
+    assert!(matches!(open(&dir.db()), Err(DbError::Damaged)));
+    assert!(matches!(check(&dir.db()), Err(DbError::Damaged)));
+    assert_eq!(std::fs::read(dir.db()).unwrap(), damaged);
+}
+
+#[test]
+fn write_copy_makes_a_copy_check_takes_without_changing_it() {
+    let dir = TempDir::new();
+    let conn = create(&dir.db()).unwrap();
+    add_page(&conn, "kept", None);
+    let copy = dir.0.join("copy.db");
+    write_copy(&conn, &copy).unwrap();
+    add_page(&conn, "after", None);
+
+    let before = std::fs::read(&copy).unwrap();
+    // The header's read and write versions: 1 is rollback mode, 2 WAL.
+    assert_eq!(before[18..20], [1, 1]);
+    assert!(check(&copy).is_ok());
+    assert_eq!(std::fs::read(&copy).unwrap(), before);
+    let [_, wal, shm] = database_files(&copy);
+    assert!(!wal.exists() && !shm.exists());
+
+    let opened = open(&copy).unwrap();
+    assert_eq!(count(&opened, "pages"), 1);
+    assert!(matches!(write_copy(&conn, &copy), Err(DbError::Sqlite(_))), "the target must not exist");
+    assert!(matches!(check(&dir.0.join("missing.db")), Err(DbError::Missing)));
 }
 
 #[test]

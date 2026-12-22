@@ -63,6 +63,16 @@
       "pathUnavailable": "Not available",
       "saveFailed": "The name couldn't be saved: {error}"
     },
+    "backup": {
+      "title": "Backup",
+      "now": "Back up workspace",
+      "withFiles": "Include media files, themes and templates",
+      "pickerTitle": "Choose where to save the backup",
+      "running": "Backing up…",
+      "saved": "The backup is saved in \"{path}\". It opens as a workspace of its own.",
+      "failed": "The workspace couldn't be backed up: {error}",
+      "info": "yane keeps a copy of this workspace's pages in its .yane/backups folder each day for a week, and each week for a month. A backup made here goes into a new folder in the place you choose, for keeping somewhere else."
+    },
     "updates": {
       "title": "Updates",
       "checkNow": "Check for updates",
@@ -99,7 +109,7 @@
       "name": "Name",
       "location": "Location",
       "noLocation": "Choose a location",
-      "changeLocation": "Change location…",
+      "changeLocation": "Change location",
       "targetHint": "This will create the workspace at \"{path}\".",
       "creating": "Creating…",
       "submit": "Create workspace",
@@ -112,8 +122,11 @@
       "title": "The workspace \"{name}\" couldn't be opened",
       "locked": "It's open in another window of yane. Close it there, then try again.",
       "tooNew": "It was saved by a newer version of yane. Update yane to open it.",
+      "damaged": "Its database is damaged. The backup from {date} can take its place: changes made since then are lost. The damaged file is kept in the workspace's .yane folder.",
+      "damagedNoBackup": "Its database is damaged, and there's no backup to restore it from.",
       "failed": "The files couldn't be read: {error}"
     },
+    "restoreFailed": "The backup couldn't be restored: {error}",
     "location": {
       "cloudTitle": "This folder is synced by {service}",
       "networkTitle": "This folder is on a network drive",
@@ -148,9 +161,10 @@
       "desktopOnly": "Workspaces can only be created and opened in the desktop app.",
       "missingTitle": "Couldn't find the workspace \"{name}\"",
       "missingText": "It was last at {path}. It may have been moved, renamed or deleted.",
-      "find": "Find it…",
+      "find": "Find it",
       "remove": "Remove from list",
       "retry": "Try again",
+      "restore": "Restore backup",
       "otherWorkspaces": "Other workspaces",
       "currentlyOpen": "Currently open",
       "addNew": "Add new workspace"

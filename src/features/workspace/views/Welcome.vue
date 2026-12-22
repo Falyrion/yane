@@ -123,10 +123,34 @@
   // Unavailable workspace notice
   // ---------------------------------------------------------------------------
 
+  // Why "Restore backup" didn't work.
+  const restoreProblem = ref<string | null>(null)
+
+  // Whether the notice offers to restore a backup: the database is damaged and a backup
+  // can take its place.
+  const restorable = computed(() => unavailable.value?.problem.code === 'damaged' && unavailable.value.problem.backup !== null)
+
+  async function restoreUnavailable() {
+    if (busy.value || !restorable.value) return
+    busy.value = true
+    restoreProblem.value = null
+    try {
+      const outcome = await rootPathStore.restoreBackup()
+      if (outcome.kind === 'opened') done()
+      else if (outcome.kind === 'error') restoreProblem.value = outcome.message
+    } catch (err) {
+      console.error('[workspace] failed to restore the backup:', err)
+      restoreProblem.value = t('workspace.restoreFailed', { error: String(err) })
+    } finally {
+      busy.value = false
+    }
+  }
+
   // "Try again": once it's closed elsewhere, say. Still failing updates the notice.
   async function retryUnavailable() {
     if (busy.value || !unavailable.value) return
     busy.value = true
+    restoreProblem.value = null
     try {
       if (await rootPathStore.switchTo(unavailable.value.workspace.path)) done()
     } catch (err) {
@@ -138,6 +162,7 @@
 
   async function removeUnavailable() {
     if (!unavailable.value) return
+    restoreProblem.value = null
     try {
       await rootPathStore.remove(unavailable.value.workspace.path)
     } catch (err) {
@@ -159,7 +184,7 @@
       if (outcome.kind === 'cancelled') return
       openProblem.value = null
       if (outcome.kind === 'opened') done()
-      else openProblem.value = outcome.folder
+      else if (outcome.kind !== 'damaged') openProblem.value = outcome.folder
     } catch (err) {
       console.error('[workspace] failed to open workspace:', err)
     } finally {
@@ -237,8 +262,10 @@
         <WorkspaceAlert v-if="unavailable">
           <p><strong>{{ t('workspace.problem.title', { name: unavailable.workspace.name }) }}</strong></p>
           <p>{{ problemMessage(unavailable.problem) }}</p>
+          <p v-if="restoreProblem">{{ restoreProblem }}</p>
           <template #actions>
-            <button type="button" class="welcome-button" :disabled="busy" @click="retryUnavailable">{{ t('workspace.welcome.retry') }}</button>
+            <button v-if="restorable" type="button" class="welcome-button" :disabled="busy" @click="restoreUnavailable">{{ t('workspace.welcome.restore') }}</button>
+            <button type="button" class="welcome-button" :class="{ 'welcome-button--quiet': restorable }" :disabled="busy" @click="retryUnavailable">{{ t('workspace.welcome.retry') }}</button>
             <button type="button" class="welcome-button welcome-button--quiet" @click="removeUnavailable">{{ t('workspace.welcome.remove') }}</button>
           </template>
         </WorkspaceAlert>

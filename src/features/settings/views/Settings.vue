@@ -134,6 +134,31 @@
     nameError.value = null
     ;(event.target as HTMLInputElement).blur()
   }
+
+  // -----------------------------------------------------------------------
+  // Backup
+  // -----------------------------------------------------------------------
+  // A copy of the workspace in a folder the user picks. The daily copies need nothing
+  // from here.
+  const backupWithFiles = ref(true)
+  const backingUp = ref(false)
+  // Where the last backup went, or why it failed. Cleared when the workspace changes.
+  const backupResult = ref<{ kind: 'saved'; folder: string } | { kind: 'error'; message: string } | null>(null)
+
+  watch(path, () => {
+    backupResult.value = null
+  })
+
+  async function backUp() {
+    if (backingUp.value) return
+    backingUp.value = true
+    try {
+      const outcome = await rootPathStore.backUp(backupWithFiles.value)
+      if (outcome.kind !== 'cancelled') backupResult.value = outcome
+    } finally {
+      backingUp.value = false
+    }
+  }
 </script>
 
 <template>
@@ -289,6 +314,32 @@
           </p>
         </div>
 
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Backup of the workspace into a folder the user picks. Desktop only: the browser
+      demo has nothing on disk to back up.
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.backup.title') }}</h2>
+
+        <Checkbox v-model="backupWithFiles" :disabled="!isTauri() || backingUp">
+          {{ t('settings.backup.withFiles') }}
+        </Checkbox>
+
+        <div class="theme-buttons">
+          <button type="button" class="theme-button" :disabled="!isTauri() || activeName === null || backingUp" @click="backUp">
+            {{ backingUp ? t('settings.backup.running') : t('settings.backup.now') }}
+          </button>
+        </div>
+
+        <p v-if="backupResult?.kind === 'saved'" class="settings__info-text" role="status">
+          {{ t('settings.backup.saved', { path: backupResult.folder }) }}
+        </p>
+        <p v-else-if="backupResult?.kind === 'error'" class="field__error" role="alert">{{ backupResult.message }}</p>
+
+        <p class="settings__info-text">{{ t('settings.backup.info') }}</p>
       </section>
 
       <!-- ------------------------------------------------------------------
@@ -573,6 +624,12 @@ Controls
 
 /* The bubble menu's hover (brighter text, its shadow), but lifted up instead of
    nudged sideways, and with the background left as it is. */
+.theme-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
 .theme-button:hover {
   color: var(--settings-theme-button-text-color-hover);
   box-shadow: var(--settings-theme-button-shadow-hover);

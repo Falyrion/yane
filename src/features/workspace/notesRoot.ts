@@ -15,7 +15,7 @@ import {
   type AppConfig,
   type WorkspaceEntry,
 } from '@/features/workspace/model/workspaceConfig'
-import { problemMessage, type WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
+import { parseBackup, problemMessage, type WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
 import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 
 // ---------------------------------------------------------------------------
@@ -256,7 +256,9 @@ function errorCode(err: unknown): string | null {
 
 function errorMessage(err: unknown): string {
   const message = (err as { message?: unknown } | null)?.message
-  return typeof message === 'string' ? message : String(err)
+  if (typeof message === 'string') return message
+  if (errorCode(err) === 'locked') return problemMessage({ code: 'locked' })
+  return errorCode(err) ?? String(err)
 }
 
 // Open the database of the workspace in `root`, which then becomes the open one in
@@ -269,6 +271,10 @@ async function openDatabase(root: string): Promise<DatabaseOpen> {
     const code = errorCode(err)
     if (code === 'not-a-workspace') return { kind: 'not-a-workspace' }
     if (code === 'locked' || code === 'too-new') return { kind: 'unavailable', problem: { code } }
+    if (code === 'damaged') {
+      const backup = parseBackup((err as { backup?: unknown }).backup)
+      return { kind: 'unavailable', problem: { code, backup } }
+    }
     return { kind: 'unavailable', problem: { code: 'failed', message: errorMessage(err) } }
   }
 }
@@ -520,6 +526,34 @@ export async function switchWorkspace(root: string): Promise<SwitchResult> {
   if (result.kind === 'activated') return { kind: 'switched' }
   if (result.kind === 'not-a-workspace') return { kind: 'missing' }
   return result
+}
+
+// Put the backup `name` (one of the daily copies in .yane/backups) in place of the damaged
+// database of the workspace in `root`, which isn't open. The damaged files stay in .yane
+// under another name. Returns what went wrong, or null; the workspace is opened as usual
+// afterwards.
+export async function restoreWorkspaceBackup(root: string, name: string): Promise<string | null> {
+  try {
+    await grantAccess(root)
+    await invoke('restore_backup', { root, backup: name })
+    return null
+  } catch (err) {
+    console.error('[workspace] failed to restore the backup:', err)
+    return errorMessage(err)
+  }
+}
+
+// Back up the active workspace into a new folder in `parent`: a copy of its database,
+// and with `withFiles` of its media files, themes, templates and README too. The copy
+// opens as a workspace of its own. Returns the new folder, or throws what went wrong as
+// a message.
+export async function backupWorkspace(parent: string, withFiles: boolean): Promise<string> {
+  try {
+    return await invoke<string>('backup_workspace', { parent, withFiles })
+  } catch (err) {
+    console.error('[workspace] failed to back up the workspace:', err)
+    throw new Error(errorMessage(err))
+  }
 }
 
 // Rename the active workspace: its database (the name's source) and the copy in

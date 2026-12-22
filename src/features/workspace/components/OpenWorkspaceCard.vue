@@ -33,6 +33,8 @@
       unavailable.value = null
       if (outcome.kind === 'opened') emit('opened')
       else if (outcome.kind === 'not-a-workspace') notWorkspace.value = outcome.folder
+      // The welcome page's notice shows it, with the backup to restore.
+      else if (outcome.kind === 'damaged') return
       else unavailable.value = { folder: outcome.folder, message: problemMessage(outcome.problem) }
     } catch (err) {
       console.error('[workspace] failed to open workspace:', err)

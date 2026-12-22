@@ -1,5 +1,6 @@
 use tauri::Manager;
 
+mod backup;
 mod content;
 mod db;
 mod export;
@@ -312,6 +313,8 @@ pub fn run() {
       state::commands::save_settings,
       media::commands::register_media,
       export::commands::export_markdown,
+      backup::commands::restore_backup,
+      backup::commands::backup_workspace,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has

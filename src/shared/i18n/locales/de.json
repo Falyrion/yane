@@ -63,6 +63,16 @@
             "pathUnavailable": "Nicht verfügbar",
             "saveFailed": "Der Name konnte nicht gespeichert werden: {error}"
         },
+        "backup": {
+            "title": "Sicherung",
+            "now": "Arbeitsbereich sichern",
+            "withFiles": "Mediendateien, Themes und Templates einschließen",
+            "pickerTitle": "Wähle, wo die Sicherung gespeichert wird",
+            "running": "Wird gesichert…",
+            "saved": "Die Sicherung ist in „{path}“ gespeichert. Sie lässt sich als eigener Arbeitsbereich öffnen.",
+            "failed": "Der Arbeitsbereich konnte nicht gesichert werden: {error}",
+            "info": "yane legt jeden Tag eine Kopie der Seiten dieses Arbeitsbereichs im Ordner .yane/backups an und behält sie eine Woche lang, dazu eine pro Woche für einen Monat. Eine Sicherung von hier kommt in einen neuen Ordner an einem Ort deiner Wahl, um sie woanders aufzubewahren."
+        },
         "updates": {
             "title": "Updates",
             "checkNow": "Nach Updates suchen",
@@ -99,7 +109,7 @@
             "name": "Name",
             "location": "Speicherort",
             "noLocation": "Speicherort wählen",
-            "changeLocation": "Speicherort ändern…",
+            "changeLocation": "Speicherort ändern",
             "targetHint": "Der Arbeitsbereich wird unter „{path}“ erstellt.",
             "creating": "Wird erstellt…",
             "submit": "Arbeitsbereich erstellen",
@@ -112,8 +122,11 @@
             "title": "Der Arbeitsbereich „{name}“ konnte nicht geöffnet werden",
             "locked": "Er ist in einem anderen Fenster von yane geöffnet. Schließe ihn dort und versuche es dann erneut.",
             "tooNew": "Er wurde mit einer neueren Version von yane gespeichert. Aktualisiere yane, um ihn zu öffnen.",
+            "damaged": "Seine Datenbank ist beschädigt. Die Sicherung vom {date} kann sie ersetzen: Was seitdem geändert wurde, geht verloren. Die beschädigte Datei bleibt im Ordner .yane des Arbeitsbereichs erhalten.",
+            "damagedNoBackup": "Seine Datenbank ist beschädigt, und es gibt keine Sicherung, aus der sie wiederhergestellt werden kann.",
             "failed": "Die Dateien konnten nicht gelesen werden: {error}"
         },
+        "restoreFailed": "Die Sicherung konnte nicht wiederhergestellt werden: {error}",
         "location": {
             "cloudTitle": "Dieser Ordner wird von {service} synchronisiert",
             "networkTitle": "Dieser Ordner liegt auf einem Netzlaufwerk",
@@ -151,6 +164,7 @@
             "find": "Suchen…",
             "remove": "Aus der Liste entfernen",
             "retry": "Erneut versuchen",
+            "restore": "Sicherung wiederherstellen",
             "otherWorkspaces": "Andere Arbeitsbereiche",
             "currentlyOpen": "Gerade geöffnet",
             "addNew": "Neuen Arbeitsbereich hinzufügen"
@@ -237,7 +251,7 @@
             "retry": "Erneut versuchen"
         },
         "picker": {
-            "placeholder": "Mit Seite verknüpfen…",
+            "placeholder": "Mit Seite verknüpfen",
             "noResults": "Keine Seiten gefunden"
         },
         "favourites": {

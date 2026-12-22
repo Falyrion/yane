@@ -9,6 +9,11 @@ const rust = vi.hoisted(() => ({
   databases: new Map<string, string>(),
   lockedElsewhere: new Set<string>(),
   tooNew: new Set<string>(),
+  // Damaged databases by root, with the backup Rust offers (or null), and whether
+  // restoring it fails.
+  damaged: new Map<string, { name: string; createdAt: number } | null>(),
+  restoreFails: false,
+  backups: [] as { parent: string; withFiles: boolean }[],
   risky: new Map<string, unknown>(),
   open: null as string | null,
   calls: [] as string[],
@@ -16,7 +21,9 @@ const rust = vi.hoisted(() => ({
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => true }))
 vi.mock('@tauri-apps/api/app', () => ({ getVersion: async () => '26.12.0' }))
-vi.mock('@tauri-apps/plugin-dialog', () => ({ open: async () => null }))
+// The folder the next picker returns, null when it's cancelled.
+const dialog = vi.hoisted(() => ({ picked: null as string | null }))
+vi.mock('@tauri-apps/plugin-dialog', () => ({ open: async () => dialog.picked }))
 vi.mock('@tauri-apps/api/path', () => ({
   appConfigDir: async () => '/config',
   documentDir: async () => '/documents',
@@ -36,7 +43,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: async () => [],
 }))
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: async (command: string, args: Record<string, string>) => {
+  invoke: async (command: string, args: Record<string, string> & { withFiles?: boolean }) => {
     rust.calls.push(command)
     switch (command) {
       case 'set_notes_root':
@@ -50,9 +57,21 @@ vi.mock('@tauri-apps/api/core', () => ({
         if (name === undefined) throw { code: 'not-a-workspace' }
         if (rust.lockedElsewhere.has(args.root)) throw { code: 'locked' }
         if (rust.tooNew.has(args.root)) throw { code: 'too-new', found: 9, supported: 1 }
+        if (rust.damaged.has(args.root)) throw { code: 'damaged', backup: rust.damaged.get(args.root) }
         rust.open = args.root
         return { name }
       }
+      case 'restore_backup':
+        if (rust.lockedElsewhere.has(args.root)) throw { code: 'locked' }
+        if (rust.restoreFails) throw { code: 'failed', message: 'the backup is damaged as well' }
+        if (rust.damaged.get(args.root)?.name !== args.backup) throw { code: 'invalid-input', message: 'no such backup' }
+        rust.damaged.delete(args.root)
+        return undefined
+      case 'backup_workspace':
+        if (rust.open === null) throw { code: 'none-open' }
+        if (args.parent.startsWith(rust.open)) throw { code: 'invalid-input', message: 'inside the workspace' }
+        rust.backups.push({ parent: args.parent, withFiles: args.withFiles ?? false })
+        return `${args.parent}/backup`
       case 'check_workspace_location':
         return rust.risky.get(args.path) ?? null
       case 'rename_workspace':
@@ -90,6 +109,10 @@ beforeEach(() => {
   rust.databases.clear()
   rust.lockedElsewhere.clear()
   rust.tooNew.clear()
+  rust.damaged.clear()
+  rust.restoreFails = false
+  rust.backups = []
+  dialog.picked = null
   rust.risky.clear()
   rust.open = null
   rust.calls = []
@@ -135,6 +158,103 @@ describe('startup', () => {
     expect(store.missing?.path).toBe('/a')
     expect(store.unavailable).toBeNull()
     expect(rust.calls).not.toContain('open_workspace')
+  })
+})
+
+describe('a damaged database', () => {
+  // 2026-12-21 08:30 UTC.
+  const BACKUP = { name: 'workspace-2026-12-21-083000.db', createdAt: Date.UTC(2026, 11, 21, 8, 30) }
+
+  it('is reported with the backup that can take its place, and restoring it opens the workspace', async () => {
+    rust.databases.set('/a', 'A')
+    rust.damaged.set('/a', BACKUP)
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+
+    const { store, ready } = await start()
+    expect(ready).toBe(false)
+    expect(store.unavailable).toEqual({ workspace: { path: '/a', name: 'A' }, problem: { code: 'damaged', backup: BACKUP } })
+
+    expect(await store.restoreBackup()).toEqual({ kind: 'opened' })
+    expect(rust.open).toBe('/a')
+    expect(store.path).toBe('/a')
+    expect(store.unavailable).toBeNull()
+    expect(savedConfig().activePath).toBe('/a')
+  })
+
+  it('keeps the notice when the backup can\'t be restored, saying why', async () => {
+    rust.databases.set('/a', 'A')
+    rust.damaged.set('/a', BACKUP)
+    rust.restoreFails = true
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+
+    const { store } = await start()
+    const outcome = await store.restoreBackup()
+    expect(outcome).toEqual({ kind: 'error', message: expect.stringContaining('the backup is damaged as well') })
+    expect(store.path).toBeNull()
+    expect(store.unavailable?.problem.code).toBe('damaged')
+  })
+
+  it('isn\'t restored while another instance has the workspace open', async () => {
+    rust.databases.set('/a', 'A')
+    rust.damaged.set('/a', BACKUP)
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+
+    const { store } = await start()
+    rust.lockedElsewhere.add('/a')
+    const outcome = await store.restoreBackup()
+    expect(outcome).toEqual({ kind: 'error', message: expect.stringContaining('open in another window') })
+  })
+
+  it('offers nothing to restore without a backup', async () => {
+    rust.databases.set('/a', 'A')
+    rust.damaged.set('/a', null)
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+
+    const { store } = await start()
+    expect(store.unavailable?.problem).toEqual({ code: 'damaged', backup: null })
+    expect(await store.restoreBackup()).toEqual({ kind: 'not-opened' })
+    expect(rust.calls).not.toContain('restore_backup')
+  })
+
+  it('in a picked folder is named in the notice, so its backup can be restored', async () => {
+    rust.databases.set('/a', 'A')
+    rust.databases.set('/b', 'B')
+    rust.damaged.set('/b', BACKUP)
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+    const { store } = await start()
+
+    dialog.picked = '/b'
+    expect(await store.openExisting()).toEqual({ kind: 'damaged' })
+    expect(store.path).toBe('/a')
+    expect(store.unavailable).toEqual({ workspace: { path: '/b', name: 'b' }, problem: { code: 'damaged', backup: BACKUP } })
+
+    expect(await store.restoreBackup()).toEqual({ kind: 'opened' })
+    expect(store.path).toBe('/b')
+    expect(store.activeName).toBe('B')
+  })
+})
+
+describe('backing up', () => {
+  it('backs the open workspace up into a picked folder', async () => {
+    rust.databases.set('/a', 'A')
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+    const { store } = await start()
+
+    expect(await store.backUp(true)).toEqual({ kind: 'cancelled' })
+    expect(rust.calls).not.toContain('backup_workspace')
+
+    dialog.picked = '/elsewhere'
+    expect(await store.backUp(false)).toEqual({ kind: 'saved', folder: '/elsewhere/backup' })
+    expect(rust.backups).toEqual([{ parent: '/elsewhere', withFiles: false }])
+  })
+
+  it('says why a backup failed', async () => {
+    rust.databases.set('/a', 'A')
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+    const { store } = await start()
+
+    dialog.picked = '/a/media'
+    expect(await store.backUp(true)).toEqual({ kind: 'error', message: expect.stringContaining('inside the workspace') })
   })
 })
 

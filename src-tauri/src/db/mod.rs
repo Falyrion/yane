@@ -12,7 +12,7 @@
 // to the schema is a new one at the end of MIGRATIONS.
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use rusqlite::{Connection, ErrorCode, OpenFlags, TransactionBehavior};
 use std::fmt;
@@ -41,8 +41,11 @@ pub enum DbError {
     AlreadyExists,
     // open: there is no file at the path.
     Missing,
-    // open: the file isn't a SQLite database, or is one of another app.
+    // open: the file is a SQLite database of another app.
     NotAWorkspace,
+    // open, check: the file is damaged: SQLite can't read it as a database, or its
+    // integrity check finds errors.
+    Damaged,
     // open: the database was written by a newer version of the app.
     TooNew { found: u32, supported: u32 },
     // A migration left rows pointing at rows that don't exist.
@@ -56,6 +59,7 @@ impl fmt::Display for DbError {
             DbError::AlreadyExists => write!(f, "a workspace database already exists there"),
             DbError::Missing => write!(f, "the workspace database is missing"),
             DbError::NotAWorkspace => write!(f, "the file isn't a workspace database"),
+            DbError::Damaged => write!(f, "the workspace database is damaged"),
             DbError::TooNew { found, supported } => write!(
                 f,
                 "the workspace was saved by a newer version of the app (schema {found}, this version reads up to {supported})"
@@ -101,8 +105,8 @@ pub fn create(path: &Path) -> Result<Connection, DbError> {
 }
 
 // Opens the workspace database at `path`, bringing its schema up to date. Checks that the
-// file is one before changing anything in it: a file of another app, or of a newer version
-// of this one, is refused as it is.
+// file is one, and that it isn't damaged, before changing anything in it: a file of another
+// app, of a newer version of this one, or a damaged one, is refused as it is.
 pub fn open(path: &Path) -> Result<Connection, DbError> {
     if !path.is_file() {
         return Err(DbError::Missing);
@@ -111,26 +115,76 @@ pub fn open(path: &Path) -> Result<Connection, DbError> {
     // Without SQLITE_OPEN_CREATE, so a file deleted in the meantime isn't made anew.
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let mut conn = Connection::open_with_flags(path, flags)?;
+    verify(&conn)?;
+    configure(&conn)?;
+    migrate(&mut conn)?;
+    Ok(conn)
+}
 
+// Whether the file at `path` is a workspace database this build can open and isn't
+// damaged, without changing anything in it: meant for copies made by write_copy, which are
+// in rollback mode. (A database in WAL mode gets its -wal and -shm files from this.)
+pub fn check(path: &Path) -> Result<(), DbError> {
+    if !path.is_file() {
+        return Err(DbError::Missing);
+    }
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags)?;
+    verify(&conn)
+}
+
+// The checks before a database is used: it's a workspace database, of a version this build
+// understands, and SQLite's integrity check finds nothing. The check is `quick_check`,
+// which reads every page but skips comparing indexes with their tables: a damaged file is
+// found, in a fraction of the time `integrity_check` takes.
+fn verify(conn: &Connection) -> Result<(), DbError> {
     // Reading the header is the first access, which is where SQLite notices a file that
     // isn't a database at all.
-    let application_id: i32 = match conn.pragma_query_value(None, "application_id", |row| row.get(0)) {
-        Ok(id) => id,
-        Err(err) if is_not_a_database(&err) => return Err(DbError::NotAWorkspace),
-        Err(err) => return Err(err.into()),
-    };
+    let application_id: i32 = conn.pragma_query_value(None, "application_id", |row| row.get(0)).map_err(damaged)?;
     if application_id != APPLICATION_ID {
         return Err(DbError::NotAWorkspace);
     }
 
-    let found = user_version(&conn)?;
+    let found = user_version(conn)?;
     if found > SCHEMA_VERSION {
         return Err(DbError::TooNew { found, supported: SCHEMA_VERSION });
     }
 
-    configure(&conn)?;
-    migrate(&mut conn)?;
-    Ok(conn)
+    // One row saying "ok", or a row per problem found.
+    let mut problems = Vec::new();
+    let mut stmt = conn.prepare("PRAGMA quick_check").map_err(damaged)?;
+    let mut rows = stmt.query([]).map_err(damaged)?;
+    while let Some(row) = rows.next().map_err(damaged)? {
+        let line: String = row.get(0)?;
+        if line != "ok" {
+            problems.push(line);
+        }
+    }
+    if !problems.is_empty() {
+        log::warn!("the workspace database is damaged: {}", problems.join("; "));
+        return Err(DbError::Damaged);
+    }
+    Ok(())
+}
+
+// SQLite's errors for a file it can't read as a database become Damaged.
+fn damaged(err: rusqlite::Error) -> DbError {
+    match &err {
+        rusqlite::Error::SqliteFailure(e, _) if matches!(e.code, ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt) => {
+            DbError::Damaged
+        }
+        _ => DbError::Sqlite(err),
+    }
+}
+
+// Writes a consistent copy of the database `conn` has open to `target`, which must not
+// exist yet, while it stays in use (`VACUUM INTO`, which also leaves out free pages).
+// SQLite writes the copy in rollback mode, so it's one self-contained file that check can
+// read without leaving files next to it; opening it as a workspace turns WAL on again.
+pub fn write_copy(conn: &Connection, target: &Path) -> Result<(), DbError> {
+    let target_text = target.to_str().ok_or_else(|| DbError::Sqlite(rusqlite::Error::InvalidPath(target.to_path_buf())))?;
+    conn.execute("VACUUM INTO ?1", [target_text])?;
+    Ok(())
 }
 
 // Closes the database, first moving everything in the write-ahead log into the database
@@ -209,12 +263,8 @@ fn user_version(conn: &Connection) -> Result<u32, DbError> {
 // Helpers
 // -----------------------------------------------------------------------------------------
 
-fn is_not_a_database(err: &rusqlite::Error) -> bool {
-    matches!(err, rusqlite::Error::SqliteFailure(e, _) if e.code == ErrorCode::NotADatabase)
-}
-
 // The database file and the two files SQLite keeps next to it in WAL mode.
-fn database_files(path: &Path) -> [PathBuf; 3] {
+pub(crate) fn database_files(path: &Path) -> [PathBuf; 3] {
     let with_suffix = |suffix: &str| {
         let mut name = path.as_os_str().to_owned();
         name.push(suffix);

@@ -10,7 +10,8 @@ A workspace folder has the following structure:
 <workspace>/
 ├─ .yane/                    # Folder to hold workspace specific settings and configs
 │  ├─ workspace.db           # The workspace's database (see below)
-│  └─ workspace.lock         # Locked while the workspace is open
+│  ├─ workspace.lock         # Locked while the workspace is open
+│  └─ backups/               # Daily copies of workspace.db (see Backups)
 │
 ├─ media/                    # The files pages show, each named by a UUID (see Media files)
 │  ├─ images/                # Images of notes and whiteboards, and banners
@@ -49,13 +50,15 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 
 Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
 
-Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs`, `src-tauri/src/state.rs` and `src-tauri/src/media.rs`); the WebView goes through commands.
+Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs`, `src-tauri/src/state.rs`, `src-tauri/src/media.rs` and `src-tauri/src/backup.rs`); the WebView goes through commands.
 
 A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards, its links, its favourite, its recent entry and its saved view along with it.
 
 A page's place among its siblings is a sort key, a short string such as `a0` or `a0V`: siblings are ordered by comparing their keys character by character. A page moved between two others gets a key between theirs, so a move changes only that one page, never its siblings. The keys are made in the WebView (`src/features/storage/sortKey.ts`) and checked by the Rust side, which also refuses a move that would put a page inside itself.
 
 Its schema version is SQLite's `user_version`. Opening a workspace brings an older schema up to date; a workspace saved by a newer app version is refused instead of being opened. `application_id` marks the file as a yane workspace, so a database of another app isn't taken for one.
+
+Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed: the welcome page says so and offers to restore a backup (see [Backups](#backups)).
 
 ## Media files
 
@@ -68,6 +71,14 @@ Which files a page uses (table `media_refs`) is worked out by the Rust side on e
 A file no page uses is deleted after 24 hours, when a workspace is opened or closed (closing the app closes it too). The grace period lets undo bring back an image whose block was deleted and saved. Files in `media/` that aren't registered at all (left behind by a crash, or put there by hand) are deleted once they are 24 hours old. The row goes before the file, so a file that can't be deleted is only left behind, never named by a row while it's missing.
 
 While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
+
+## Backups
+
+When a workspace is opened and its newest backup is a day old or more, the app writes a copy of its database to `.yane/backups/workspace-<date>-<time>.db` (UTC, such as `workspace-2026-12-22-083000.db`), with SQLite's `VACUUM INTO`, which gives a consistent copy while the database is in use. It keeps the newest copy of each of the last 7 days that have one and of each of the last 4 weeks (Monday to Sunday), and deletes the others; other files in the folder are left alone. A copy that can't be made doesn't stop the workspace from opening. Media files aren't copied: they're never changed in place, and a deleted one stays for 24 hours (see [Media files](#media-files)).
+
+When the database is damaged, the welcome page offers the newest copy that passes the same check, naming when it was made. Restoring it moves the damaged `workspace.db` and its `-wal` and `-shm` files aside, as `.yane/workspace-damaged-<date>-<time>.db` and so on (never deleted), then copies the backup into place through a temp file and opens the workspace. Changes made after the copy was made are lost. The welcome page shows the same offer for a damaged workspace picked with "Open existing workspace folder". Without a sound copy it only says the database is damaged.
+
+"Back up workspace" in Settings copies the open workspace into a new folder, `<name> backup <date>`, in a folder the user picks (one inside the workspace is refused). The copy is a workspace of its own, named `<name> (backup <date>)`, that can be opened alongside the original. With "Include media files, themes and templates" (on by default) `media/`, `themes/`, `templates/` and `README.txt` are copied too; without it the pages are there, but not the files they show.
 
 # Documents
 
