@@ -1,6 +1,5 @@
--- Schema version 1: the first workspace database. See docs/storage_migration_plan.md §3.1
--- for what each table is for. Runs in one transaction (see migrate in ../mod.rs), which
--- also sets `user_version`, so it must not set it itself.
+-- Schema version 1: the first workspace database. Runs in one transaction (see migrate in
+-- ../mod.rs), which also sets `user_version`, so it must not set it itself.
 --
 -- Timestamps are Unix milliseconds in UTC, set by Rust. JSON columns hold text that the
 -- app checks when it reads it.

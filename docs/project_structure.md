@@ -22,6 +22,12 @@ src/
 │                                 #   as a list (TabList), their drags and shortcuts
 │
 ├─ features/                      # One folder per feature, public API in index.ts
+│  ├─ storage/                    # Where workspace data is kept
+│  │  ├─ index.ts
+│  │  ├─ workspaceStore.ts        # The WorkspaceStore interface and its rules, PAGE_TYPES
+│  │  ├─ memoryWorkspaceStore.ts  # The in-memory store (browser demo, unit tests)
+│  │  └─ activeStore.ts           # The open workspace's store
+│  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
 │  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace.json

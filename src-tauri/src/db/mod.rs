@@ -1,17 +1,17 @@
-// The workspace database: creating, opening, migrating and closing it. See
-// docs/storage_migration_plan.md for what it holds and why.
+// The workspace database: creating, opening, migrating and closing it.
 //
-// A workspace has one SQLite file, <root>/.yane/workspace.db. Only Rust reads and writes
-// it; the WebView goes through commands. This module only knows about the file and its
-// schema. Which workspace is open, and the commands, are added on top of it (step 3 of
-// the plan).
+// A workspace has one SQLite file, <root>/.yane/workspace.db, holding its pages, their
+// content and everything else the app keeps about them. Media files stay outside it.
+// Only Rust reads and writes it; the WebView goes through commands. This module only
+// knows about the file and its schema: which workspace is open, and the commands, are
+// built on top of it.
 //
 // The schema is a list of migrations (migrations/NNN_*.sql). A database's `user_version`
 // says how many of them it has had, so opening one runs the ones it's missing, in order,
 // each in its own transaction. A migration is never changed once it has shipped: a change
 // to the schema is a new one at the end of MIGRATIONS.
 
-// Nothing outside the tests calls this yet: the workspace commands (step 3) will.
+// Nothing outside the tests calls this yet: the workspace commands will.
 #![allow(dead_code)]
 
 #[cfg(test)]

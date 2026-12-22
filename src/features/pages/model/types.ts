@@ -1,6 +1,7 @@
-// The kinds of page the tree can hold. Each opens in its own editor.
-export const PAGE_TYPES = ['note', 'whiteboard'] as const
-export type PageType = typeof PAGE_TYPES[number]
+// The kinds of page the tree can hold. Each opens in its own editor. Defined by the
+// storage feature, as the workspace database only accepts these.
+import type { PageType } from '@/features/storage'
+export { PAGE_TYPES, type PageType } from '@/features/storage'
 
 // A note's banner (cover) image. `file` is the name of the image in the page's own
 // folder (`banner.<ext>`), never a path, so it survives the workspace moving.
