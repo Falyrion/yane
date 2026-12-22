@@ -6,7 +6,7 @@ import type { JSONContent } from '@tiptap/core'
 import NoteBanner from '@/features/editor-note/components/NoteBanner.vue'
 import NoteMenu from '@/features/editor-note/components/NoteMenu.vue'
 import TipTapEditor from '@/features/editor-note/tiptap/TipTapEditor.vue'
-import { PageError, PageIcon, TopBar, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner, type PageMeta } from '@/features/pages'
+import { PageError, PageIcon, TopBar, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner } from '@/features/pages'
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
@@ -735,12 +735,6 @@ onBeforeUnmount(() => {
      layout, so the editor's parts are still flex items of <main>. */
   .note-editor {
     display: contents;
-  }
-
-  .new-line-button {
-    height: 200px;
-    width: 100%;
-    /* background: red; */
   }
 
 /* --------------------------------------------------------------------------

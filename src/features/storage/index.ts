@@ -22,6 +22,6 @@ export type {
 export { MemoryWorkspaceStore, type MemoryWorkspaceStoreOptions } from './memoryWorkspaceStore'
 export { TauriWorkspaceStore, WorkspaceStoreError } from './tauriWorkspaceStore'
 export { activeWorkspaceStore, setActiveWorkspaceStore } from './activeStore'
-export { isMediaExt, isMediaUuid, splitMediaName } from './mediaName'
+export { splitMediaName } from './mediaName'
 export { settleBackgroundWrites, writeInBackground } from './backgroundWrites'
-export { compareSortKeys, isSortKey, sortKeyBetween } from './sortKey'
+export { compareSortKeys, sortKeyBetween } from './sortKey'

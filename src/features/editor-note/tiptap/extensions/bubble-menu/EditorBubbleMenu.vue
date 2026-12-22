@@ -722,15 +722,6 @@ function onLinkInputBlur() {
 Color section
 -------------------------------------------------------------------------- */
 
-/* Thin separator between the mark buttons and the color rows. */
-.bubble-menu__divider {
-  display: block;
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--toolbar-separator-color);
-  opacity: 0.35;
-}
-
 /* Groups a trigger row with its fly-out list for hover handling, and is the
    positioning context for that fly-out: `position: relative` makes the
    absolutely-positioned panel inside anchor to this row, so the panel's top

@@ -312,11 +312,6 @@ function rewriteDoc(doc: JSONContent, options: MarkdownExportOptions): { doc: JS
   return { doc: rewritten, files: [...context.files.values()] }
 }
 
-// The document rewritten into what Markdown can say (see the top of this file).
-export function prepareForMarkdown(doc: JSONContent, options: MarkdownExportOptions): JSONContent {
-  return rewriteDoc(doc, options).doc
-}
-
 // The whole Markdown file: the page's title as its heading, then the note.
 // `extensions` are the editor's, which say how each node is written.
 export function noteToMarkdown(doc: JSONContent, extensions: AnyExtension[], options: MarkdownExportOptions): string {

@@ -142,12 +142,6 @@
     color: var(--card-text-color);
   }
 
-  .welcome-card__code {
-    font-family: var(--welcome-path-font-family);
-    font-size: var(--font-size-sm);
-    color: var(--welcome-path-text-color);
-  }
-
   .welcome-button {
     align-self: flex-start;
     height: 40px;

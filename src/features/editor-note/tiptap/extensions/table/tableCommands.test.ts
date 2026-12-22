@@ -3,11 +3,10 @@ import { getSchema } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorState, type Command } from '@tiptap/pm/state'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { CellSelection } from '@tiptap/pm/tables'
+import { CellSelection, selectedRect } from '@tiptap/pm/tables'
 import { Table } from './Table'
 import {
   addLinesAtEnd,
-  cellSelectionRect,
   clearCells,
   deleteLine,
   duplicateLine,
@@ -131,7 +130,7 @@ describe('selectLine', () => {
     expect(row.isRowSelection()).toBe(true)
     const col = run(table3x3(), selectLine(TABLE, 'col', 2)).state.selection as CellSelection
     expect(col.isColSelection()).toBe(true)
-    expect(cellSelectionRect(run(table3x3(), selectLine(TABLE, 'col', 2)).state)!.rect).toEqual({ left: 2, right: 3, top: 0, bottom: 3 })
+    expect(selectedRect(run(table3x3(), selectLine(TABLE, 'col', 2)).state)).toMatchObject({ left: 2, right: 3, top: 0, bottom: 3 })
   })
 
   it('refuses an index outside the table', () => {

@@ -2,24 +2,27 @@
 
 # Workspaces
 
-User created notes are saved in a folder called a "workspace". This can be any folder on the device the user selects.
+User created notes are saved in a folder called a **workspace**. This can be any folder on the device the user selects.
 
 A workspace folder has the following structure:
 
 ```yaml
 <workspace>/
-├─ .yane/                    # The app's own files. Only the app's Rust side touches them
+├─ .yane/                    # The app's database files
 │  ├─ workspace.db           # The workspace's database (see below)
 │  ├─ workspace.lock         # Locked while the workspace is open
 │  └─ backups/               # Daily copies of workspace.db (see Backups)
 │
-├─ media/                    # The files pages show, each named by a UUID (see Media files)
-│  ├─ images/                # Images of notes and whiteboards, and banners
-│  ├─ pdf/
+├─ media/                    # Files embeded in a page, each named by a UUID (see Media files)
+│  ├─ images/                # Images
+│  ├─ pdf/                   # PDFs
 │  └─ html/                  # The files of HTML embed blocks
+│
 ├─ themes/                   # Folder for custom themes
 │  └─ <custom_theme>.css
+│
 ├─ templates/                # Folder for custom templates. One sub-folder per template.
+│
 └─ README.txt                # Explains the folder to someone browsing it
 ```
 
@@ -33,19 +36,30 @@ The app warns when a workspace is in a folder a cloud service syncs (OneDrive, D
 
 Cloud folders are recognised by their usual names and places (`src-tauri/src/location.rs`): a folder named like a sync client's (`OneDrive`, `Dropbox`, `Google Drive`, `iCloud Drive`...), the folders OneDrive announces in environment variables on Windows, and `~/Library/CloudStorage` and `~/Library/Mobile Documents` on macOS. Network drives are recognised by asking the OS: UNC paths and mapped drives on Windows, the file system type on macOS and Linux. A folder synced some other way, such as macOS syncing Documents to iCloud, isn't recognised.
 
-## workspace.db
+## Synchronization of files
 
-`.yane/workspace.db` is a SQLite database. It holds:
+The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
 
-- the workspace's name and when it was created (table `workspace_meta`);
-- the page tree (table `pages`): each page's type, title, icon, banner, parent page and place among its siblings;
-- each page's body (table `page_contents`), saved with the format version it was written in;
-- the whiteboards embedded in notes (table `embedded_boards`), each owned by its note;
-- which pages link to which (table `page_links`), which the graph view shows;
-- the media files (table `media`) and which pages use them (table `media_refs`), see [Media files](#media-files);
-- the favourite pages, in their order (table `favourites`);
-- the workspace's settings (table `settings`): one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting;
-- the state of this device: the last 30 opened pages (table `local_recents`), how each whiteboard was last looked at (table `local_page_views`) and the open tabs (table `local_state`, key `tabs`).
+The workspace is a folder on your device, so you keep full control over it. Don't keep it in a folder a cloud service syncs (see [Cloud-synced folders and network drives](#cloud-synced-folders-and-network-drives)); copy the whole folder while the app is closed to back it up or move it to another device.
+
+## Database
+
+`.yane/workspace.db` is a SQLite database. It holds the following tables:
+
+| Table | Purpose |
+| -- | -- |
+| `workspace_meta` | Workspace metadata, like the workspace's name and when it was created |
+| `pages` | The page tree: each page's type, title, icon, banner, parent page and place among its siblings |
+| `page_contents` | The content of each individual page and the format version it was written in |
+| `embedded_boards` | The whiteboards embedded in notes |
+| `page_links` | Which pages link to which. This is shown in the graph view |
+| `media` | A reference to media files (see [Media files](#media-files)) |
+| `media_refs` | A reference on which page uses which page (see [Media files](#media-files)) |
+| `favourites` | The favourite/pinned pages, in their order |
+| `settings` | The workspace's settings: one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting |
+| `local_recents` | The state of this device: the last 30 opened pages |
+| `local_page_views` | How each whiteboard was last looked at |
+| `local_state` | The open tabs |
 
 Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
 
@@ -73,7 +87,12 @@ So the WebView can't overwrite `workspace.db` or its backups, even by mistake; i
 
 ## Media files
 
-Images, PDFs and the files of HTML embed blocks are kept in `media/`, one folder per kind: `media/images/`, `media/pdf/` and `media/html/`. Each file is named `<uuid>.<ext>`, and a page refers to it by that name alone, so a block pasted into another page still shows its file. A file is never changed once it is there: a new image gets a new file.
+Images, PDFs and the files of HTML embed blocks are kept in `media/`, one folder per kind:
+- `media/images/` for images likes WEBP, PNG, JPEG, AVIF, GIF
+- `media/pdf/` for PDF files
+- `media/html/` for HTML files that are embeded in a page as custom blocks
+
+Each file is named `<uuid>.<ext>`, and a page refers to it by that name alone, so a block pasted into another page still shows its file. A file is never changed once it is there: a new image gets a new file.
 
 Storing a file writes it to `<name>.tmp`, renames it into place, then registers it in the table `media` (its kind, extension and size). A file that can't be registered is deleted again. A banner is an image like any other, which the page names in `pages.banner_media`.
 
@@ -91,7 +110,7 @@ When the database is damaged, the welcome page offers the newest copy that passe
 
 # Documents
 
-Each document a user creates in the app is a page in `workspace.db`, identified by a UUID. The files it shows are in `media/` (see [Media files](#media-files)). A page has no folder or file of its own.
+Each document a user creates in the app is a page in `workspace.db`, identified by a UUID. The files it contains are in `media/` (see [Media files](#media-files)). A page has no folder or file of its own.
 
 ## Preamble: Markdown vs Markup
 
@@ -99,13 +118,15 @@ Many other note-taking apps use Markdown as their primary file format. Markdown 
 
 However, Markdown is primarily a text-formatting syntax, not a comprehensive document data model. Its support for complex structures, rich content, metadata, relationships, and application-specific extensions is limited or dependent on non-standard extensions.
 
-We deliberately chose not to use Markdown as primary data format. A dedicated JSON-based document format provides an explicit, structured data model. This gives us greater control over document structure, enables richer content types, and allows us to implement more efficient parsing, manipulation, and application-specific functionality.
+We deliberately chose not to use Markdown as primary data format. A dedicated JSON-based document format provides an explicit, structured data model. Paired with an efficient storage in a SQLite database this gives us greater control over document structure, enables richer content types. It allows us to implement more efficient parsing, manipulation, and application-specific functionality.
 
-Markdown remains excellent for what it was designed for: readable, portable text. The design decision of this app is to explicitly use a JSON-based approach, to provide a more suitable foundation for a feature-rich and extensible note-taking environment.
+Markdown remains excellent for what it was designed for: readable, portable text. The design decision of this app is to explicitly use a JSON-based approach with a SQLite database, to provide a more suitable foundation for a feature-rich and extensible note-taking environment.
 
 ## Note documents
 
-A note's body is JSON in the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction), the main library for editing notes, kept in `workspace.db` (table `page_contents`). A whiteboard embedded in a note is a row of its own (table `embedded_boards`); the note holds only the board's uuid, so drawing on it never changes the note. A board's uuid is unique in the workspace: a whiteboard block copied into another note gets its own copy of the board the first time it shows there.
+A note's body is JSON in the [file format of TipTap](https://tiptap.dev/docs/editor/core-concepts/introduction), the main library for editing notes. The JSON itself is saved in `workspace.db` (table `page_contents`).
+
+A whiteboard embedded in a note is a row of its own (table `embedded_boards`); the note holds only the board's uuid, so drawing on it never changes the note. A board's uuid is unique in the workspace: a whiteboard block copied into another note gets its own copy of the board the first time it shows there.
 
 Images, PDFs and HTML files a note shows are media files (see [Media files](#media-files)): a picked, pasted or dropped file is copied into `media/` under a UUID filename, and the block shows that copy. Its banner is an image in `media/images/` too, named by the page.
 
@@ -124,12 +145,6 @@ The file runs in a sandboxed frame. Its scripts run, but they can't reach the ap
 ## Whiteboard documents
 
 A whiteboard's body is its scene as JSON, kept in `workspace.db` like a note's. Its images are media files, like a note's.
-
-## Synchronization of note files
-
-The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
-
-The workspace is a folder on your device, so you keep full control over it. Don't keep it in a folder a cloud service syncs (see [Cloud-synced folders and network drives](#cloud-synced-folders-and-network-drives)); copy the whole folder while the app is closed to back it up or move it to another device.
 
 ## Custom templates
 

@@ -151,7 +151,7 @@ src/
    ├─ openExternalUrl.ts          # Opens a link in the system's browser
    ├─ pageBar.ts                  # Where a page's bar goes on narrow screens: the title bar
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
-   ├─ platform.ts                 # isTauri, isMacOS, isWindows
+   ├─ platform.ts                 # isTauri, isMacOS
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository

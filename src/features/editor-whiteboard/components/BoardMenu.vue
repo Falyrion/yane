@@ -118,25 +118,6 @@ const emit = defineEmits<{
     <span class="board-menu__sep" aria-hidden="true" />
 
     <!-- ------------------------------------------------------------------
-    Export buttons
-    ------------------------------------------------------------------- -->
-
-    <!-- To be added later -->
-
-    <!-- <button type="button" class="board-menu__item" role="menuitem">
-      <span class="board-menu__icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12,16L7,11L8.4,9.55l2.6,2.6V4h2v8.15l2.6-2.6L17,11l-5,5ZM6,20q-0.82,0-1.41-0.59T4,18V15H6v3H18V15h2v3q0,0.82-0.59,1.41T18,20H6Z"/></svg>
-      </span>
-      <span>{{ t('editorWhiteboard.menu.exportJpeg') }}</span>
-    </button> -->
-
-    <!-- ------------------------------------------------------------------
-    Divider
-    ------------------------------------------------------------------- -->
-
-    <!-- <span class="board-menu__sep" aria-hidden="true" /> -->
-
-    <!-- ------------------------------------------------------------------
     Button "clear canvas"
     ------------------------------------------------------------------- -->
 

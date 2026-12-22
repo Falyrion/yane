@@ -710,12 +710,6 @@ Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
   gap: 6px;
 }
 
-.field__label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--input-label-text-color);
-}
-
 .field__input {
   min-width: 0;
   height: 38px;
@@ -737,21 +731,6 @@ Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
   opacity: 0.5;
 }
 
-/* The location: looks like a field, but can't be clicked, focused or selected.
-   One line, cut off with "…" when the path is long. */
-.field__input--readonly {
-  line-height: 36px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  background: var(--input-background-disabled);
-  /* background: #2a2a2e; */
-  color: var(--input-text-color-disabled);
-  cursor: default;
-  user-select: none;
-}
-
-.field__hint,
 .field__error {
   /* margin: 4px 0 0; */
   margin-top: 2px;

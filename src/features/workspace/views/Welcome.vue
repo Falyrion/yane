@@ -20,22 +20,18 @@
   // gone) and from "Add workspace" in the sidebar's workspace switcher. Two views:
   //  - "start": create a new workspace or open an existing one, as on the first
   //    start. Also what "Add workspace" shows;
-  //  - "list":  the remembered workspaces, plus tiles leading to create / open.
+  //  - "list":  the remembered workspaces, then the same create / open cards.
 
   const router = useRouter()
   const rootPathStore = useRootPathStore()
-  const { path, workspaces, missing, unavailable, activeName } = storeToRefs(rootPathStore)
+  const { path, workspaces, missing, unavailable } = storeToRefs(rootPathStore)
   const tauri = isTauri()
 
   // The view is picked once, when the page opens, so it can't change under the user
   // while a workspace is being created or opened (creating one adds it to the list).
   // The list view is for a startup without an active workspace but with remembered
   // ones, and for a remembered workspace that went missing.
-  const view = ref<'start' | 'list'>(
-    missing.value !== null || unavailable.value !== null || (path.value === null && workspaces.value.length > 0) ? 'list' : 'start',
-  )
-  // Whether the start view was opened from the list view, which shows a link back.
-  const fromList = ref(false)
+  const opensWithList = missing.value !== null || unavailable.value !== null || (path.value === null && workspaces.value.length > 0)
 
   // The workspaces to offer under "Recent workspaces": all remembered ones except
   // the missing or unavailable one, which the notice above the list is about.
@@ -46,17 +42,7 @@
 
   // With no workspace left to list (all removed, or only the missing one), only the
   // start view makes sense.
-  const startView = computed(() => view.value === 'start' || recentWorkspaces.value.length === 0)
-
-  function showStart() {
-    view.value = 'start'
-    fromList.value = true
-  }
-
-  function showList() {
-    view.value = 'list'
-    fromList.value = false
-  }
+  const startView = computed(() => !opensWithList || recentWorkspaces.value.length === 0)
 
   // A workspace is active now: show it. A new workspace opens the page it was
   // created with (`route`), any other its most recent page or the home page.
@@ -169,28 +155,6 @@
       console.error('[workspace] failed to remove workspace:', err)
     }
   }
-
-  // ---------------------------------------------------------------------------
-  // "Open an existing workspace" tile (list view)
-  // ---------------------------------------------------------------------------
-
-  const openProblem = ref<string | null>(null)
-
-  async function openFromTile() {
-    if (busy.value) return
-    busy.value = true
-    try {
-      const outcome = await rootPathStore.openExisting()
-      if (outcome.kind === 'cancelled') return
-      openProblem.value = null
-      if (outcome.kind === 'opened') done()
-      else if (outcome.kind !== 'damaged') openProblem.value = outcome.folder
-    } catch (err) {
-      console.error('[workspace] failed to open workspace:', err)
-    } finally {
-      busy.value = false
-    }
-  }
 </script>
 
 <template>
@@ -198,23 +162,16 @@
     <div class="welcome__inner">
 
       <!-- ------------------------------------------------------------------
-      Back buttons
+      Back button
       ------------------------------------------------------------------- -->
 
-      <!-- Back to the open workspace (when the page came from the switcher), and
-           back to the list view (when the start view was opened from it) -->
-      <nav v-if="path || (startView && fromList && recentWorkspaces.length)" class="welcome__nav">
+      <!-- Back to the open workspace (when the page came from the switcher) -->
+      <nav v-if="path" class="welcome__nav">
 
-        <RouterLink v-if="path" to="/" class="welcome__back">
+        <RouterLink to="/" class="welcome__back">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></svg>
           {{ t('workspace.welcome.back') }}
         </RouterLink>
-
-        <button v-if="startView && fromList && recentWorkspaces.length" type="button" class="welcome__back" @click="showList">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></svg>
-          {{ t('workspace.welcome.allWorkspaces') }}
-        </button>
-        
       </nav>
 
       <!-- ------------------------------------------------------------------
@@ -426,12 +383,6 @@
     overflow-wrap: anywhere;
   }
 
-  .welcome__code {
-    font-family: var(--welcome-path-font-family);
-    font-size: var(--font-size-sm);
-    color: var(--welcome-path-text-color);
-  }
-
   /* ------------------------------------------------------------------------------------
   Sections: a divider line, a title and the section's content (as on Home)
   ------------------------------------------------------------------------------------ */
@@ -534,74 +485,6 @@
     width: 20px;
     height: 20px;
     color: var(--app-hint-text-color);
-  }
-
-  /* ------------------------------------------------------------------------------------
-  Create / open tiles
-  ------------------------------------------------------------------------------------ */
-
-  .welcome__tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
-    gap: 16px;
-  }
-
-  .welcome-tile {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 18px 20px;
-    border: 0;
-    border-radius: var(--card-radius);
-    background: var(--card-background);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition-property: background-color, transform;
-    transition-duration: var(--card-transition-duration);
-    transition-timing-function: var(--card-transition-timing-function);
-  }
-
-  /* Same lift as the home page's cards. */
-  .welcome-tile:hover:not(:disabled) {
-    background: var(--card-background-hover);
-    transform: translateY(calc(-1 * var(--card-offset-hover)));
-  }
-
-  .welcome-tile:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .welcome-tile:focus-visible {
-    outline: 2px solid var(--focus-ring-color);
-    outline-offset: 2px;
-  }
-
-  .welcome-tile__icon {
-    flex: none;
-    width: 22px;
-    height: 22px;
-    color: var(--card-icon-color);
-  }
-
-  .welcome-tile__text {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .welcome-tile__name {
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    color: var(--card-title-text-color);
-  }
-
-  .welcome-tile__hint {
-    font-size: var(--font-size-md);
-    line-height: 1.5;
-    color: var(--card-text-color);
   }
 
   /* ------------------------------------------------------------------------------------

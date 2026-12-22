@@ -16,7 +16,7 @@
 // -----------------------------------------------------------------------
 
 import { Fragment, type Node as PMNode, type ResolvedPos } from '@tiptap/pm/model'
-import type { Command, EditorState, Transaction } from '@tiptap/pm/state'
+import type { Command, Transaction } from '@tiptap/pm/state'
 import { Transform } from '@tiptap/pm/transform'
 import {
   CellSelection,
@@ -435,14 +435,4 @@ function withAttrs(cell: PMNode, changes: Record<string, unknown>) {
   const next: Record<string, unknown> = { ...cell.attrs }
   for (const [name, value] of Object.entries(changes)) if (name in next) next[name] = value
   return next
-}
-
-/** The cell selection's rectangle in its table, or null when the selection isn't one. */
-export function cellSelectionRect(state: EditorState): { table: TableInfo; rect: Rect } | null {
-  const selection = state.selection
-  if (!(selection instanceof CellSelection)) return null
-  const table = tableAround(selection.$anchorCell)
-  if (!table) return null
-  const rect = table.map.rectBetween(selection.$anchorCell.pos - table.start, selection.$headCell.pos - table.start)
-  return { table, rect }
 }

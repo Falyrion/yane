@@ -13,7 +13,6 @@ import { withArrowsRouted } from '@/features/editor-whiteboard/tools/links'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
 import type { BoardItem } from '@/features/editor-whiteboard/items/types'
 import type { Camera } from '@/features/editor-whiteboard/model/camera'
-import type { Scene } from '@/features/editor-whiteboard/model/scene'
 
 // The full-size whiteboard editor. A board fills the pane and never scrolls: the
 // canvas pans and zooms inside it. Its title and icon are edited in the top bar,

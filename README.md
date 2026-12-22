@@ -87,8 +87,6 @@ Files are stored locally on your device. You own all your files and are responsi
 
 The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
 
-However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
-
 # ✨ Translations
 
 This app supports localized languages. Currently implemented are english and german.

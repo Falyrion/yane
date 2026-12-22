@@ -229,21 +229,6 @@
 
   }
 
-  .home__section-title {
-    margin: 0 0 4px;
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    color: var(--app-text-color);
-  }
-
-  .home__section-text {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: 400;
-    line-height: 1.6;
-    color: var(--app-hint-text-color);
-  }
-
   /* ------------------------------------------------------------------------------------
   Cards: the recent pages and the new page / new canvas buttons
   ------------------------------------------------------------------------------------ */
