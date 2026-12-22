@@ -10,7 +10,7 @@ authors = ["Falyrion"]
 license-file = "../LICENSE"
 repository = ""
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.89"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -30,6 +30,7 @@ tauri-plugin-log = "2"
 tauri-plugin-fs = { version = "2.5.1", features = ["watch"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 # AppKit calls for revealing files in Finder (see reveal_in_finder in lib.rs). Already
 # in the build through tauri, so these add no new crates.
