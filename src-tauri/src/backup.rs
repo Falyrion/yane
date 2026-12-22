@@ -12,7 +12,7 @@
 //   which opens as a workspace of its own.
 
 use crate::db::{self, DbError};
-use crate::workspace::{database_path, take_lock, WorkspaceError, APP_DIR};
+use crate::workspace::{database_path, take_lock, WorkspaceError, APP_DIR, FILE_FOLDERS};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -26,9 +26,8 @@ const KEEP_WEEKLY: usize = 4;
 const SNAPSHOT_PREFIX: &str = "workspace-";
 const SNAPSHOT_SUFFIX: &str = ".db";
 
-// The folders and files at a workspace's root a backup on demand copies along with the
-// database (notes/ only ever held exports).
-const WORKSPACE_FOLDERS: [&str; 3] = ["media", "themes", "templates"];
+// The files at a workspace's root a backup on demand copies along with the database and
+// its FILE_FOLDERS.
 const WORKSPACE_FILES: [&str; 1] = ["README.txt"];
 
 // A snapshot, as the WebView is told about it.
@@ -322,11 +321,11 @@ pub fn write_backup_database(conn: &rusqlite::Connection, folder: &Path, name: &
     Ok(())
 }
 
-// Copies the workspace's own folders and files (WORKSPACE_FOLDERS, WORKSPACE_FILES) from
+// Copies the workspace's own folders and files (FILE_FOLDERS, WORKSPACE_FILES) from
 // `root` into the backup `folder`. Temp files are left out, and so is a file deleted while
 // the copy runs (an unused media file collected meanwhile, say).
 pub fn copy_workspace_files(root: &Path, folder: &Path) -> Result<(), WorkspaceError> {
-    for name in WORKSPACE_FOLDERS {
+    for name in FILE_FOLDERS {
         let source = root.join(name);
         if source.is_dir() {
             copy_dir(&source, &folder.join(name))?;

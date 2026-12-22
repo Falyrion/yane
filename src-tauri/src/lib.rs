@@ -13,32 +13,19 @@ mod workspace;
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
 // static capability scope (capabilities/default.json) only covers $APPCONFIG, and
 // the asset protocol's static scope (tauri.conf.json) is empty, since a workspace can
-// be any folder. So we extend both scopes here, letting the fs plugin and the asset
-// protocol (used to render stored images) accept the path and everything beneath it.
+// be any folder. So we extend both scopes here, to the workspace's files but not its
+// database (see workspace::grant_webview_access).
 //
 // The fs plugin checks `runtime_scope.is_allowed() || capability_scope.is_allowed()`
-// (see tauri-plugin-fs commands.rs), so this purely widens access, it never
-// revokes anything. Nothing is persisted here: the frontend re-invokes
-// this on every startup with the saved path (see src/features/workspace/notesRoot.ts).
+// after refusing any path either one forbids (see tauri-plugin-fs commands.rs).
+// Nothing is persisted here: the frontend re-invokes this on every startup with the
+// saved path (see src/features/workspace/notesRoot.ts).
 #[tauri::command]
 fn set_notes_root(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_fs::FsExt;
 
-    // On macOS/Linux the scope's glob patterns don't let `*` / `**` match a path
-    // component that starts with a dot (`require_literal_leading_dot`, true on Unix,
-    // and the runtime scope always uses that default), so `<root>/**` never covers
-    // `<root>/.yane`. Grant that folder by its literal name as well; on Windows
-    // this is redundant but harmless.
-    let app_dir = std::path::Path::new(&path).join(".yane");
-    for dir in [std::path::Path::new(&path), app_dir.as_path()] {
-        app.fs_scope()
-            .allow_directory(dir, true)
-            .map_err(|e| e.to_string())?;
-        app.asset_protocol_scope()
-            .allow_directory(dir, true)
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    let root = std::path::Path::new(&path);
+    workspace::grant_webview_access(&app.fs_scope(), &app.asset_protocol_scope(), root).map_err(|e| e.to_string())
 }
 
 // Open a PDF stored in the workspace with the system's default PDF viewer (the note
@@ -283,6 +270,7 @@ pub fn run() {
       open_app_folder,
       reveal_path,
       read_import_asset,
+      workspace::is_workspace,
       workspace::create_workspace,
       workspace::open_workspace,
       workspace::close_workspace,

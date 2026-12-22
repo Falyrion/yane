@@ -6,7 +6,7 @@ it or at the cursor for a right-click on a row. A right-click on empty sidebar
 space opens it without a page (the root menu): then it only holds "Add page",
 "Add canvas" and "Import Markdown", which add at the top of the tree.
 Holds structural/navigation actions only. Title and icon are edited in the
-editor header (meta.json is their source of truth). Rows in the sidebar's
+editor header. Rows in the sidebar's
 Favourites and Recents sections open this menu too.
 -->
 
@@ -38,8 +38,8 @@ const favouritesStore = useFavouritesStore()
 const tabsStore = useTabsStore()
 const router = useRouter()
 
-// Title and icon are edited in the editor header (meta.json is their source of
-// truth), not here, so this menu only holds structural/navigation actions.
+// Title and icon are edited in the editor header, not here, so this menu only holds
+// structural/navigation actions.
 
 // Create a new page as a child of the current page, or at the tree root from the
 // root menu. Close right away (which clears state.node, so keep the parent's

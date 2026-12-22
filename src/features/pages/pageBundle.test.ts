@@ -121,7 +121,7 @@ describe('readBundle', () => {
     put('root/templates/damaged', { 'meta.json': '{ nope', 'content.json': NOTE })
     put('root/templates/no-content', { 'meta.json': serializeMeta(createMeta('note')) })
     put('root/templates/no-meta', { 'content.json': NOTE })
-    // A banner must be named as a media file, not as the file of a page folder copy was.
+    // A banner must be named as a media file, not as banner.<ext> of the old folder format.
     put('root/templates/old-banner', { 'meta.json': serializeMeta({ ...createMeta('note'), banner: { file: 'banner.png', offsetY: 0 } }), 'content.json': NOTE, 'banner.png': 'png' })
     for (const name of ['damaged', 'no-content', 'no-meta', 'old-banner']) await expect(readBundle(`root/templates/${name}`), name).rejects.toThrow()
   })

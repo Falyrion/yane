@@ -18,7 +18,6 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageMetaPatch, type PageRow } from '@/features/storage'
 import { onBeforeRootChange } from '@/features/workspace'
-import { removePageFromDisk } from '@/features/pages/persistence'
 import { importBundle } from '@/features/pages/pageBundle'
 import { CONTENT_VERSION, INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import type { NewBoard } from '@/features/storage'
@@ -130,7 +129,7 @@ function isSelfOrAncestor(index: TreeIndex, ancestorUuid: string, uuid: string):
 }
 
 // Collects the uuids of `node` and every page under it. Used on delete to know
-// which page directories to remove.
+// which pages to forget.
 function collectPageUuids(node: PageNode, acc: string[] = []): string[] {
   acc.push(node.uuid)
   if (node.children) {
@@ -436,9 +435,8 @@ export const useFilesStore = defineStore('files', () => {
     // Delete pages
     // ------------------------------------------------------------------------------
 
-    // Deletes the page `uuid` and its entire subtree from the tree and the store,
-    // removes every affected page directory from disk, and forgets their links. The
-    // pages are no longer favourites either.
+    // Deletes the page `uuid` and its entire subtree from the tree and the store, and
+    // forgets their links. The pages are no longer favourites either.
     // Page-reference blocks elsewhere that pointed into the subtree become dead links
     // (rendered as a tombstone by the reference node view), which no longer count as
     // connections. No-op if the page doesn't exist.
@@ -451,12 +449,8 @@ export const useFilesStore = defineStore('files', () => {
 
         const [removed] = container.list.splice(index, 1)
 
-        // The folders go at once: from here on no late export can write into them.
         const removedUuids = collectPageUuids(removed)
-        for (const pageUuid of removedUuids) {
-            sortKeys.delete(pageUuid)
-            removePageFromDisk(pageUuid).catch((err) => console.error('Failed to remove page directory on delete', err))
-        }
+        for (const pageUuid of removedUuids) sortKeys.delete(pageUuid)
 
         write(() => activeWorkspaceStore().deletePage(uuid))
             .catch((err) => console.error('Failed to delete the page', err))

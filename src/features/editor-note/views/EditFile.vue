@@ -568,7 +568,7 @@ onBeforeUnmount(() => {
 
     <!-- --------------------------------------------------------------------
     Loading overlay
-    -> Covers the editor pane while the page is read from disk and the
+    -> Covers the editor pane while the page is read from the store and the
        editor swaps in its document, so a slow (large) page shows a spinner
        instead of the previous page's stale content. Positioned against
        .main-content (the pane), so it fills the visible area and stays put

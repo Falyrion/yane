@@ -33,15 +33,16 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 //
 // A user-chosen folder is not in the app's static capability scope, so before any
 // file access we hand the path to the `set_notes_root` Rust command, which widens
-// the fs + asset-protocol scope to it for the session (nothing about the scope is
-// persisted, only the paths in config.json are).
+// the fs + asset-protocol scope to the workspace's files for the session, but never to
+// .yane: only Rust reads and writes the database (see grant_webview_access in
+// workspace.rs). Nothing about the scope is persisted, only the paths in config.json are.
 
 // A workspace root holds these folders and a text file:
 //  - .yane/      the app's own files: workspace.db, the workspace's database, whose
-//                presence is what marks a folder as a workspace, and its lock file;
+//                presence is what marks a folder as a workspace, its lock file and its
+//                daily backups;
 //  - media/      the files pages show: images/, pdf/ and html/, each file named by a
 //                uuid (see the media feature), made by the first file stored;
-//  - notes/      one folder per page, for its exports;
 //  - themes/     the user's own themes, and templates/ their own templates (see
 //                appFolder.ts). Neither exists until something is put there;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).
@@ -49,10 +50,6 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 // The database is opened and closed by Rust (src-tauri/src/workspace.rs), which also
 // keeps a lock on the open workspace, so no other app instance can open it at the same
 // time.
-export const WORKSPACE_DIRNAME = '.yane'
-
-// The workspace's database in .yane/.
-const DATABASE_FILE = 'workspace.db'
 
 // The text file at the root of a new workspace.
 const README_FILE = 'README.txt'
@@ -214,28 +211,12 @@ export async function saveCheckForUpdates(value: boolean): Promise<void> {
 // Workspace folders
 // ---------------------------------------------------------------------------
 
-// Grant fs + asset-protocol access to `root` (and everything under it) for this
-// session. Works before the folder exists, so a new workspace can be created there.
+// Grant fs + asset-protocol access to the workspace in `root` for this session: the
+// folder, the files right in it and the folders that hold files (media/, themes/ and
+// templates/), but not .yane. Works before the folder exists, so a new workspace can be
+// created there.
 async function grantAccess(root: string): Promise<void> {
   await invoke('set_notes_root', { path: root })
-}
-
-// Initialise the workspace layout under `root`, creating only what's missing:
-//   - the folder   .yane/    (the app's own files, see WORKSPACE_DIRNAME)
-//   - the folder   notes/    (a page's exports go into its own notes/<uuid>/ dir)
-//   - .yane/index.json   seeded with {"pages": []}  (the empty page tree)
-// It's create-if-missing on purpose: an existing workspace is adopted as-is (never
-// overwriting index.json and losing the user's notes).
-// Requires access to `root` (grantAccess) first.
-async function initWorkspace(root: string): Promise<void> {
-  const appDir = await join(root, WORKSPACE_DIRNAME)
-  await mkdir(appDir, { recursive: true })
-  await mkdir(await join(root, 'notes'), { recursive: true })
-
-  const indexFile = await join(appDir, 'index.json')
-  if (!(await exists(indexFile))) {
-    await writeTextFile(indexFile, JSON.stringify({ pages: [] }, null, 2))
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +272,6 @@ function readmeText(): string {
     t('workspace.readme.contentsTitle'),
     `  .yane/       ${t('workspace.readme.contentsAppFolder')}`,
     `  media/       ${t('workspace.readme.contentsMediaFolder')}`,
-    `  notes/       ${t('workspace.readme.contentsNotesFolder')}`,
     `  themes/      ${t('workspace.readme.contentsThemesFolder')}`,
     `  templates/   ${t('workspace.readme.contentsTemplatesFolder')}`,
     '',
@@ -325,16 +305,13 @@ async function writeReadme(root: string): Promise<void> {
   }
 }
 
-async function databasePath(root: string): Promise<string> {
-  return join(root, WORKSPACE_DIRNAME, DATABASE_FILE)
-}
-
-// Whether `root` holds a workspace: its database is present. Never throws, a missing
-// folder or any read error counts as no workspace.
+// Whether `root` holds a workspace: its database is present. Asked of Rust, as the
+// WebView can't look into .yane. Never throws, a missing folder or any error counts as
+// no workspace.
 async function isWorkspace(root: string): Promise<boolean> {
   try {
     await grantAccess(root)
-    return await exists(await databasePath(root))
+    return await invoke<boolean>('is_workspace', { root })
   } catch {
     return false
   }
@@ -350,7 +327,7 @@ type ActivateResult =
 const databaseStore = new TauriWorkspaceStore()
 
 // Make the workspace in `root` the active one: finish the current one's work, grant
-// access, open its database, fill in any missing files, then remember it as active in
+// access, open its database, then remember it as active in
 // config.json, under the name its database holds. When it can't be opened, the current
 // workspace stays active.
 async function activate(root: string): Promise<ActivateResult> {
@@ -363,7 +340,6 @@ async function activate(root: string): Promise<ActivateResult> {
   const opened = await openDatabase(root)
   if (opened.kind !== 'opened') return opened
 
-  await initWorkspace(root)
   rootAbs = root
   setActiveWorkspaceStore(databaseStore)
   const workspace = { path: root, name: opened.name }
@@ -418,7 +394,6 @@ export async function initNotesRoot(): Promise<StartupResult> {
   if (opened.kind === 'not-a-workspace') return { kind: 'missing', workspace: entry }
   if (opened.kind === 'unavailable') return { kind: 'unavailable', workspace: entry, problem: opened.problem }
 
-  await initWorkspace(active)
   rootAbs = active
   setActiveWorkspaceStore(databaseStore)
   const listed = workspaces.find((w) => w.path === active)
@@ -475,7 +450,7 @@ export async function createWorkspace(parent: string, rawName: string): Promise<
   })
 
   if (await exists(root)) {
-    if (await exists(await databasePath(root))) return alreadyWorkspace()
+    if (await isWorkspace(root)) return alreadyWorkspace()
     if ((await readDir(root)).length > 0) {
       return {
         kind: 'error',

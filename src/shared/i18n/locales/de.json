@@ -179,9 +179,8 @@
         "readme": {
             "intro": "Dieser Ordner ist ein Arbeitsbereich von yane, einer App für Notizen. Er enthält deine Notizen im eigenen Format der App. Öffne ihn in yane, um sie zu lesen und zu bearbeiten.",
             "contentsTitle": "Was in diesem Ordner liegt:",
-            "contentsAppFolder": "die Datenbank des Arbeitsbereichs und weitere Dateien der App. Lass sie, wie sie sind.",
+            "contentsAppFolder": "die Datenbank des Arbeitsbereichs, ihre täglichen Sicherungen und weitere Dateien der App. Lass sie, wie sie sind.",
             "contentsMediaFolder": "die Bilder, PDFs und HTML-Dateien, die deine Seiten zeigen, jeweils benannt nach einer ID",
-            "contentsNotesFolder": "Exporte deiner Seiten, ein Ordner pro Seite, benannt nach einer ID statt nach dem Titel der Seite",
             "contentsThemesFolder": "deine eigenen Themes als CSS-Dateien",
             "contentsTemplatesFolder": "deine eigenen Templates, je ein Ordner",
             "safeTitle": "Unbedenklich:",

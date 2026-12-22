@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS } from '../model/types'
 export const useImagePrefsStore = defineStore('imagePrefs', () => {
   const optimizeImages = ref<boolean>(DEFAULT_SETTINGS.optimizeImages)
 
-  // Hydrate from disk once at startup (App.vue). Missing/unreadable settings
+  // Hydrate from the workspace once at startup (App.vue). Missing/unreadable settings
   // leave the default in place.
   async function load() {
     const settings = await loadSettings()

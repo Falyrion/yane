@@ -306,7 +306,7 @@ fn a_backup_on_demand_is_a_workspace_of_its_own_with_the_files() {
         ("media/images/b.webp.tmp", "half"),
         ("themes/dark.json", "{}"),
         ("templates/t/meta.json", "{}"),
-        ("notes/old/page.md", "export"),
+        ("drafts/page.md", "a folder of the user's"),
         ("README.txt", "readme"),
     ] {
         let file = root.join(path);
@@ -332,7 +332,7 @@ fn a_backup_on_demand_is_a_workspace_of_its_own_with_the_files() {
     assert_eq!(std::fs::read_to_string(folder.join("templates/t/meta.json")).unwrap(), "{}");
     assert_eq!(std::fs::read_to_string(folder.join("README.txt")).unwrap(), "readme");
     assert!(!folder.join("media/images/b.webp.tmp").exists());
-    assert!(!folder.join("notes").exists());
+    assert!(!folder.join("drafts").exists());
     assert!(OpenWorkspace::open(&root).is_ok(), "the workspace is as it was");
 }
 

@@ -10,19 +10,27 @@
 //                         behind: only the lock on it counts, and the OS drops that when
 //                         the app ends, even when it crashes.
 //   .yane/backups/        snapshots of the database (see backup.rs)
+// The WebView never reaches into .yane (see grant_webview_access): Rust is the only one
+// that writes the database.
 
 use crate::backup::BackupInfo;
 use crate::db::{self, DbError};
+use crate::media::MEDIA_DIR;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::scope::fs::Scope;
 
 pub(crate) const APP_DIR: &str = ".yane";
 const DATABASE_FILE: &str = "workspace.db";
 const LOCK_FILE: &str = "workspace.lock";
+
+// The folders at a workspace's root that hold its files: the media its pages show, and the
+// user's own themes and templates.
+pub(crate) const FILE_FOLDERS: [&str; 3] = [MEDIA_DIR, "themes", "templates"];
 
 pub fn database_path(root: &Path) -> PathBuf {
     root.join(APP_DIR).join(DATABASE_FILE)
@@ -242,6 +250,47 @@ fn close_logged(workspace: Option<OpenWorkspace>) {
 }
 
 // -----------------------------------------------------------------------------------------
+// What the WebView may reach
+// -----------------------------------------------------------------------------------------
+
+// Lets the WebView reach the workspace in `root` for this session, through the fs plugin
+// (`fs`) and the asset protocol (`assets`):
+//  - the root folder and the files right in it (README.txt; listing it when a workspace is
+//    created there), but none of the folders beneath it;
+//  - FILE_FOLDERS and everything in them, through the fs plugin; only media/ through the
+//    asset protocol, which shows images, PDFs and the HTML block's files;
+//  - never .yane: it's forbidden, which wins over any grant, also over the open dialog's,
+//    which grants a picked folder with everything in it.
+// Works before the folders exist. Grants only add up within a session: nothing is taken
+// back when another workspace opens.
+pub(crate) fn grant_webview_access(fs: &impl Grants, assets: &impl Grants, root: &Path) -> tauri::Result<()> {
+    fs.allow_directory(root, false)?;
+    for name in FILE_FOLDERS {
+        fs.allow_directory(&root.join(name), true)?;
+    }
+    assets.allow_directory(&root.join(MEDIA_DIR), true)?;
+    let app_dir = root.join(APP_DIR);
+    fs.forbid_directory(&app_dir, true)?;
+    assets.forbid_directory(&app_dir, true)
+}
+
+// The calls grant_webview_access makes on a scope, so its test can see them: Tauri's scopes
+// need a running app.
+pub(crate) trait Grants {
+    fn allow_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()>;
+    fn forbid_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()>;
+}
+
+impl Grants for Scope {
+    fn allow_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()> {
+        Scope::allow_directory(self, path, recursive)
+    }
+    fn forbid_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()> {
+        Scope::forbid_directory(self, path, recursive)
+    }
+}
+
+// -----------------------------------------------------------------------------------------
 // Commands
 // -----------------------------------------------------------------------------------------
 
@@ -255,6 +304,13 @@ pub(crate) fn allowed_root(app: &tauri::AppHandle, root: &str) -> Result<PathBuf
     } else {
         Err(WorkspaceError::NotAllowed)
     }
+}
+
+// Whether the folder `root` holds a workspace: its database is there. Asked of Rust, as the
+// WebView can't look into .yane. Any folder it can't name counts as none.
+#[tauri::command]
+pub async fn is_workspace(app: tauri::AppHandle, root: String) -> bool {
+    allowed_root(&app, &root).is_ok_and(|root| database_path(&root).is_file())
 }
 
 #[derive(Serialize)]
@@ -314,6 +370,49 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.0);
         }
+    }
+
+    // The grants made on a scope: (path, recursive) allowed and forbidden.
+    #[derive(Default)]
+    struct Recorded {
+        allowed: std::cell::RefCell<Vec<(PathBuf, bool)>>,
+        forbidden: std::cell::RefCell<Vec<(PathBuf, bool)>>,
+    }
+
+    impl Grants for Recorded {
+        fn allow_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()> {
+            self.allowed.borrow_mut().push((path.to_path_buf(), recursive));
+            Ok(())
+        }
+        fn forbid_directory(&self, path: &Path, recursive: bool) -> tauri::Result<()> {
+            self.forbidden.borrow_mut().push((path.to_path_buf(), recursive));
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_webview_reaches_the_workspace_files_but_never_its_database() {
+        let root = Path::new("/documents/A");
+        let (fs, assets) = (Recorded::default(), Recorded::default());
+        grant_webview_access(&fs, &assets, root).unwrap();
+
+        // The root without the folders in it, the file folders with everything in them.
+        assert_eq!(
+            *fs.allowed.borrow(),
+            [
+                (root.to_path_buf(), false),
+                (root.join("media"), true),
+                (root.join("themes"), true),
+                (root.join("templates"), true),
+            ]
+        );
+        // The asset protocol serves media files only.
+        assert_eq!(*assets.allowed.borrow(), [(root.join("media"), true)]);
+        // .yane is forbidden with everything in it, which wins over any grant: also over
+        // the open dialog's, which grants a picked folder with everything in it.
+        let app_dir = || (root.join(".yane"), true);
+        assert_eq!(*fs.forbidden.borrow(), [app_dir()]);
+        assert_eq!(*assets.forbidden.borrow(), [app_dir()]);
     }
 
     #[test]

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-// The app's files, as { path: text }, and a stand-in for the Rust workspace commands:
-// the workspaces' databases by root (holding their names), the roots another app
-// instance has open, and the open one.
+// The app's files, as { path: text }, the folders the WebView made, and a stand-in for the
+// Rust workspace commands: the workspaces' databases by root (holding their names), the
+// roots another app instance has open, and the open one.
 const files = vi.hoisted(() => new Map<string, string>())
+const dirs = vi.hoisted(() => new Set<string>())
 const rust = vi.hoisted(() => ({
   databases: new Map<string, string>(),
   lockedElsewhere: new Set<string>(),
@@ -29,18 +30,34 @@ vi.mock('@tauri-apps/api/path', () => ({
   documentDir: async () => '/documents',
   join: async (...parts: string[]) => parts.join('/'),
 }))
+// The WebView's scope never reaches into .yane, as set_notes_root grants it.
+const reachable = vi.hoisted(() => (path: string) => {
+  if (path.includes('/.yane')) throw new Error(`forbidden path: ${path}`)
+})
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readTextFile: async (path: string) => {
+    reachable(path)
     const text = files.get(path)
     if (text === undefined) throw new Error('no such file')
     return text
   },
-  writeTextFile: async (path: string, text: string) => void files.set(path, text),
-  mkdir: async () => undefined,
-  // A workspace's database counts as a file while the stand-in holds it.
-  exists: async (path: string) =>
-    files.has(path) || [...rust.databases.keys()].some((root) => path === root || path === `${root}/.yane/workspace.db`),
-  readDir: async () => [],
+  writeTextFile: async (path: string, text: string) => {
+    reachable(path)
+    files.set(path, text)
+  },
+  mkdir: async (path: string) => {
+    reachable(path)
+    dirs.add(path)
+  },
+  // A workspace's folder exists while the stand-in holds its database.
+  exists: async (path: string) => {
+    reachable(path)
+    return files.has(path) || dirs.has(path) || rust.databases.has(path)
+  },
+  readDir: async (path: string) => {
+    reachable(path)
+    return []
+  },
 }))
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (command: string, args: Record<string, string> & { withFiles?: boolean }) => {
@@ -48,6 +65,8 @@ vi.mock('@tauri-apps/api/core', () => ({
     switch (command) {
       case 'set_notes_root':
         return undefined
+      case 'is_workspace':
+        return rust.databases.has(args.root)
       case 'create_workspace':
         if (rust.databases.has(args.root)) throw { code: 'already-exists' }
         rust.databases.set(args.root, args.name)
@@ -106,6 +125,7 @@ async function start() {
 
 beforeEach(() => {
   files.clear()
+  dirs.clear()
   rust.databases.clear()
   rust.lockedElsewhere.clear()
   rust.tooNew.clear()
@@ -128,6 +148,7 @@ describe('startup', () => {
     expect(rust.open).toBe('/a')
     expect(store.activeName).toBe('Renamed elsewhere')
     expect(savedConfig().workspaces).toEqual([{ path: '/a', name: 'Renamed elsewhere' }])
+    expect([...dirs].filter((dir) => dir.startsWith('/a')), 'no folder is made in it').toEqual([])
   })
 
   it('reports a saved workspace that another instance has open, without activating it', async () => {
@@ -301,6 +322,9 @@ describe('creating and renaming', () => {
     expect(rust.calls.indexOf('create_workspace')).toBeLessThan(rust.calls.indexOf('open_workspace'))
     expect(store.path).toBe('/documents/My notes')
     expect(files.has('/documents/My notes/README.txt')).toBe(true)
+    // The WebView makes the folder; .yane and the database are Rust's.
+    expect([...dirs].filter((dir) => dir.startsWith('/documents'))).toEqual(['/documents/My notes'])
+    expect(files.get('/documents/My notes/README.txt')).not.toContain('notes/')
   })
 
   it('refuses a folder that already holds a workspace', async () => {

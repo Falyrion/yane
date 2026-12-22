@@ -34,8 +34,8 @@ src/
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
-│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace commands,
-│  │  │                           #   restoring and making backups
+│  │  ├─ notesRoot.ts             # Active root, config.json, the workspace commands (create, open,
+│  │  │                           #   switch, rename), restoring and making backups
 │  │  ├─ appFolder.ts             # themes/ and templates/, the folders users put files in:
 │  │  │                           #   path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
@@ -68,7 +68,7 @@ src/
 │  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
 │  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
-│  │  │                           #   store), exports
+│  │  │                           #   store)
 │  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
 │  │  │                           #   boards/, images/, pdf/, html/), for templates
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)

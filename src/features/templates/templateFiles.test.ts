@@ -66,7 +66,7 @@ const schema = getSchema([
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
 ])
 
-// Blocks that point at files in the page folder or at another page's uuid. A
+// Blocks that point at media files or at another page's uuid. A
 // template is copied without files into a page with a new uuid, so they'd break.
 const NEEDS_FILES = ['image', 'pdfBlock', 'htmlBlock', 'whiteboardBlock', 'pageReference']
 

@@ -179,9 +179,8 @@
     "readme": {
       "intro": "This folder is a workspace of yane, a note-taking app. It holds your notes in the app's own format. Open it in yane to read and edit them.",
       "contentsTitle": "What's in this folder:",
-      "contentsAppFolder": "the workspace's database and other files of the app. Leave them as they are.",
+      "contentsAppFolder": "the workspace's database, its daily backups and other files of the app. Leave them as they are.",
       "contentsMediaFolder": "the images, PDFs and HTML files your pages show, each named by an ID",
-      "contentsNotesFolder": "exports of your pages, one folder per page, named by an ID instead of the page's title",
       "contentsThemesFolder": "your own themes, as CSS files",
       "contentsTemplatesFolder": "your own templates, one folder each",
       "safeTitle": "Safe to do:",

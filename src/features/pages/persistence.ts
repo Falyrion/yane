@@ -1,17 +1,10 @@
-import { remove } from '@tauri-apps/plugin-fs'
-import { join } from '@tauri-apps/api/path'
 import { activeWorkspaceStore, settleBackgroundWrites, writeInBackground, type ContentSave, type JsonValue, type PageLoad } from '@/features/storage'
-import { getNotesRoot } from '@/features/workspace'
-import { isTauri } from '@/shared/platform'
 import { META_VERSION, resolveContent } from '@/features/pages/model/pageFile'
 import type { PageLoadResult, PageMeta } from '@/features/pages/model/pageFile'
 import type { PageBanner, PageNode, PageType } from '@/features/pages/model/types'
 
 
 // A page and everything it holds are in the workspace store, its media files in media/.
-// Its folder, <root>/notes/<uuid>/, is only left from exports of earlier versions, which
-// wrote there. Exports now go where the user picks.
-const pageDir = (uuid: string) => join(getNotesRoot(), 'notes', uuid)
 
 // -----------------------------------------------------------------------------------------------------
 // Read and write pages
@@ -101,17 +94,4 @@ export async function readPageView(uuid: string): Promise<unknown> {
 // the view of a page that is gone.
 export function writePageView(uuid: string, view: unknown): void {
   writeInBackground('the view', (store) => store.savePageView(uuid, view as JsonValue))
-}
-
-// Deletes a page's folder (see pageDir) by uuid. A missing folder is treated as success
-// (nothing to delete) so callers can delete a tree without worrying about it.
-export async function removePageFromDisk(uuid: string): Promise<boolean> {
-  if (!isTauri()) return true
-
-  try {
-    await remove(await pageDir(uuid), { recursive: true })
-  } catch {
-    // Already gone (or never created), nothing to do.
-  }
-  return true
 }

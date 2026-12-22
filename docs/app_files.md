@@ -8,7 +8,7 @@ A workspace folder has the following structure:
 
 ```yaml
 <workspace>/
-├─ .yane/                    # Folder to hold workspace specific settings and configs
+├─ .yane/                    # The app's own files. Only the app's Rust side touches them
 │  ├─ workspace.db           # The workspace's database (see below)
 │  ├─ workspace.lock         # Locked while the workspace is open
 │  └─ backups/               # Daily copies of workspace.db (see Backups)
@@ -17,14 +17,13 @@ A workspace folder has the following structure:
 │  ├─ images/                # Images of notes and whiteboards, and banners
 │  ├─ pdf/
 │  └─ html/                  # The files of HTML embed blocks
-├─ notes/                    # Still created, but nothing is written to it anymore
 ├─ themes/                   # Folder for custom themes
 │  └─ <custom_theme>.css
 ├─ templates/                # Folder for custom templates. One sub-folder per template.
 └─ README.txt                # Explains the folder to someone browsing it
 ```
 
-All required files will be created by the app when creating a new workspace. `media/` and its folders are created when the first file of their kind is stored; `themes/` and `templates/` are created when the user first opens them from the app or saves a template; they sit at the root, outside `.yane/`, as the only folders users are meant to put files in. A folder counts as a workspace when it has `.yane/workspace.db`.
+Creating a workspace makes the folder, `.yane/` with `workspace.db` in it, and `README.txt`; everything else is made when it's first needed. `media/` and its folders are created when the first file of their kind is stored; `themes/` and `templates/` are created when the user first opens them from the app or saves a template; they sit at the root, outside `.yane/`, as the only folders users are meant to put files in. A folder counts as a workspace when it has `.yane/workspace.db`.
 
 `README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy or back up the whole folder while the app is closed, move it, add themes and templates) and what breaks it (keeping it in a cloud-synced folder or on a network drive, renaming, moving or deleting files in `media/`, editing the files in `.yane/` by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
 
@@ -36,7 +35,7 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 
 ## workspace.db
 
-`.yane/workspace.db` is a SQLite database. For now it holds:
+`.yane/workspace.db` is a SQLite database. It holds:
 
 - the workspace's name and when it was created (table `workspace_meta`);
 - the page tree (table `pages`): each page's type, title, icon, banner, parent page and place among its siblings;
@@ -50,7 +49,7 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 
 Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
 
-Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs`, `src-tauri/src/state.rs`, `src-tauri/src/media.rs` and `src-tauri/src/backup.rs`); the WebView goes through commands.
+Only the Rust side reads and writes the database (`src-tauri/src/db/`, `src-tauri/src/workspace.rs`, `src-tauri/src/pages.rs`, `src-tauri/src/content.rs`, `src-tauri/src/state.rs`, `src-tauri/src/media.rs` and `src-tauri/src/backup.rs`); the WebView goes through commands (see [What the WebView can reach](#what-the-webview-can-reach)).
 
 A page's body, its links and the media files it uses are saved in one transaction, so they always match. A save never creates a page: one that comes in after the page was deleted changes nothing. Deleting a page deletes its body, its embedded boards, its links, its favourite, its recent entry and its saved view along with it.
 
@@ -59,6 +58,18 @@ A page's place among its siblings is a sort key, a short string such as `a0` or 
 Its schema version is SQLite's `user_version`. Opening a workspace brings an older schema up to date; a workspace saved by a newer app version is refused instead of being opened. `application_id` marks the file as a yane workspace, so a database of another app isn't taken for one.
 
 Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed: the welcome page says so and offers to restore a backup (see [Backups](#backups)).
+
+While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
+
+## What the WebView can reach
+
+The app's interface runs in a WebView, which reaches files only through Tauri's fs plugin and asset protocol, each limited to a scope. Since a workspace can be any folder, their static scopes leave workspaces out: the fs plugin's covers only `config.json` (see [General app files](#general-app-files-configs)), the asset protocol's nothing. When a workspace is opened or created, the Rust side widens them for the rest of the session (`set_notes_root`, `grant_webview_access` in `src-tauri/src/workspace.rs`):
+
+- the fs plugin may reach the workspace folder and the files right in it (`README.txt`), and `media/`, `themes/` and `templates/` with everything in them;
+- the asset protocol, which shows images, PDFs and HTML files, serves `media/` only;
+- `.yane/` is forbidden to both. A forbidden path stays out of reach even when the open dialog has granted the folder it's in, as it does for a picked folder and everything in it.
+
+So the WebView can't overwrite `workspace.db` or its backups, even by mistake; it asks the Rust side whether a folder holds a workspace (`is_workspace`). The commands that take a path check it against the same scope: `open_pdf`, `reveal_path` and `open_app_folder` only act on files the WebView may reach, and the workspace commands only on a folder it was given.
 
 ## Media files
 
@@ -69,8 +80,6 @@ Storing a file writes it to `<name>.tmp`, renames it into place, then registers 
 Which files a page uses (table `media_refs`) is worked out by the Rust side on every save: every string in the page's body and in its embedded whiteboards that is the name of a registered file counts, and so does its banner. A body or board that can't be read as JSON keeps the files it used before rather than losing them.
 
 A file no page uses is deleted after 24 hours, when a workspace is opened or closed (closing the app closes it too). The grace period lets undo bring back an image whose block was deleted and saved. Files in `media/` that aren't registered at all (left behind by a crash, or put there by hand) are deleted once they are 24 hours old. The row goes before the file, so a file that can't be deleted is only left behind, never named by a row while it's missing.
-
-While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
 
 ## Backups
 
@@ -92,7 +101,7 @@ However, Markdown is primarily a text-formatting syntax, not a comprehensive doc
 
 We deliberately chose not to use Markdown as primary data format. A dedicated JSON-based document format provides an explicit, structured data model. This gives us greater control over document structure, enables richer content types, and allows us to implement more efficient parsing, manipulation, and application-specific functionality.
 
-Markdown remains excellent for what it was designed for: readable, portable text. The design decicion of this app is to explicitily use a JSON-based approach, to provide a more suitable foundation for a feature-rich and extensible note-taking environment.
+Markdown remains excellent for what it was designed for: readable, portable text. The design decision of this app is to explicitly use a JSON-based approach, to provide a more suitable foundation for a feature-rich and extensible note-taking environment.
 
 ## Note documents
 
@@ -116,7 +125,7 @@ The file runs in a sandboxed frame. Its scripts run, but they can't reach the ap
 
 A whiteboard's body is its scene as JSON, kept in `workspace.db` like a note's. Its images are media files, like a note's.
 
-## Syncronization of note files
+## Synchronization of note files
 
 The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
 

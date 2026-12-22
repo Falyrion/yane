@@ -1,43 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-// An in-memory filesystem standing in for plugin-fs. A path listed in `locked`
-// exists but can't be read.
-const fs = vi.hoisted(() => ({
-  files: new Map<string, string>(),
-  dirs: new Set<string>(),
-  locked: new Set<string>(),
-}))
-
-let tauri = true
-
-vi.mock('@/shared/platform', () => ({ isTauri: () => tauri }))
-vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root', WORKSPACE_DIRNAME: '.yane' }))
-vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
-vi.mock('@tauri-apps/plugin-fs', () => ({
-  readTextFile: async (path: string) => {
-    if (fs.locked.has(path)) throw new Error('locked')
-    const text = fs.files.get(path)
-    if (text === undefined) throw new Error('not found')
-    return text
-  },
-  writeTextFile: vi.fn(async (path: string, text: string) => {
-    const dir = path.slice(0, path.lastIndexOf('/'))
-    if (!fs.dirs.has(dir)) throw new Error('no such directory')
-    fs.files.set(path, text)
-  }),
-  exists: async (path: string) => fs.files.has(path) || fs.locked.has(path) || fs.dirs.has(path),
-  remove: vi.fn(async (path: string) => {
-    fs.dirs.delete(path)
-    for (const file of [...fs.files.keys()]) {
-      if (file.startsWith(`${path}/`)) fs.files.delete(file)
-    }
-  }),
-}))
-
-import { writeTextFile, remove } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
-import { loadPage, readPageView, removePageFromDisk, savePageContent, writePageView } from './persistence'
-import { createMeta, serializeMeta } from './model/pageFile'
+import { loadPage, readPageView, savePageContent, writePageView } from './persistence'
+import { createMeta } from './model/pageFile'
 import type { PageType } from './model/types'
 import type { TreePage } from './persistence'
 
@@ -66,23 +30,16 @@ async function seed(content = '{"ok":true}', extra: Partial<NewPage> = {}) {
   await store.createPage(newPage('page', content, extra))
 }
 
-// A media file in media/, registered with the store.
-async function addMedia(name: string, text = name) {
+// A media file registered with the store.
+async function addMedia(name: string) {
   const ext = name.slice(name.indexOf('.') + 1)
   const kind = ext === 'pdf' ? 'pdf' : ext === 'html' ? 'html' : 'image'
-  const folder = `root/media/${kind === 'image' ? 'images' : kind}`
-  fs.dirs.add(folder)
-  fs.files.set(`${folder}/${name}`, text)
   await store.registerMedia({ uuid: uuidOf(name), kind, ext })
 }
 
 const save = (content: string) => ({ content, contentVersion: 1, links: [] })
 
 beforeEach(() => {
-  tauri = true
-  fs.files.clear()
-  fs.dirs.clear()
-  fs.locked.clear()
   vi.clearAllMocks()
   store = new MemoryWorkspaceStore()
   setActiveWorkspaceStore(store)
@@ -158,14 +115,6 @@ describe('loadPage', () => {
 
     expect(await loading).toMatchObject({ status: 'ok', content: '{"ok":true,"v":2}' })
   })
-
-  it('works the same without a filesystem', async () => {
-    tauri = false
-    await addMedia(IMG)
-    await seed(undefined, { banner: { file: IMG, offsetY: 20 } })
-    expect(await load()).toEqual({ status: 'ok', meta: { ...createMeta('note'), banner: { file: IMG, offsetY: 20 } }, content: '{"ok":true}' })
-    expect(writeTextFile).not.toHaveBeenCalled()
-  })
 })
 
 describe('savePageContent', () => {
@@ -213,21 +162,5 @@ describe('page views', () => {
     await store.createPage(newPage('page'))
     vi.spyOn(store, 'loadPageView').mockRejectedValueOnce(new Error('locked'))
     expect(await readPageView('page')).toBeNull()
-  })
-})
-
-describe('removePageFromDisk', () => {
-  it('deletes the folder', async () => {
-    fs.dirs.add('root/notes/deleted-1')
-    fs.files.set('root/notes/deleted-1/Plan.md', '# Plan')
-
-    await removePageFromDisk('deleted-1')
-    expect(fs.dirs.has('root/notes/deleted-1')).toBe(false)
-    expect(fs.files.size).toBe(0)
-  })
-
-  it('is fine with a page that never had a folder', async () => {
-    expect(await removePageFromDisk('deleted-2')).toBe(true)
-    expect(remove).toHaveBeenCalledWith('root/notes/deleted-2', { recursive: true })
   })
 })

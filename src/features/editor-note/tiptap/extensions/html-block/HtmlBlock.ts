@@ -18,9 +18,9 @@ declare module '@tiptap/core' {
  * The `htmlBlock` node: a user's own HTML file, shown in a sandboxed iframe with its
  * scripts running, at a fixed height that can be changed by dragging.
  *
- * The file lives next to the owning page (notes/<pageUuid>/html/<uuid>.html, see the
- * media feature). The node stores that file name as `src`, the same way a PDF block
- * does; it's null until a file is picked in the block.
+ * The file lives in the workspace's media/html/ folder as <uuid>.html (see the media
+ * feature). The node stores that file name as `src`, the same way a PDF block does;
+ * it's null until a file is picked in the block.
  *
  * Only the slash menu ("Embed HTML") creates one. Pasted or dropped HTML is not turned
  * into this block, and parseHTML only matches the block's own markup, so pasting HTML

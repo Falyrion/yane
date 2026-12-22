@@ -3,15 +3,11 @@ import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
-vi.mock('@/features/pages/persistence', () => ({
-  removePageFromDisk: vi.fn(async () => true),
-}))
 vi.mock('@/features/pages/pageBundle', () => ({
   importBundle: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
-import { removePageFromDisk } from '@/features/pages/persistence'
 import { importBundle } from '@/features/pages/pageBundle'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
 import type { PageNode } from '../model/types'
@@ -155,7 +151,6 @@ describe('creating pages', () => {
 
     expect(await store.addPageAtRoot('note')).toBeNull()
     expect(store.pages).toEqual([])
-    expect(removePageFromDisk).not.toHaveBeenCalled()
   })
 
   it('gives up on a child whose parent is deleted while the store saves it', async () => {
@@ -274,7 +269,7 @@ describe('setPageMeta', () => {
 })
 
 describe('deleteNode', () => {
-  it('deletes the page and its subtree from the store and removes their folders', async () => {
+  it('deletes the page and its subtree from the store', async () => {
     const store = useFilesStore()
     const parent = (await store.addPageAtRoot('note'))!.uuid
     const child = (await store.addChildPage(parent, 'whiteboard'))!.uuid
@@ -283,7 +278,7 @@ describe('deleteNode', () => {
 
     store.deleteNode(parent)
     expect(shape(store.pages)).toEqual([other])
-    for (const uuid of [parent, child, grandchild]) expect(removePageFromDisk).toHaveBeenCalledWith(uuid)
+    for (const uuid of [parent, child, grandchild]) expect(store.findPage(uuid)).toBeNull()
 
     await store.settled()
     expect(shape(await reloaded())).toEqual([other])
