@@ -1,5 +1,7 @@
 use tauri::Manager;
 
+mod db;
+
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
 // static capability scope (capabilities/default.json) only covers $APPCONFIG, and
 // the asset protocol's static scope (tauri.conf.json) is empty, since a workspace can
