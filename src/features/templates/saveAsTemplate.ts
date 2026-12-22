@@ -9,7 +9,7 @@
 import { ref } from 'vue'
 import { exists, mkdir, remove } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
-import { copyPageToFolder } from '@/features/pages'
+import { copyPageToFolder, useFilesStore } from '@/features/pages'
 import { appFolderPath } from '@/features/workspace'
 import { i18n } from '@/shared/i18n'
 import { isTauri } from '@/shared/platform'
@@ -27,6 +27,9 @@ export async function savePageAsTemplate(uuid: string, title: string): Promise<s
     return null
   }
 
+  const page = useFilesStore().findPage(uuid)
+  if (!page) throw new Error(`page ${uuid} is not in the tree`)
+
   const root = await appFolderPath('templates')
   await mkdir(root, { recursive: true })
 
@@ -35,7 +38,7 @@ export async function savePageAsTemplate(uuid: string, title: string): Promise<s
   for (let n = 2; await exists(dir); n++) dir = await join(root, `${base} ${n}`)
 
   try {
-    const meta = await copyPageToFolder(uuid, dir)
+    const meta = await copyPageToFolder(uuid, page, dir)
     showSavedToast(meta.title || i18n.global.t('common.untitled'))
     return meta.title
   } catch (err) {

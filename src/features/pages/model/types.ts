@@ -14,18 +14,13 @@ export interface PageBanner {
 
 // A single page in the tree. Every node is a page (there is no folder type): it
 // has its own notes/<uuid>/ folder and may nest other pages under `children`.
-// `type`, `title`, `icon` and `banner` are a copy of the page's own meta.json, kept
-// here so the sidebar and page-reference blocks can render without opening the
-// file. meta.json remains the source of truth.
+// `type`, `title` and `icon` are the page's, as the workspace store keeps them, so
+// the sidebar and page-reference blocks can render without opening the page. The
+// banner isn't here: it's only shown by the open page, which reads it from meta.json.
 export interface PageNode {
   uuid: string,
   type: PageType,
   title: string,
   icon?: string,
-  banner?: PageBanner,
   children?: PageNode[]
-}
-
-export interface NotesIndex {
-  pages: PageNode[]
 }

@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauri } from '@/shared/platform'
 import { loadPage, writePageContent } from '@/features/pages/persistence'
 import { syncPageLinks } from '@/features/pages/syncPageLinks'
+import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { currentNotesRoot, onBeforeRootChange } from '@/features/workspace'
 import type { PageLoadFailure, PageMeta } from '@/features/pages/model/pageFile'
 import type { PageType } from '@/features/pages/model/types'
@@ -57,6 +58,7 @@ export interface ContentFileOptions {
 export function useContentFile(getUuid: () => string, options: ContentFileOptions) {
   const { type, emptyContent, isValidContent, onLoad, onLeave, serialize, collectLinks } = options
 
+  const filesStore = useFilesStore()
   const content = ref(emptyContent)
   const meta = shallowRef<PageMeta | null>(null)
 
@@ -188,7 +190,8 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
       currentUuid = id
       noteRoot = currentNotesRoot()
 
-      const result = await loadPage(id, type, { emptyContent, isValidContent })
+      // The tree tells whether the page exists and what type it is.
+      const result = await loadPage(id, filesStore.findPage(id), type, { emptyContent, isValidContent })
 
       // A newer load started while we were reading, it now owns the state, so
       // don't clobber its content or clear its spinner (handled in `finally`).

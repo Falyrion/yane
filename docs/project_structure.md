@@ -26,7 +26,9 @@ src/
 │  │  ├─ index.ts
 │  │  ├─ workspaceStore.ts        # The WorkspaceStore interface and its rules, PAGE_TYPES
 │  │  ├─ memoryWorkspaceStore.ts  # The in-memory store (browser demo, unit tests)
-│  │  └─ activeStore.ts           # The open workspace's store
+│  │  ├─ tauriWorkspaceStore.ts   # The desktop store: the workspace database, through Rust commands
+│  │  ├─ activeStore.ts           # The open workspace's store
+│  │  └─ sortKey.ts               # Sort keys (fractional indexes) that order siblings
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
@@ -61,8 +63,8 @@ src/
 │  │
 │  ├─ pages/                      # Page tree, page files, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, favourites.json,
-│  │  │                           #   tabs.json, graph.json and page files
+│  │  ├─ persistence.ts           # Reads and writes recents.json, favourites.json, tabs.json,
+│  │  │                           #   graph.json and page files
 │  │  ├─ syncPageLinks.ts         # Records what a page's content references
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
@@ -71,7 +73,8 @@ src/
 │  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
 │  │  │                           #   pageLinks (graph.json format)
-│  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore,
+│  │  └─ stores/                  # useFileStore (the page tree, kept in the workspace store),
+│  │                              #   useLinksStore, useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore
 │  │
 │  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup

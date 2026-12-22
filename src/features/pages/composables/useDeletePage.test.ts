@@ -9,17 +9,16 @@ const router = vi.hoisted(() => ({
 
 vi.mock('vue-router', () => ({ useRouter: () => router }))
 
-vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  readIndex: vi.fn(async () => null),
-  writeIndex: vi.fn(async () => true),
   createPageOnDisk: vi.fn(async () => true),
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
   writeGraph: vi.fn(async () => true),
 }))
 
+import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import { useFilesStore } from '../stores/useFileStore'
 import { countSubPages, useConfirmDeletePage } from './useConfirmDeletePage'
 import { useDeletePage } from './useDeletePage'
@@ -36,6 +35,7 @@ async function deleteAnswering(uuid: string, answer: boolean) {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  setActiveWorkspaceStore(new MemoryWorkspaceStore())
   vi.clearAllMocks()
   router.currentRoute.value.params = {}
   confirm.answer(false)

@@ -19,8 +19,8 @@ import type { Scene } from '@/features/editor-whiteboard/model/scene'
 
 // The full-size whiteboard editor. A board fills the pane and never scrolls: the
 // canvas pans and zooms inside it. Its title and icon are edited in the top bar,
-// which is only editable once the page has loaded, since a save would otherwise
-// write over a meta.json that couldn't be read.
+// which is only editable once the page has loaded: a page that couldn't be opened
+// isn't changed.
 
 const props = defineProps<{
   uuid: string

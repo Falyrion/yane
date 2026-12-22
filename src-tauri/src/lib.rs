@@ -2,6 +2,7 @@ use tauri::Manager;
 
 mod db;
 mod location;
+mod pages;
 mod workspace;
 
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
@@ -282,6 +283,11 @@ pub fn run() {
       workspace::close_workspace,
       workspace::rename_workspace,
       location::check_workspace_location,
+      pages::commands::load_tree,
+      pages::commands::create_page,
+      pages::commands::update_page_meta,
+      pages::commands::move_page,
+      pages::commands::delete_page,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has

@@ -1,22 +1,37 @@
 // ------------------------------------------------------------------------------
-// Holds the note page tree parsed from index.json, shared between the app-start
-// loader (App.vue) and the sidebar that displays it.
+// Holds the page tree, shared between the app-start loader (App.vue) and the
+// sidebar that displays it.
 //
-// Every node is a page (no folder type): it has a notes/<uuid>/ folder and may
-// nest other pages under `children`. The tree in index.json is the single
-// source of truth for *structure* (containment + order); page-reference blocks
-// are a separate, non-owning link layer handled elsewhere.
+// Every node is a page (no folder type): it may nest other pages under `children`.
+// The workspace store (the workspace database on the desktop) is the source of
+// truth for the tree's structure, its order and each page's type, title and icon;
+// this keeps the tree in memory for rendering and writes every change through to
+// the store. Page-reference blocks are a separate, non-owning link layer handled
+// elsewhere.
+//
+// The tree in memory changes right away; the writes follow in order (see
+// `write`), so the sidebar never waits on the disk. A write that fails is logged:
+// the page then stays as it was in the store, and shows that way after a restart.
 // ------------------------------------------------------------------------------
 
 import { defineStore } from 'pinia'
-import { computed, ref, toRaw } from 'vue'
-import { readIndex, writeIndex, createPageOnDisk, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
+import { computed, ref } from 'vue'
+import { activeWorkspaceStore, compareSortKeys, sortKeyBetween, type PageRow } from '@/features/storage'
+import { onBeforeRootChange } from '@/features/workspace'
+import { createPageOnDisk, writePageMeta, removePageFromDisk } from '@/features/pages/persistence'
 import { INITIAL_CONTENT, META_VERSION, createMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import type { PageBanner, PageNode, PageType } from '../model/types'
 import type { DropPosition } from '../composables/useFileTreeDrag'
 import { useFileTreeCollapse } from '../composables/useFileTreeCollapse'
 import { useFavouritesStore } from './useFavouritesStore'
 import { useLinksStore } from './useLinksStore'
+
+// The longest title a page can have.
+const MAX_TITLE = 60
+
+// The format version of the content a new page is created with. Content is still saved to
+// content.json, so this only marks what the database holds for now.
+const CONTENT_VERSION = 1
 
 
 // ----------------------------------------------------------------------------------
@@ -41,6 +56,29 @@ function buildTreeIndex(pages: PageNode[]): TreeIndex {
   }
   walk(pages, null)
   return { nodes, parents }
+}
+
+// Builds the tree from the store's rows: children under their parents, siblings by their
+// sort keys (ties, which only a hand-edited database has, by uuid so the order is stable).
+// A page whose parent isn't there, which the database's foreign key rules out, goes to the
+// tree root rather than vanishing.
+function buildTree(rows: PageRow[]): { pages: PageNode[], sortKeys: Map<string, string> } {
+  const sortKeys = new Map<string, string>()
+  const nodes = new Map<string, PageNode>()
+  for (const row of rows) {
+    nodes.set(row.uuid, { uuid: row.uuid, type: row.type, title: row.title, ...(row.icon ? { icon: row.icon } : {}) })
+    sortKeys.set(row.uuid, row.sortKey)
+  }
+
+  const ordered = [...rows].sort((a, b) => compareSortKeys(a.sortKey, b.sortKey) || compareSortKeys(a.uuid, b.uuid))
+  const pages: PageNode[] = []
+  for (const row of ordered) {
+    const node = nodes.get(row.uuid)!
+    const parent = row.parentUuid === null ? undefined : nodes.get(row.parentUuid)
+    if (parent) (parent.children ??= []).push(node)
+    else pages.push(node)
+  }
+  return { pages, sortKeys }
 }
 
 // Locates the array that directly contains `uuid`, plus the page that owns that
@@ -104,39 +142,58 @@ export const useFilesStore = defineStore('files', () => {
 
     const pages = ref<PageNode[]>([])
 
-    // ------------------------------------------------------------------------------
-    // Load index.json from disk
-    // ------------------------------------------------------------------------------
-    // Reads index.json and stores its "pages" tree. Outside Tauri (or if the file
-    // is missing) readIndex returns null, leaving the tree empty.
+    // Each page's sort key, which orders it among its siblings. Kept beside the tree
+    // rather than on the nodes, which are what the sidebar renders.
+    let sortKeys = new Map<string, string>()
 
+    // ------------------------------------------------------------------------------
+    // Writes to the store
+    // ------------------------------------------------------------------------------
+    // The tree in memory changes first; its writes go to the store one after the
+    // other, in the order the changes were made. A new sort key is worked out from
+    // its neighbours' keys, so a later write must not overtake the one that gave a
+    // neighbour its key. A failed write doesn't stop the ones after it.
+    //
+    // A task must not wait for `settled`, which would wait for the task itself.
+
+    let writes: Promise<unknown> = Promise.resolve()
+
+    function write<T>(task: () => Promise<T>): Promise<T> {
+        const result = writes.then(task)
+        writes = result.catch(() => {})
+        return result
+    }
+
+    // Resolves once every change made so far has been saved (or has failed).
+    function settled(): Promise<void> {
+        return writes.then(() => {})
+    }
+
+    // The workspace store goes to the next workspace on a switch, so every change
+    // must be saved before, or it would land there.
+    onBeforeRootChange(settled)
+
+    // ------------------------------------------------------------------------------
+    // Load the tree
+    // ------------------------------------------------------------------------------
+
+    // Reads the tree from the open workspace's store. This runs both at startup and
+    // when the workspace changes. A tree that can't be read leaves it empty.
     async function load() {
-        // A missing/unreadable index (first run, or a freshly chosen empty notes
-        // folder) leaves the tree empty rather than throwing. This runs both at
-        // startup and when the storage location changes.
         try {
-            const index = await readIndex()
-            pages.value = index?.pages ?? []
-        } catch {
+            const tree = buildTree(await activeWorkspaceStore().loadTree())
+            pages.value = tree.pages
+            sortKeys = tree.sortKeys
+        } catch (err) {
+            console.error('[page tree] failed to load:', err)
             pages.value = []
+            sortKeys = new Map()
         }
 
         // A load is always a fresh tree (startup / workspace switch / folder pick),
         // so start with every page that has children collapsed. Deterministic here,
         // unlike relying on a sidebar watch that may fire before the tree arrives.
         useFileTreeCollapse().collapseAll(pages.value)
-    }
-
-    // ------------------------------------------------------------------------------
-    // Save index.json to disk
-    // ------------------------------------------------------------------------------
-    // Persists the current tree back to index.json. Fire-and-forget from mutators;
-    // outside Tauri writeIndex is a no-op.
-
-    // Stringifies the raw tree: going through the reactive proxies is several
-    // times slower, which adds up on a large workspace.
-    async function saveIndex() {
-        await writeIndex({ pages: toRaw(pages.value) })
     }
 
     // ------------------------------------------------------------------------------
@@ -167,15 +224,37 @@ export const useFilesStore = defineStore('files', () => {
     }
 
     // ------------------------------------------------------------------------------
-    // Title / icon (index copy)
+    // Sort keys
     // ------------------------------------------------------------------------------
-    // meta.json is the source of truth for title, icon and banner. The editor calls
-    // setPageMeta when the open page's title/icon/banner change: this saves meta.json
-    // right away and keeps the index node (the fast-render copy) in sync. meta.json is
-    // rebuilt from the node, so every meta field must live on the node too, or a title
-    // edit would drop it.
+
+    // A key that places a page between two siblings (null for an open end).
+    // Neighbours with keys out of order, which only a hand-edited database has,
+    // can't take a key between them; the page then goes right after the one
+    // before, which is the closest the keys allow.
+    function keyBetween(before: PageNode | undefined, after: PageNode | undefined): string {
+        const low = before ? sortKeys.get(before.uuid) ?? null : null
+        const high = after ? sortKeys.get(after.uuid) ?? null : null
+        try {
+            return sortKeyBetween(low, high)
+        } catch {
+            return sortKeyBetween(low, null)
+        }
+    }
+
+    // A key after the last page of `list`.
+    function keyAtEnd(list: PageNode[]): string {
+        return keyBetween(list[list.length - 1], undefined)
+    }
+
+    // ------------------------------------------------------------------------------
+    // Title / icon / banner
+    // ------------------------------------------------------------------------------
+    // The editor calls setPageMeta when the open page's title, icon or banner change.
+    // The title and icon go to the store. The banner is a file in the page's folder
+    // and is still described by its meta.json, which is written whole with the
+    // page's current title and icon.
     //
-    // Resolves to whether meta.json was written, for callers that must order other
+    // Resolves to whether everything was saved, for callers that must order other
     // file work after it (the banner). Never rejects.
 
     function setPageMeta(
@@ -185,64 +264,137 @@ export const useFilesStore = defineStore('files', () => {
         const node = findPage(uuid)
         if (!node) return Promise.resolve(false)
 
+        const saves: Promise<boolean>[] = []
+        const patch: { title?: string, icon?: string | null } = {}
         if (meta.title !== undefined) {
-            node.title = meta.title.length > 60 ? meta.title.slice(0, 60) : meta.title
+            node.title = meta.title.length > MAX_TITLE ? meta.title.slice(0, MAX_TITLE) : meta.title
+            patch.title = node.title
         }
         if ('icon' in meta) {
-            node.icon = meta.icon
+            if (meta.icon) node.icon = meta.icon
+            else delete node.icon
+            patch.icon = meta.icon ?? null
+        }
+        if (Object.keys(patch).length > 0) {
+            saves.push(write(() => activeWorkspaceStore().updatePageMeta(uuid, patch)).then(
+                (row) => row !== null,
+                (err) => {
+                    console.error('Failed to save the page title or icon', err)
+                    return false
+                },
+            ))
         }
         if ('banner' in meta) {
-            node.banner = meta.banner
-        }
-
-        const written = writePageMeta(uuid, { version: META_VERSION, type: node.type, title: node.title, icon: node.icon, banner: node.banner })
-            .catch((err) => {
+            const page: PageMeta = { version: META_VERSION, type: node.type, title: node.title }
+            if (node.icon) page.icon = node.icon
+            if (meta.banner) page.banner = meta.banner
+            saves.push(writePageMeta(uuid, page).catch((err) => {
                 console.error('Failed to save meta.json on set page meta', err)
                 return false
-            })
-        saveIndex().catch((err) => console.error('Failed to save index.json on set page meta', err))
-        return written
+            }))
+        }
+        return Promise.all(saves).then((saved) => saved.every(Boolean))
     }
 
     // ------------------------------------------------------------------------------
     // Create pages
     // ------------------------------------------------------------------------------
 
-    // Writes a fresh page (meta.json + content.json) and returns a new node (not yet
-    // linked into the tree, the callers below place it). The page is empty, or a
+    // Creates a page under `parentUuid` (null: the tree root), at the end of its
+    // siblings, and returns its node, placed in the tree. The page is empty, or a
     // copy of `template`'s title, icon and content, and with `filesFrom` (a folder
-    // laid out like a page's) its banner and files too. The node mirrors the new page's
-    // meta. Resolves only once the files are on disk, so opening the page can't race
-    // the write and report it as missing (see loadPage). Returns null when the files
-    // couldn't be written, leaving nothing behind on disk (its whole folder goes, with
-    // anything already saved into it). `uuid` is a new one unless given.
+    // laid out like a page's) its banner and files too. Its folder (meta.json,
+    // content.json and those files) is written first, then the store's page, both
+    // in the write queue: the sort key is taken from the siblings as they are once
+    // every earlier change has been saved, and the node joins them before the next
+    // write works out its own. Resolves only once both are saved, so opening the
+    // page can't race the writes and report it as missing (see loadPage).
+    //
+    // `orRoot`: when the parent is gone by the time the page is saved, put it at the
+    // tree root instead. Otherwise that returns null, as does a failed write; either
+    // leaves nothing behind (the folder goes, with anything already saved into it).
+    // `uuid` is a new one unless given.
     async function makePage(
         type: PageType,
-        template?: { meta: PageMeta, content: string, filesFrom?: string },
-        uuid: string = crypto.randomUUID(),
+        parentUuid: string | null,
+        options: {
+            template?: { meta: PageMeta, content: string, filesFrom?: string },
+            uuid?: string,
+            orRoot?: boolean,
+        } = {},
     ): Promise<PageNode | null> {
+        const { template, uuid = crypto.randomUUID(), orRoot = false } = options
+
         // A banner is a file, so it only comes along with the others.
         const { icon, banner } = template?.meta ?? {}
-        const look = { ...(icon ? { icon } : {}), ...(banner && template?.filesFrom ? { banner } : {}) }
         const meta: PageMeta = template
-            ? { version: META_VERSION, type, title: template.meta.title, ...look }
+            ? { version: META_VERSION, type, title: template.meta.title, ...(icon ? { icon } : {}), ...(banner && template.filesFrom ? { banner } : {}) }
             : createMeta(type)
-        try {
-            await createPageOnDisk(uuid, meta, template?.content ?? INITIAL_CONTENT[type], template?.filesFrom)
-        } catch (err) {
-            console.error('Failed to create page files', err)
-            removePageFromDisk(uuid).catch(() => {})
+        const content = template?.content ?? INITIAL_CONTENT[type]
+
+        const discard = () => {
+            removePageFromDisk(uuid).catch((err) => console.error('Failed to remove page directory', err))
+        }
+
+        const node = await write(async () => {
+            try {
+                await createPageOnDisk(uuid, meta, content, template?.filesFrom)
+            } catch (err) {
+                console.error('Failed to create page files', err)
+                return null
+            }
+
+            let parent = parentUuid === null ? null : findPage(parentUuid)
+            if (parentUuid !== null && !parent) {
+                if (!orRoot) return null
+                parent = null
+            }
+            const list = parent ? (parent.children ?? []) : pages.value
+            const sortKey = keyAtEnd(list)
+
+            const row = await activeWorkspaceStore().createPage({
+                uuid,
+                type,
+                title: meta.title,
+                icon: meta.icon ?? null,
+                parentUuid: parent?.uuid ?? null,
+                sortKey,
+                content,
+                contentVersion: CONTENT_VERSION,
+                links: [],
+                media: [],
+            })
+            if (!row) return null
+
+            // Looked up again: the parent may have been deleted while the page was
+            // saved. The page goes with it then, as the delete queued after this
+            // write takes it out of the store with the rest of the subtree.
+            const home = parent ? findPage(parent.uuid) : null
+            if (parent && !home) return null
+
+            const created: PageNode = { uuid, type, title: row.title, ...(row.icon ? { icon: row.icon } : {}) }
+            sortKeys.set(uuid, sortKey)
+            if (home) (home.children ??= []).push(created)
+            else pages.value.push(created)
+            return created
+        }).catch((err) => {
+            console.error('Failed to create the page', err)
+            return null
+        })
+
+        if (!node) {
+            discard()
             return null
         }
         // A copied note keeps its title: only an empty one opens to name it.
         if (type === 'note' && !template) newNotes.add(uuid)
-        return { uuid, type: meta.type, title: meta.title, ...look }
+        return node
     }
 
     // Notes created in this session that haven't been opened yet. The note editor
     // opens one with an empty, focused title, which goes back to "Untitled" if it's
-    // left empty. meta.json still starts as "Untitled", so nothing on disk depends
-    // on this, and it isn't saved.
+    // left empty. The saved title still starts as "Untitled", so nothing stored
+    // depends on this, and it isn't saved.
     const newNotes = new Set<string>()
 
     // Whether `uuid` is a note that was just created and is being opened for the
@@ -252,73 +404,45 @@ export const useFilesStore = defineStore('files', () => {
     }
 
     // Create a new page at the bottom of the tree root. Returns the new page, or
-    // null when its file couldn't be written.
-    async function addPageAtRoot(type: PageType): Promise<PageNode | null> {
-        const node = await makePage(type)
-        if (!node) return null
-
-        pages.value.push(node)
-        saveIndex().catch((err) => console.error('Failed to save index.json on add page', err))
-        return node
+    // null when it couldn't be saved.
+    function addPageAtRoot(type: PageType): Promise<PageNode | null> {
+        return makePage(type, null)
     }
 
     // Create a copy of a template page (its meta and serialized content, and the files
     // in its folder `filesFrom` when it has any) at the bottom of the tree root.
-    // Returns the new page, or null when its files couldn't be written.
-    async function addPageFromTemplate(meta: PageMeta, content: string, filesFrom?: string): Promise<PageNode | null> {
-        const node = await makePage(meta.type, { meta, content, filesFrom })
-        if (!node) return null
-
-        pages.value.push(node)
-        saveIndex().catch((err) => console.error('Failed to save index.json on add page', err))
-        return node
+    // Returns the new page, or null when it couldn't be saved.
+    function addPageFromTemplate(meta: PageMeta, content: string, filesFrom?: string): Promise<PageNode | null> {
+        return makePage(meta.type, null, { template: { meta, content, filesFrom } })
     }
 
     // Create a page from an imported file (see the note editor's Markdown import) as
     // the last child of `parentUuid`, or at the bottom of the tree root without one or
     // once that page is gone. `uuid` is chosen beforehand, so the page's files (its
     // images, say) can be saved into its folder first; they're deleted with it when
-    // the page can't be written. Returns the new page, or null when it couldn't be.
-    async function addImportedPage(parentUuid: string | null, page: { uuid: string, meta: PageMeta, content: string }): Promise<PageNode | null> {
-        const node = await makePage(page.meta.type, { meta: page.meta, content: page.content }, page.uuid)
-        if (!node) return null
-
-        // Looked up after the write: the parent may have been deleted meanwhile.
-        const parent = parentUuid ? findPage(parentUuid) : null
-        if (parent) (parent.children ??= []).push(node)
-        else pages.value.push(node)
-        saveIndex().catch((err) => console.error('Failed to save index.json on import', err))
-        return node
+    // the page can't be saved. Returns the new page, or null when it couldn't be.
+    function addImportedPage(parentUuid: string | null, page: { uuid: string, meta: PageMeta, content: string }): Promise<PageNode | null> {
+        return makePage(page.meta.type, parentUuid, {
+            template: { meta: page.meta, content: page.content },
+            uuid: page.uuid,
+            orRoot: true,
+        })
     }
 
     // Create a new page as the last child of `parentUuid`. Returns the new page,
-    // or null when the parent doesn't exist or the file couldn't be written.
+    // or null when the parent doesn't exist (anymore) or the page couldn't be saved.
     async function addChildPage(parentUuid: string, type: PageType): Promise<PageNode | null> {
         if (!findPage(parentUuid)) return null
-
-        const node = await makePage(type)
-        if (!node) return null
-
-        // Look the parent up after the write: it may have been deleted meanwhile,
-        // in which case the new page has nowhere to go.
-        const parent = findPage(parentUuid)
-        if (!parent) {
-            removePageFromDisk(node.uuid).catch((err) => console.error('Failed to remove page directory on add child page', err))
-            return null
-        }
-
-        ;(parent.children ??= []).push(node)
-        saveIndex().catch((err) => console.error('Failed to save index.json on add child page', err))
-        return node
+        return makePage(type, parentUuid)
     }
 
     // ------------------------------------------------------------------------------
     // Delete pages
     // ------------------------------------------------------------------------------
 
-    // Deletes the page `uuid` and its entire subtree from the tree, removes every
-    // affected page directory from disk, and saves index.json and graph.json. The pages
-    // are no longer favourites either.
+    // Deletes the page `uuid` and its entire subtree from the tree and the store,
+    // removes every affected page directory from disk, and saves graph.json. The
+    // pages are no longer favourites either.
     // Page-reference blocks elsewhere that pointed into the subtree become dead links
     // (rendered as a tombstone by the reference node view), which no longer count as
     // connections. No-op if the page doesn't exist.
@@ -331,12 +455,15 @@ export const useFilesStore = defineStore('files', () => {
 
         const [removed] = container.list.splice(index, 1)
 
+        // The folders go at once: from here on no late save can write into them.
         const removedUuids = collectPageUuids(removed)
         for (const pageUuid of removedUuids) {
+            sortKeys.delete(pageUuid)
             removePageFromDisk(pageUuid).catch((err) => console.error('Failed to remove page directory on delete', err))
         }
 
-        saveIndex().catch((err) => console.error('Failed to save index.json on delete', err))
+        write(() => activeWorkspaceStore().deletePage(uuid))
+            .catch((err) => console.error('Failed to delete the page', err))
         useFavouritesStore().removePages(removedUuids)
         useLinksStore().removePages(removedUuids).catch((err) => console.error('Failed to save graph.json on delete', err))
     }
@@ -369,39 +496,42 @@ export const useFilesStore = defineStore('files', () => {
     // Moves `sourceUuid` to sit `position` relative to `targetUuid`:
     //  - 'before' / 'after' : reorder as a sibling of the target (same parent);
     //  - 'inside'           : append into the target page's children (reparent).
-    // No disk blobs move, a page keeps its uuid and notes/<uuid>/ directory; only the
-    // tree shape in index.json changes. No-op if the move is invalid.
+    // The page gets a sort key between its new neighbours' and is saved with its new
+    // parent: one write, whatever the size of its subtree. No-op if the move is
+    // invalid.
     function moveNode(sourceUuid: string, targetUuid: string, position: DropPosition) {
         if (!canMoveNode(sourceUuid, targetUuid, position)) return
 
-        // Resolve the destination list first (before detaching the source, so
-        // 'inside' can lazily create the target's children array).
-        let destList: PageNode[]
-        if (position === 'inside') {
-            const targetNode = findPage(targetUuid)!
-            destList = (targetNode.children ??= [])
-        } else {
-            destList = findContainer(pages.value, targetUuid)!.list
-        }
+        const parentUuid = resolveDropParentUuid(treeIndex.value, targetUuid, position) ?? null
 
-        // Detach the source from its current parent.
+        // Detach the source from its current parent first, so its own key isn't one
+        // of the neighbours when it's dropped next to where it was.
         const source = findContainer(pages.value, sourceUuid)!
         const [moved] = source.list.splice(
             source.list.findIndex((node) => node.uuid === sourceUuid),
             1,
         )
 
-        // Insert. For a sibling drop, re-find the target index now. Removing the
+        // Insert. For a sibling drop, find the target index now. Removing the
         // source above may have shifted it when both share the same list.
+        let destList: PageNode[]
+        let at: number
         if (position === 'inside') {
-            destList.push(moved)
+            destList = (findPage(targetUuid)!.children ??= [])
+            at = destList.length
         } else {
-            let index = destList.findIndex((node) => node.uuid === targetUuid)
-            if (position === 'after') index += 1
-            destList.splice(index, 0, moved)
+            destList = findContainer(pages.value, targetUuid)!.list
+            at = destList.findIndex((node) => node.uuid === targetUuid) + (position === 'after' ? 1 : 0)
         }
+        const sortKey = keyBetween(destList[at - 1], destList[at])
+        destList.splice(at, 0, moved)
+        sortKeys.set(sourceUuid, sortKey)
 
-        saveIndex().catch((err) => console.error('Failed to save index.json on move', err))
+        write(() => activeWorkspaceStore().movePage(sourceUuid, parentUuid, sortKey))
+            .then((saved) => {
+                if (!saved) console.error(`The move of page ${sourceUuid} was refused`)
+            })
+            .catch((err) => console.error('Failed to save the move', err))
     }
 
     // ------------------------------------------------------------------------------
@@ -411,7 +541,7 @@ export const useFilesStore = defineStore('files', () => {
     return {
         pages,
         load,
-        save: saveIndex,
+        settled,
         findPage,
         findPath,
         setPageMeta,

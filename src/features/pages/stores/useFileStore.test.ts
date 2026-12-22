@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { isReactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
-  readIndex: vi.fn(async () => null),
-  writeIndex: vi.fn(async () => true),
   createPageOnDisk: vi.fn(async () => true),
   writePageMeta: vi.fn(async () => true),
   removePageFromDisk: vi.fn(async () => true),
@@ -15,28 +12,55 @@ vi.mock('@/features/pages/persistence', () => ({
   writeFavourites: vi.fn(async () => true),
 }))
 
-import { createPageOnDisk, removePageFromDisk, writeGraph, writeIndex, writePageMeta } from '@/features/pages/persistence'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
+import { createPageOnDisk, removePageFromDisk, writeGraph, writePageMeta } from '@/features/pages/persistence'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
+import type { PageNode } from '../model/types'
 import { useFavouritesStore } from './useFavouritesStore'
 import { useFilesStore } from './useFileStore'
 import { useLinksStore } from './useLinksStore'
 
+let db: MemoryWorkspaceStore
+
 beforeEach(() => {
   setActivePinia(createPinia())
   vi.clearAllMocks()
+  db = new MemoryWorkspaceStore()
+  setActiveWorkspaceStore(db)
 })
 
+// The tree as nested [uuid, children] pairs, which is easy to compare.
+type Shape = (string | [string, Shape])[]
+function shape(pages: PageNode[]): Shape {
+  return pages.map((page) => (page.children?.length ? [page.uuid, shape(page.children)] : page.uuid))
+}
+
+// The tree as a fresh start would load it from the store: what survives a restart.
+async function reloaded(): Promise<PageNode[]> {
+  setActivePinia(createPinia())
+  const store = useFilesStore()
+  await store.load()
+  return store.pages
+}
+
+async function row(uuid: string): Promise<PageRow | undefined> {
+  return (await db.loadTree()).find((page) => page.uuid === uuid)
+}
+
 describe('creating pages', () => {
-  it('writes each type with its own meta and empty body', async () => {
+  it('writes each type with its own meta and empty body, to its folder and the store', async () => {
     const store = useFilesStore()
 
     const note = await store.addPageAtRoot('note')
     expect(note?.type).toBe('note')
     expect(createPageOnDisk).toHaveBeenLastCalledWith(note?.uuid, createMeta('note'), NOTE_INITIAL_CONTENT, undefined)
+    expect(await row(note!.uuid)).toMatchObject({ type: 'note', title: createMeta('note').title, icon: null, parentUuid: null })
+    expect(await db.loadPage(note!.uuid)).toMatchObject({ content: NOTE_INITIAL_CONTENT })
 
     const board = await store.addPageAtRoot('whiteboard')
     expect(board?.type).toBe('whiteboard')
     expect(createPageOnDisk).toHaveBeenLastCalledWith(board?.uuid, createMeta('whiteboard'), WHITEBOARD_INITIAL_CONTENT, undefined)
+    expect(await row(board!.uuid)).toMatchObject({ type: 'whiteboard' })
   })
 
   it("copies a template's icon, and its banner only along with its files", async () => {
@@ -44,16 +68,16 @@ describe('creating pages', () => {
     const meta = { version: 1, type: 'note' as const, title: 'Plan', icon: '📅', banner: { file: 'banner.webp', offsetY: 20 } }
 
     const full = await store.addPageFromTemplate(meta, 'body', 'templates/plan')
-    expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅', banner: meta.banner })
+    expect(full).toEqual({ uuid: full?.uuid, type: 'note', title: 'Plan', icon: '📅' })
     expect(createPageOnDisk).toHaveBeenLastCalledWith(full?.uuid, meta, 'body', 'templates/plan')
+    expect(await row(full!.uuid)).toMatchObject({ title: 'Plan', icon: '📅', banner: null })
 
     const { banner: _, ...withoutBanner } = meta
     const bare = await store.addPageFromTemplate(meta, 'body')
-    expect(bare?.banner).toBeUndefined()
     expect(createPageOnDisk).toHaveBeenLastCalledWith(bare?.uuid, withoutBanner, 'body', undefined)
   })
 
-  it('nests any type under any type', async () => {
+  it('nests any type under any type, and keeps the nesting after a restart', async () => {
     const store = useFilesStore()
 
     const board = await store.addPageAtRoot('whiteboard')
@@ -61,7 +85,27 @@ describe('creating pages', () => {
     const grandchild = await store.addChildPage(child!.uuid, 'whiteboard')
 
     expect(store.findPage(grandchild!.uuid)?.type).toBe('whiteboard')
-    expect(store.pages[0].children?.[0].children?.[0].uuid).toBe(grandchild!.uuid)
+    const expected = [[board!.uuid, [[child!.uuid, [grandchild!.uuid]]]]]
+    expect(shape(store.pages)).toEqual(expected)
+    expect(shape(await reloaded())).toEqual(expected)
+  })
+
+  it('adds each page after its siblings, in that order after a restart', async () => {
+    const store = useFilesStore()
+    const pages = []
+    for (let i = 0; i < 12; i++) pages.push((await store.addPageAtRoot('note'))!.uuid)
+    for (let i = 0; i < 3; i++) await store.addChildPage(pages[0], 'note')
+
+    expect(shape(store.pages).slice(1)).toEqual(pages.slice(1))
+    expect(shape(await reloaded())).toEqual(shape(store.pages))
+  })
+
+  it('keeps the order of pages created at once', async () => {
+    const store = useFilesStore()
+    const created = await Promise.all([store.addPageAtRoot('note'), store.addPageAtRoot('whiteboard'), store.addPageAtRoot('note')])
+
+    expect(shape(store.pages)).toEqual(created.map((page) => page!.uuid))
+    expect(shape(await reloaded())).toEqual(shape(store.pages))
   })
 
   it('links nothing into the tree when the files could not be written', async () => {
@@ -71,8 +115,47 @@ describe('creating pages', () => {
 
     expect(await store.addPageAtRoot('whiteboard')).toBeNull()
     expect(store.pages).toEqual([])
-    expect(writeIndex).not.toHaveBeenCalled()
+    expect(await db.loadTree()).toEqual([])
     expect(removePageFromDisk).toHaveBeenCalled()
+  })
+
+  it('deletes the folder and links nothing in when the store refuses the page', async () => {
+    const store = useFilesStore()
+    vi.spyOn(db, 'createPage').mockRejectedValueOnce(new Error('locked'))
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+
+    expect(await store.addPageAtRoot('note')).toBeNull()
+    expect(store.pages).toEqual([])
+    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
+  })
+
+  it('gives up on a child whose parent is deleted while its files are written', async () => {
+    const store = useFilesStore()
+    const parent = (await store.addPageAtRoot('note'))!.uuid
+    vi.mocked(createPageOnDisk).mockImplementationOnce(async () => {
+      store.deleteNode(parent)
+      return true
+    })
+
+    expect(await store.addChildPage(parent, 'note')).toBeNull()
+    expect(store.pages).toEqual([])
+    expect(await db.loadTree()).toEqual([])
+    expect(removePageFromDisk).toHaveBeenCalledWith(vi.mocked(createPageOnDisk).mock.lastCall![0])
+  })
+
+  it('gives up on a child whose parent is deleted while the store saves it', async () => {
+    const store = useFilesStore()
+    const parent = (await store.addPageAtRoot('note'))!.uuid
+    const createPage = db.createPage.bind(db)
+    vi.spyOn(db, 'createPage').mockImplementationOnce(async (page) => {
+      store.deleteNode(parent)
+      return createPage(page)
+    })
+
+    expect(await store.addChildPage(parent, 'note')).toBeNull()
+    await store.settled()
+    expect(store.pages).toEqual([])
+    expect(await db.loadTree()).toEqual([])
   })
 
   it('marks a new note as new until it is first asked about', async () => {
@@ -100,6 +183,7 @@ describe('addImportedPage', () => {
     expect(page).toEqual({ uuid: 'chosen', type: 'note', title: 'Imported' })
     expect(createPageOnDisk).toHaveBeenLastCalledWith('chosen', meta, '{"type":"doc"}', undefined)
     expect(store.findPage(parent!.uuid)?.children?.map((child) => child.uuid)).toEqual(['chosen'])
+    expect(await row('chosen')).toMatchObject({ parentUuid: parent!.uuid, title: 'Imported' })
     // A page made from a file keeps its title rather than opening to be named.
     expect(store.takeNewNote('chosen')).toBe(false)
   })
@@ -108,12 +192,14 @@ describe('addImportedPage', () => {
     const store = useFilesStore()
     await store.addImportedPage(null, { uuid: 'a', meta, content: '{}' })
     await store.addImportedPage('gone', { uuid: 'b', meta, content: '{}' })
-    expect(store.pages.map((page) => page.uuid)).toEqual(['a', 'b'])
+    expect(shape(store.pages)).toEqual(['a', 'b'])
+    expect(shape(await reloaded())).toEqual(['a', 'b'])
   })
 
   it('deletes the folder and links nothing in when the page could not be written', async () => {
     const store = useFilesStore()
     vi.mocked(createPageOnDisk).mockRejectedValueOnce(new Error('disk full'))
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
     expect(await store.addImportedPage(null, { uuid: 'c', meta, content: '{}' })).toBeNull()
     expect(removePageFromDisk).toHaveBeenCalledWith('c')
     expect(store.pages).toEqual([])
@@ -121,44 +207,71 @@ describe('addImportedPage', () => {
 })
 
 describe('setPageMeta', () => {
-  it("keeps the page's type when saving its title and icon", async () => {
+  it('saves the title and icon to the store, where a restart finds them', async () => {
     const store = useFilesStore()
     const board = await store.addPageAtRoot('whiteboard')
 
-    store.setPageMeta(board!.uuid, { title: 'Roadmap' })
-    expect(writePageMeta).toHaveBeenLastCalledWith(board!.uuid, { version: 1, type: 'whiteboard', title: 'Roadmap', icon: undefined })
-
-    store.setPageMeta(board!.uuid, { icon: '🎨' })
-    expect(writePageMeta).toHaveBeenLastCalledWith(board!.uuid, { version: 1, type: 'whiteboard', title: 'Roadmap', icon: '🎨' })
+    expect(await store.setPageMeta(board!.uuid, { title: 'Roadmap' })).toBe(true)
+    expect(await store.setPageMeta(board!.uuid, { icon: '🎨' })).toBe(true)
+    expect(store.findPage(board!.uuid)).toEqual({ uuid: board!.uuid, type: 'whiteboard', title: 'Roadmap', icon: '🎨' })
+    expect((await reloaded())[0]).toEqual({ uuid: board!.uuid, type: 'whiteboard', title: 'Roadmap', icon: '🎨' })
+    expect(writePageMeta, 'meta.json is only for the banner').not.toHaveBeenCalled()
   })
 
-  it('keeps the banner when the title or icon changes, and drops it when asked', async () => {
+  it('cuts a long title, and clears the icon when asked', async () => {
     const store = useFilesStore()
     const note = await store.addPageAtRoot('note')
+    await store.setPageMeta(note!.uuid, { title: 'x'.repeat(80), icon: '📄' })
+
+    await store.setPageMeta(note!.uuid, { icon: undefined })
+    expect(store.findPage(note!.uuid)).toEqual({ uuid: note!.uuid, type: 'note', title: 'x'.repeat(60) })
+    expect(await row(note!.uuid)).toMatchObject({ title: 'x'.repeat(60), icon: null })
+  })
+
+  it("writes the banner to meta.json, with the page's current title and icon", async () => {
+    const store = useFilesStore()
+    const note = await store.addPageAtRoot('note')
+    await store.setPageMeta(note!.uuid, { title: 'Trip', icon: '🧭' })
     const banner = { file: 'banner.webp', offsetY: 40 }
 
     expect(await store.setPageMeta(note!.uuid, { banner })).toBe(true)
-    store.setPageMeta(note!.uuid, { title: 'Trip' })
-    expect(writePageMeta).toHaveBeenLastCalledWith(note!.uuid, { version: 1, type: 'note', title: 'Trip', banner })
-    expect(store.findPage(note!.uuid)?.banner).toEqual(banner)
+    expect(writePageMeta).toHaveBeenLastCalledWith(note!.uuid, { version: 1, type: 'note', title: 'Trip', icon: '🧭', banner })
 
-    store.setPageMeta(note!.uuid, { banner: undefined })
-    expect(vi.mocked(writePageMeta).mock.lastCall?.[1].banner).toBeUndefined()
-    expect(store.findPage(note!.uuid)?.banner).toBeUndefined()
+    await store.setPageMeta(note!.uuid, { banner: undefined })
+    expect(writePageMeta).toHaveBeenLastCalledWith(note!.uuid, { version: 1, type: 'note', title: 'Trip', icon: '🧭' })
   })
 
-  it('resolves false when meta.json could not be written', async () => {
+  it('resolves false when something could not be saved, or the page is gone', async () => {
     const store = useFilesStore()
     const note = await store.addPageAtRoot('note')
-    vi.mocked(writePageMeta).mockRejectedValueOnce(new Error('locked'))
-    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
 
+    vi.mocked(writePageMeta).mockRejectedValueOnce(new Error('locked'))
+    expect(await store.setPageMeta(note!.uuid, { banner: { file: 'banner.png', offsetY: 0 } })).toBe(false)
+
+    vi.spyOn(db, 'updatePageMeta').mockRejectedValueOnce(new Error('locked'))
     expect(await store.setPageMeta(note!.uuid, { title: 'X' })).toBe(false)
+
     expect(await store.setPageMeta('missing', { title: 'X' })).toBe(false)
   })
 })
 
 describe('deleteNode', () => {
+  it('deletes the page and its subtree from the store and removes their folders', async () => {
+    const store = useFilesStore()
+    const parent = (await store.addPageAtRoot('note'))!.uuid
+    const child = (await store.addChildPage(parent, 'whiteboard'))!.uuid
+    const grandchild = (await store.addChildPage(child, 'note'))!.uuid
+    const other = (await store.addPageAtRoot('note'))!.uuid
+
+    store.deleteNode(parent)
+    expect(shape(store.pages)).toEqual([other])
+    for (const uuid of [parent, child, grandchild]) expect(removePageFromDisk).toHaveBeenCalledWith(uuid)
+
+    await store.settled()
+    expect(shape(await reloaded())).toEqual([other])
+  })
+
   it("removes the whole subtree from the links, and writes graph.json once", async () => {
     const store = useFilesStore()
     const links = useLinksStore()
@@ -232,6 +345,18 @@ describe('findPath', () => {
 })
 
 describe('moving pages', () => {
+  // Root pages a, b, c, d, and a1, a2 under a.
+  async function tree() {
+    const store = useFilesStore()
+    for (const name of ['a', 'b', 'c', 'd']) {
+      await store.addImportedPage(null, { uuid: name, meta: { version: 1, type: 'note', title: name }, content: '{}' })
+    }
+    for (const name of ['a1', 'a2']) {
+      await store.addImportedPage('a', { uuid: name, meta: { version: 1, type: 'note', title: name }, content: '{}' })
+    }
+    return store
+  }
+
   it('refuses to move a page into itself or anything under it', async () => {
     const store = useFilesStore()
     const a = await store.addPageAtRoot('note')
@@ -248,11 +373,94 @@ describe('moving pages', () => {
     expect(store.canMoveNode(a!.uuid, 'nope', 'inside')).toBe(false)
   })
 
-  it('saves the raw tree, not the reactive one', async () => {
-    const store = useFilesStore()
-    await store.addPageAtRoot('note')
+  it('reorders siblings, and the order survives a restart', async () => {
+    const store = await tree()
 
-    const saved = vi.mocked(writeIndex).mock.lastCall![0]
-    expect(isReactive(saved.pages)).toBe(false)
+    store.moveNode('d', 'a', 'before')
+    store.moveNode('a', 'c', 'after')
+    store.moveNode('b', 'c', 'before') // where it already is
+    store.moveNode('a2', 'a1', 'before')
+
+    const expected = ['d', 'b', 'c', ['a', ['a2', 'a1']]]
+    expect(shape(store.pages)).toEqual(expected)
+    await store.settled()
+    expect(shape(await reloaded())).toEqual(expected)
+  })
+
+  it('moves pages to other parents with their subtrees, and that survives a restart', async () => {
+    const store = await tree()
+
+    store.moveNode('a', 'd', 'inside')
+    store.moveNode('b', 'a1', 'after')
+    store.moveNode('a2', 'c', 'before')
+
+    const expected = ['a2', 'c', ['d', [['a', ['a1', 'b']]]]]
+    expect(shape(store.pages)).toEqual(expected)
+    await store.settled()
+    expect(shape(await reloaded())).toEqual(expected)
+  })
+
+  it('saves only the page that moved, with a key between its new neighbours', async () => {
+    const store = await tree()
+    const move = vi.spyOn(db, 'movePage')
+
+    store.moveNode('d', 'b', 'before')
+    await store.settled()
+
+    expect(move).toHaveBeenCalledOnce()
+    const [uuid, parent, key] = move.mock.lastCall!
+    expect([uuid, parent]).toEqual(['d', null])
+    const keys = Object.fromEntries((await db.loadTree()).map((page) => [page.uuid, page.sortKey]))
+    expect(keys.a < key && key < keys.b).toBe(true)
+  })
+
+  it('does nothing for a move it refuses', async () => {
+    const store = await tree()
+    const move = vi.spyOn(db, 'movePage')
+
+    store.moveNode('a', 'a1', 'inside')
+    await store.settled()
+
+    expect(move).not.toHaveBeenCalled()
+    expect(shape(store.pages)).toEqual([['a', ['a1', 'a2']], 'b', 'c', 'd'])
+  })
+})
+
+describe('load', () => {
+  // A store that only has these rows to give.
+  function storeWith(rows: Partial<PageRow>[]) {
+    const full = rows.map((r) => ({ type: 'note', title: r.uuid, icon: null, banner: null, parentUuid: null, sortKey: 'a0', createdAt: 0, updatedAt: 0, ...r }))
+    setActiveWorkspaceStore({ loadTree: async () => full } as unknown as WorkspaceStore)
+  }
+
+  it('orders siblings by their keys, compared code unit by code unit', async () => {
+    storeWith([
+      { uuid: 'x', sortKey: 'a0V' },
+      { uuid: 'y', sortKey: 'Zz' },
+      { uuid: 'z', sortKey: 'a0' },
+      { uuid: 'z2', sortKey: 'b00', parentUuid: 'z' },
+      { uuid: 'z1', sortKey: 'a1', parentUuid: 'z', icon: '🌱' },
+    ])
+    const store = useFilesStore()
+    await store.load()
+
+    expect(shape(store.pages)).toEqual(['y', ['z', ['z1', 'z2']], 'x'])
+    expect(store.findPage('z1')).toEqual({ uuid: 'z1', type: 'note', title: 'z1', icon: '🌱' })
+    expect(store.findPage('x'), 'no icon key without an icon').toEqual({ uuid: 'x', type: 'note', title: 'x' })
+  })
+
+  it('puts a page whose parent is missing at the root rather than losing it', async () => {
+    storeWith([{ uuid: 'a', sortKey: 'a0' }, { uuid: 'orphan', sortKey: 'a1', parentUuid: 'gone' }])
+    const store = useFilesStore()
+    await store.load()
+    expect(shape(store.pages)).toEqual(['a', 'orphan'])
+  })
+
+  it('loads an empty tree when the store cannot be read', async () => {
+    setActiveWorkspaceStore({ loadTree: async () => { throw new Error('locked') } } as unknown as WorkspaceStore)
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    const store = useFilesStore()
+    await store.load()
+    expect(store.pages).toEqual([])
   })
 })

@@ -78,16 +78,10 @@ function parseNote(raw: string): JSONContent | null {
 // that was never recorded and repairs one left behind by a crash after a save.
 //
 // The banner is checked first, since it lives in meta.json rather than the body:
-// banner files meta.json doesn't name are left over from a crash and deleted, and an
-// index node whose banner copy went stale (e.g. index.json restored from its backup)
-// is brought in line, or the next title edit would write the stale copy back.
+// banner files meta.json doesn't name are left over from a crash and deleted.
 function onNoteLoaded(uuid: string, raw: string, loaded: PageMeta) {
   void showPosition(uuid)
   void cleanUpBannerFiles(uuid, loaded.banner?.file ?? null)
-  const node = filesStore.findPage(uuid)
-  if (node && JSON.stringify(node.banner) !== JSON.stringify(loaded.banner)) {
-    void filesStore.setPageMeta(uuid, { title: loaded.title, icon: loaded.icon, banner: loaded.banner })
-  }
 
   const doc = parseNote(raw)
   if (!doc) return
@@ -114,11 +108,11 @@ const deletePage = useDeletePage()
 const node = computed(() => filesStore.findPage(props.uuid))
 
 // -----------------------------------------------------------------------
-// Title + icon: meta.json is the source of truth
+// Title + icon: the page tree is the source of truth
 // -----------------------------------------------------------------------
 
-// The live copy driving the header, taken from meta.json on load and on note
-// switch. Edits go through the store, which saves meta.json and updates the index
+// The live copy driving the header, taken from the loaded page on load and on note
+// switch. Edits go through the files store, which saves them and updates the tree
 // node (sidebar + reference blocks).
 const meta = reactive<{ title: string, icon?: string, banner?: PageBanner }>({ title: t('common.untitled'), icon: undefined, banner: undefined })
 
@@ -160,9 +154,9 @@ watch(titleEl, (el, _prev, onCleanup) => {
   onCleanup(() => observer.disconnect())
 })
 
-// Take the header from meta.json whenever a page is loaded. A note that was just
+// Take the header from the loaded page whenever one is loaded. A note that was just
 // created opens with an empty title field (its placeholder reads "Untitled") and
-// the caret in it, so the name can be typed straight away; meta.json already says
+// the caret in it, so the name can be typed straight away; its saved title already says
 // "Untitled", which commitTitle puts back if the field is left empty.
 watch(
   loadedMeta,
@@ -181,8 +175,8 @@ watch(
   { immediate: true },
 )
 
-// Commit the title edit: update the page meta (source of truth), persist the
-// file, and propagate to the index. A blank or unchanged title reverts, which is
+// Commit the title edit: update the header and save it through the files store,
+// which updates the tree too. A blank or unchanged title reverts, which is
 // how a new note's empty title becomes "Untitled".
 function commitTitle(uuid = props.uuid) {
   const name = title.value.trim()
@@ -312,8 +306,8 @@ function onEditorLeaveTop() {
 // Page icon (emoji)
 // -----------------------------------------------------------------------
 
-// The icon above the title edits the page's own meta (source of truth); applyMeta
-// then persists the file and propagates to the index. Clicking the icon toggles
+// The icon above the title edits the page's icon; applyMeta saves it through the
+// files store, which updates the tree too. Clicking the icon toggles
 // a popover with the shared EmojiPicker.
 
 const showIconPicker = ref(false)

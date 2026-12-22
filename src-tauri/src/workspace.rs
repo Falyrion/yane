@@ -52,6 +52,9 @@ pub enum WorkspaceError {
     NoneOpen,
     // The WebView asked for a folder it hasn't been given access to.
     NotAllowed,
+    // The WebView sent something no workspace can hold: a page type that doesn't exist,
+    // a malformed sort key, a uuid that's taken.
+    InvalidInput { message: String },
     // Anything else: the files couldn't be read or written.
     Failed { message: String },
 }
@@ -191,6 +194,18 @@ impl WorkspaceState {
         let current = self.0.lock().unwrap_or_else(|e| e.into_inner());
         f(current.as_ref().ok_or(WorkspaceError::NoneOpen)?)
     }
+}
+
+// Runs `f` with the open workspace on a thread for blocking work, so a command's
+// database work never holds up the async runtime the window's other commands run on.
+pub async fn with_open_workspace<T: Send + 'static>(
+    app: tauri::AppHandle,
+    f: impl FnOnce(&OpenWorkspace) -> Result<T, WorkspaceError> + Send + 'static,
+) -> Result<T, WorkspaceError> {
+    use tauri::Manager;
+    tauri::async_runtime::spawn_blocking(move || app.state::<WorkspaceState>().with(f))
+        .await
+        .map_err(|err| WorkspaceError::Failed { message: err.to_string() })?
 }
 
 // Closing can only fail at the checkpoint, after which SQLite still has everything in its

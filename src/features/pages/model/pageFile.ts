@@ -5,9 +5,10 @@
 //   meta.json     { version, type, title, icon?, banner? }
 //   content.json  the page's body with no wrapper (e.g. a note's TipTap document)
 //
-// meta.json is the source of truth for the type, title, icon and banner; the index node
-// keeps a copy for fast rendering. The body stays opaque here: an editor passes
-// in what counts as valid content for its type.
+// The page tree (the workspace store) is the source of truth for the type, title and
+// icon; meta.json is for the banner, and repeats the rest so the folder reads as a page
+// on its own (as a template does). The body stays opaque here: an editor passes in what
+// counts as valid content for its type.
 //
 // These helpers turn what came off disk into either a usable page or a named
 // failure. There is deliberately no fallback to an empty page: a caller that

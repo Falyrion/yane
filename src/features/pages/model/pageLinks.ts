@@ -7,7 +7,7 @@
 // It's grouped by source, as a page's save replaces its own list and nothing else.
 // A list is sorted and holds each target once, so two lists are easy to compare, and
 // a page that references nothing has no entry. Titles, icons and types aren't kept
-// here, as index.json already has them.
+// here, as the page tree already has them.
 //
 // The functions below return the same object when nothing changed, which is how the
 // store knows it can skip the write.

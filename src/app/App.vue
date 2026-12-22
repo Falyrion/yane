@@ -156,7 +156,7 @@
     try {
       await filesStore.load()
     } catch (err) {
-      console.error('[index.json] failed to load:', err)
+      console.error('[page tree] failed to load:', err)
     }
 
     await recentsStore.load()

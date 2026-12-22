@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 import { REPOSITORY_URL } from '@/shared/repository'
-import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
+import { MemoryWorkspaceStore, TauriWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import {
   emptyAppConfig,
   folderName,
@@ -355,6 +355,10 @@ type ActivateResult =
   | { kind: 'not-a-workspace' }
   | { kind: 'unavailable'; problem: WorkspaceProblem }
 
+// The store of the open workspace on the desktop. It keeps no state of its own (Rust holds
+// the open database), so one serves every workspace.
+const databaseStore = new TauriWorkspaceStore()
+
 // Make the workspace in `root` the active one: finish the current one's work, grant
 // access, open its database, fill in any missing files, then remember it as active in
 // config.json, under the name its database holds. When it can't be opened, the current
@@ -369,6 +373,7 @@ async function activate(root: string): Promise<ActivateResult> {
 
   await initWorkspace(root)
   rootAbs = root
+  setActiveWorkspaceStore(databaseStore)
   const workspace = { path: root, name: opened.name }
   rememberWorkspace(workspace)
   await writeConfig()
@@ -401,6 +406,7 @@ export async function initNotesRoot(): Promise<StartupResult> {
   }
 
   rootAbs = null
+  setActiveWorkspaceStore(null)
   const text = await readConfigText()
   firstStart = text === null
   const config = text === null ? emptyAppConfig() : parseAppConfig(text)
@@ -422,6 +428,7 @@ export async function initNotesRoot(): Promise<StartupResult> {
 
   await initWorkspace(active)
   rootAbs = active
+  setActiveWorkspaceStore(databaseStore)
   const listed = workspaces.find((w) => w.path === active)
   if (listed?.name !== opened.name) {
     rememberWorkspace({ path: active, name: opened.name })

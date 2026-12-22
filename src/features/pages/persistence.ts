@@ -8,15 +8,13 @@ import { createMeta, parseMeta, resolveContent, resolveMeta, serializeMeta } fro
 import { parseGraph, serializeGraph } from '@/features/pages/model/pageLinks'
 import type { PageFileRead, PageLoadResult, PageMeta } from '@/features/pages/model/pageFile'
 import type { PageLinks } from '@/features/pages/model/pageLinks'
-import type { NotesIndex, PageType } from '@/features/pages/model/types'
+import type { PageBanner, PageNode, PageType } from '@/features/pages/model/types'
 
 
 // The notes root is user-selectable and resolved at startup (see notesRoot.ts).
 // Paths are built absolute under it. plugin-fs takes an absolute path with no
 // baseDir. `join` keeps separators correct across Windows/macOS/Linux. The app's own
 // files live in <root>/.yane/, the pages in <root>/notes/.
-const indexPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json')
-const indexBakPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'index.json.bak')
 const recentsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'recents.json')
 const favouritesPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'favourites.json')
 const tabsPath = () => join(getNotesRoot(), WORKSPACE_DIRNAME, 'tabs.json')
@@ -56,47 +54,6 @@ function atomicWrite(path: string, text: string): Promise<void> {
 // Resolves once every write already queued for `path` has finished, either way.
 async function settleWrites(path: string): Promise<void> {
   await writeQueues.get(path)?.catch(() => {})
-}
-
-// -----------------------------------------------------------------------------------------------------
-// Read and write index.json
-// -----------------------------------------------------------------------------------------------------
-
-// Reads and parses index.json (the page tree). Returns null outside Tauri (no
-// filesystem), leaving callers to treat the tree as empty. The index is the
-// single source of truth for structure, so a missing/corrupt index.json falls
-// back to the last-known-good backup (index.json.bak) before giving up.
-export async function readIndex(): Promise<NotesIndex | null> {
-  if (!isTauri()) return null
-
-  try {
-    return JSON.parse(await readTextFile(await indexPath())) as NotesIndex
-  } catch {
-    // Primary index missing or unparseable, try the backup.
-    try {
-      return JSON.parse(await readTextFile(await indexBakPath())) as NotesIndex
-    } catch {
-      return null
-    }
-  }
-}
-
-// Writes the whole page tree back to index.json. Returns false outside Tauri.
-// The single persistence point for tree edits (add/move/delete/meta all land
-// here). Backs up the current index to index.json.bak (best effort) as a
-// last-known-good fallback, then replaces it atomically.
-export async function writeIndex(index: NotesIndex): Promise<boolean> {
-  if (!isTauri()) return false
-
-  const main = await indexPath()
-
-  try {
-    await copyFile(main, await indexBakPath())
-  } catch {
-    // No current index to back up yet (first write), nothing to do.
-  }
-  await atomicWrite(main, JSON.stringify(index, null, 2))
-  return true
 }
 
 // -----------------------------------------------------------------------------------------------------
@@ -255,27 +212,42 @@ async function readPageFile(path: string): Promise<PageFileRead> {
   }
 }
 
-// Loads a page for the editor of `expectedType`. The only way to open a page, so
-// its checks can't be skipped: anything but 'ok' means the caller must not save
-// over the page or clean up its assets. The body is only read once the meta has
-// passed. A save still running from the editor that just closed is waited for, so
-// reopening a page straight away can't read what it held before that save. Outside
-// Tauri the page comes from memory (see memoryPages), with the same checks; a page
-// that isn't there opens fresh with `emptyContent`.
+// What the page tree knows of a page, which is what counts for its type, title and icon.
+export type TreePage = Pick<PageNode, 'type' | 'title' | 'icon'>
+
+// The page's meta.json with the type, title and icon from the tree, which is the source
+// of truth for them. meta.json still holds the banner.
+function withTreeMeta(meta: PageMeta, page: TreePage): PageMeta {
+  const { icon: _, ...rest } = meta
+  return { ...rest, type: page.type, title: page.title, ...(page.icon ? { icon: page.icon } : {}) }
+}
+
+// Loads page `uuid` for the editor of `expectedType`. `page` is its node in the tree, null
+// when the tree has no such page. The only way to open a page, so its checks can't be
+// skipped: anything but 'ok' means the caller must not save over the page or clean up its
+// assets. The body is only read once the meta has passed. A save still running from the
+// editor that just closed is waited for, so reopening a page straight away can't read
+// what it held before that save. Outside Tauri the page comes from memory (see
+// memoryPages), with the same checks; a page that isn't there opens fresh with
+// `emptyContent`.
 export async function loadPage(
   uuid: string,
+  page: TreePage | null,
   expectedType: PageType,
   options: { emptyContent: string, isValidContent: (parsed: unknown) => boolean },
 ): Promise<PageLoadResult> {
-  if (!isTauri()) {
-    const page = memoryPages.get(uuid)
-    if (!page) return { status: 'ok', meta: createMeta(expectedType), content: options.emptyContent }
+  if (!page) return { status: 'missing' }
+  if (page.type !== expectedType) return { status: 'wrong-type' }
 
-    const meta = resolveMeta({ kind: 'ok', text: page.meta }, expectedType)
+  if (!isTauri()) {
+    const stored = memoryPages.get(uuid)
+    if (!stored) return { status: 'ok', meta: withTreeMeta(createMeta(expectedType), page), content: options.emptyContent }
+
+    const meta = resolveMeta({ kind: 'ok', text: stored.meta }, expectedType)
     if (meta.status !== 'ok') return meta
-    const content = resolveContent({ kind: 'ok', text: page.content }, options.isValidContent)
+    const content = resolveContent({ kind: 'ok', text: stored.content }, options.isValidContent)
     if (content.status !== 'ok') return content
-    return { status: 'ok', meta: meta.meta, content: content.content }
+    return { status: 'ok', meta: withTreeMeta(meta.meta, page), content: content.content }
   }
 
   const metaFile = await metaPath(uuid)
@@ -288,7 +260,7 @@ export async function loadPage(
   const content = resolveContent(await readPageFile(contentFile), options.isValidContent)
   if (content.status !== 'ok') return content
 
-  return { status: 'ok', meta: meta.meta, content: content.content }
+  return { status: 'ok', meta: withTreeMeta(meta.meta, page), content: content.content }
 }
 
 // Creates a new page's folder with both of its files. meta.json is written last,
@@ -336,22 +308,23 @@ async function copyPageFiles(from: string, to: string, meta: PageMeta): Promise<
 // the files they refer to (laid out the same, so the copy reads as a page folder, e.g.
 // as a template). Writes already queued for the page finish first, so a save just made
 // is in the copy. meta.json goes last, so a copy cut short doesn't look complete.
-// Returns the page's meta. Throws when the page can't be read or copied.
-export async function copyPageToFolder(uuid: string, dir: string): Promise<PageMeta> {
+// The copy's meta.json takes the type, title and icon from `page`, the page's node in the
+// tree. Returns the copy's meta. Throws when the page can't be read or copied.
+export async function copyPageToFolder(uuid: string, page: TreePage, dir: string): Promise<PageMeta> {
   const metaFile = await metaPath(uuid)
   const contentFile = await contentPath(uuid)
   await settleWrites(metaFile)
   await settleWrites(contentFile)
 
-  const metaText = await readTextFile(metaFile)
-  const meta = parseMeta(metaText)
-  if (!meta) throw new Error('meta.json is damaged')
+  const stored = parseMeta(await readTextFile(metaFile))
+  if (!stored) throw new Error('meta.json is damaged')
+  const meta = withTreeMeta(stored, page)
   const content = await readTextFile(contentFile)
 
   await mkdir(dir, { recursive: true })
   await copyPageFiles(await pageDir(uuid), dir, meta)
   await writeTextFile(await join(dir, 'content.json'), content)
-  await writeTextFile(await join(dir, 'meta.json'), metaText)
+  await writeTextFile(await join(dir, 'meta.json'), serializeMeta(meta))
   return meta
 }
 
@@ -378,6 +351,18 @@ export async function writePageMeta(uuid: string, meta: PageMeta): Promise<boole
 
   await atomicWrite(path, serializeMeta(meta))
   return true
+}
+
+// A page's banner, as its meta.json names it. Null when it has none, or when meta.json
+// can't be read: this is only for showing the banner outside the page (the home page's
+// cards), so it never fails.
+export async function readPageBanner(uuid: string): Promise<PageBanner | null> {
+  try {
+    const text = isTauri() ? await readTextFile(await metaPath(uuid)) : memoryPages.get(uuid)?.meta
+    return (text && parseMeta(text)?.banner) || null
+  } catch {
+    return null
+  }
 }
 
 // A page's view.json: how its editor was last looking at it, such as a board's

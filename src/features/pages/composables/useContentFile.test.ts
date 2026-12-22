@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import type { EffectScope } from 'vue'
 import type { PageLoadResult } from '@/features/pages/model/pageFile'
 import { createMeta } from '@/features/pages/model/pageFile'
@@ -18,6 +19,7 @@ vi.mock('@/features/pages/syncPageLinks', () => ({ syncPageLinks: vi.fn(async ()
 
 import { loadPage, writePageContent } from '@/features/pages/persistence'
 import { syncPageLinks } from '@/features/pages/syncPageLinks'
+import { useFilesStore } from '../stores/useFileStore'
 import { useContentFile } from './useContentFile'
 
 const OK: PageLoadResult = { status: 'ok', meta: createMeta('note'), content: '{"page":"A"}' }
@@ -49,6 +51,7 @@ async function switchTo(uuid: { value: string }, file: { loading: { value: boole
 let scope: EffectScope
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   vi.stubGlobal('document', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -73,6 +76,13 @@ describe('useContentFile after a successful load', () => {
     expect(file.meta.value).toEqual(createMeta('note'))
     expect(file.loadError.value).toBeNull()
     expect(onLoad).toHaveBeenCalledWith('A', '{"page":"A"}', createMeta('note'))
+  })
+
+  it('opens the page with its node in the tree, which says whether it exists and its type', async () => {
+    const node = { uuid: 'A', type: 'note' as const, title: 'A' }
+    useFilesStore().pages.push(node)
+    await open()
+    expect(loadPage).toHaveBeenCalledWith('A', node, 'note', expect.anything())
   })
 
   it("doesn't save a page that wasn't edited", async () => {
@@ -152,7 +162,7 @@ describe('useContentFile with a serialize option', () => {
     let finishLoad: (result: PageLoadResult) => void = () => {}
     vi.mocked(loadPage).mockReturnValueOnce(new Promise((resolve) => { finishLoad = resolve }))
     uuid.value = 'B'
-    await vi.waitFor(() => expect(loadPage).toHaveBeenCalledWith('B', 'whiteboard', expect.anything()))
+    await vi.waitFor(() => expect(loadPage).toHaveBeenCalledWith('B', null, 'whiteboard', expect.anything()))
 
     file.markDirty()
     finishLoad(OK)

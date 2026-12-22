@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null }))
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 vi.mock('@/features/pages/persistence', () => ({
   readIndex: vi.fn(async () => null),
@@ -14,6 +14,7 @@ vi.mock('@/features/pages/persistence', () => ({
 }))
 
 import { writeGraph } from '@/features/pages/persistence'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { useLinksStore } from '@/features/pages/stores/useLinksStore'
 import { syncPageLinks } from './syncPageLinks'
@@ -29,6 +30,7 @@ async function setUp() {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  setActiveWorkspaceStore(new MemoryWorkspaceStore())
   vi.clearAllMocks()
 })
 

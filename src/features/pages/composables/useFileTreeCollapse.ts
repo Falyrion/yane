@@ -25,8 +25,8 @@ function collapse(uuid: string) {
 }
 
 // Collapse every page that has children in a freshly loaded tree, discarding any
-// previous state. Called from the files store right after it (re)loads
-// index.json (at startup, on a workspace switch, and after picking a new folder)
+// previous state. Called from the files store right after it (re)loads the
+// tree (at startup, on a workspace switch, and after picking a new folder)
 // so every tree opens fully collapsed regardless of when the sidebar mounted
 // relative to the load. In-place edits (add/move/delete) don't reload, so they
 // never trigger this and the user's expand/collapse toggles survive them.

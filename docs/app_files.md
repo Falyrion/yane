@@ -11,8 +11,6 @@ A workspace folder has the following structure:
 ├─ .yane/                    # Folder to hold workspace specific settings and configs
 │  ├─ workspace.db           # The workspace's database (see below)
 │  ├─ workspace.lock         # Locked while the workspace is open
-│  ├─ index.json             # Holds the filetree as a nested JSON-dict
-│  ├─ index.json.bak         # Backup of 'index.json'
 │  ├─ graph.json             # Holds the all connections that have been made between notes
 │  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ favourites.json        # Holds references to the pages marked as favourite
@@ -38,7 +36,9 @@ Cloud folders are recognised by their usual names and places (`src-tauri/src/loc
 
 ## workspace.db
 
-`.yane/workspace.db` is a SQLite database. For now it holds the workspace's name and when it was created (table `workspace_meta`); the files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/` and `src-tauri/src/workspace.rs`); the WebView goes through commands.
+`.yane/workspace.db` is a SQLite database. For now it holds the workspace's name and when it was created (table `workspace_meta`) and the page tree (table `pages`): each page's type, title, icon, parent page and place among its siblings. The files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/`, `src-tauri/src/workspace.rs` and `src-tauri/src/pages.rs`); the WebView goes through commands.
+
+A page's place among its siblings is a sort key, a short string such as `a0` or `a0V`: siblings are ordered by comparing their keys character by character. A page moved between two others gets a key between theirs, so a move changes only that one page, never its siblings. The keys are made in the WebView (`src/features/storage/sortKey.ts`) and checked by the Rust side, which also refuses a move that would put a page inside itself.
 
 Its schema version is SQLite's `user_version`. Opening a workspace brings an older schema up to date; a workspace saved by a newer app version is refused instead of being opened. `application_id` marks the file as a yane workspace, so a database of another app isn't taken for one.
 
@@ -69,7 +69,8 @@ This creates the following file structure for a note page:
 ```yaml
 <uuid>/
 ├─ content.json              # Main content of the document
-├─ meta.json                 # Metadata about the document (display name, icon, etc)
+├─ meta.json                 # Metadata about the document: its banner (the type, title and icon
+│                            #   are repeated there, but the ones in workspace.db count)
 │
 ├─ images/                   # Optional folder to hold images (including gifs)
 ├─ video/                    # Optional folder to hold videos
@@ -103,7 +104,7 @@ However, since each note is stored as an individual file on your device, you ret
 
 ## Custom templates
 
-Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template:
+Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template (its `meta.json` may hold an older title and icon than the page shows, as those are kept in `workspace.db`; "Save as template" writes the current ones):
 
 ```yaml
 templates/<any_name>/

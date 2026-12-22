@@ -2,7 +2,7 @@
   import { computed, ref, watch } from 'vue';
   import { storeToRefs } from 'pinia';
   import { useRouter } from 'vue-router';
-  import { PageIcon, useFilesStore, useRecentsStore, type PageNode, type PageType } from '@/features/pages';
+  import { PageIcon, readPageBanner, useFilesStore, useRecentsStore, type PageNode, type PageType } from '@/features/pages';
   import { resolveBannerSrc } from '@/features/media';
   import { useI18n } from 'vue-i18n';
 
@@ -27,24 +27,25 @@
       .slice(0, RECENTS_SHOWN),
   )
 
-  // Banner URLs by page uuid, for the recent pages that have one. Resolving a URL
-  // is async, so a card shows its icon until its banner URL is ready.
-  const bannerSrcs = ref<Record<string, string>>({})
+  // The banners of the recent pages that have one, by page uuid: the URL to show and
+  // the crop position. Reading them is async, so a card shows its icon until its
+  // banner is ready.
+  const banners = ref<Record<string, { src: string, offsetY: number }>>({})
 
   watch(recentPages, async (pages) => {
     const entries = await Promise.all(
-      pages
-        .filter((page) => page.banner)
-        .map(async (page) => {
-          try {
-            return [page.uuid, await resolveBannerSrc(page.uuid, page.banner!.file)] as const
-          } catch (err) {
-            console.error('Failed to resolve banner for', page.uuid, err)
-            return [page.uuid, ''] as const
-          }
-        }),
+      pages.map(async (page) => {
+        const banner = await readPageBanner(page.uuid)
+        if (!banner) return null
+        try {
+          return [page.uuid, { src: await resolveBannerSrc(page.uuid, banner.file), offsetY: banner.offsetY }] as const
+        } catch (err) {
+          console.error('Failed to resolve banner for', page.uuid, err)
+          return null
+        }
+      }),
     )
-    bannerSrcs.value = Object.fromEntries(entries)
+    banners.value = Object.fromEntries(entries.filter((entry) => entry !== null))
   }, { immediate: true })
 
   // -----------------------------------------------------------------------
@@ -139,12 +140,12 @@
           >
             <!-- The banner when the note has one, else the page's icon (on a dot grid
                  for a canvas). -->
-            <span v-if="bannerSrcs[page.uuid]" class="home-card__preview" aria-hidden="true">
+            <span v-if="banners[page.uuid]?.src" class="home-card__preview" aria-hidden="true">
               <img
                 class="home-card__banner"
-                :src="bannerSrcs[page.uuid]"
+                :src="banners[page.uuid].src"
                 alt=""
-                :style="{ objectPosition: `center ${page.banner?.offsetY ?? 50}%` }"
+                :style="{ objectPosition: `center ${banners[page.uuid].offsetY}%` }"
               />
             </span>
             <span

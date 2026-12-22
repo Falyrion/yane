@@ -55,9 +55,10 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 
 import { writeTextFile, rename, mkdir, remove } from '@tauri-apps/plugin-fs'
-import { createPageOnDisk, isPageRemoved, loadPage, readFavourites, readGraph, removePageFromDisk, writeFavourites, writeGraph, writePageContent, writePageMeta } from './persistence'
+import { createPageOnDisk, isPageRemoved, loadPage, readFavourites, readPageBanner, readGraph, removePageFromDisk, writeFavourites, writeGraph, writePageContent, writePageMeta } from './persistence'
 import { createMeta, serializeMeta } from './model/pageFile'
 import type { PageType } from './model/types'
+import type { TreePage } from './persistence'
 
 const DIR = 'root/notes/page'
 const META = `${DIR}/meta.json`
@@ -68,7 +69,10 @@ const options = {
   isValidContent: (parsed: unknown) => (parsed as { ok?: boolean })?.ok === true,
 }
 
-const load = (uuid = 'page', type: PageType = 'note') => loadPage(uuid, type, options)
+// The page as the tree has it: by default a note, titled as a new page is.
+const NOTE: TreePage = { type: 'note', title: createMeta('note').title }
+
+const load = (uuid = 'page', type: PageType = 'note', page: TreePage | null = NOTE) => loadPage(uuid, page, type, options)
 
 // Each test gets its own uuid where it deletes a page, as deletions last the session.
 function seed(meta: string | null = serializeMeta(createMeta('note')), content: string | null = '{"ok":true}') {
@@ -116,9 +120,30 @@ describe('loadPage', () => {
     expect(await load()).toEqual({ status: 'corrupt' })
   })
 
-  it('refuses a page of another type', async () => {
+  it('reports a page the tree does not have as missing, whatever is on disk', async () => {
+    seed()
+    expect(await load('page', 'note', null)).toEqual({ status: 'missing' })
+  })
+
+  it('refuses a page the tree says is of another type', async () => {
+    seed()
+    expect(await load('page', 'note', { type: 'whiteboard', title: 'Board' })).toEqual({ status: 'wrong-type' })
+  })
+
+  it('refuses a meta.json of another type', async () => {
     seed(serializeMeta(createMeta('whiteboard')))
     expect(await load()).toEqual({ status: 'wrong-type' })
+  })
+
+  it('takes the title and icon from the tree and the banner from meta.json', async () => {
+    const banner = { file: 'banner.webp', offsetY: 30 }
+    seed(serializeMeta({ ...createMeta('note'), title: 'Old', icon: '📄', banner }))
+
+    expect(await load('page', 'note', { type: 'note', title: 'New', icon: '🌱' })).toMatchObject({
+      status: 'ok', meta: { type: 'note', title: 'New', icon: '🌱', banner },
+    })
+    const result = await load('page', 'note', { type: 'note', title: 'New' })
+    expect(result.status === 'ok' && result.meta.icon, 'the icon was removed').toBeUndefined()
   })
 
   it('reports a locked file as unreadable', async () => {
@@ -150,6 +175,20 @@ describe('loadPage', () => {
   it('opens a fresh page when there is no filesystem', async () => {
     tauri = false
     expect(await load()).toEqual({ status: 'ok', meta: createMeta('note'), content: options.emptyContent })
+  })
+})
+
+describe('readPageBanner', () => {
+  it("reads the banner meta.json names, and null for none or a file it can't read", async () => {
+    const banner = { file: 'banner.png', offsetY: 10 }
+    seed(serializeMeta({ ...createMeta('note'), banner }))
+    expect(await readPageBanner('page')).toEqual(banner)
+
+    seed()
+    expect(await readPageBanner('page')).toBeNull()
+    seed('{ nope')
+    expect(await readPageBanner('page')).toBeNull()
+    expect(await readPageBanner('gone')).toBeNull()
   })
 })
 
@@ -275,7 +314,7 @@ describe('graph.json', () => {
     expect(await readGraph()).toEqual({ a: ['b'] })
   })
 
-  it('is written atomically, next to index.json', async () => {
+  it('is written atomically, in the app folder', async () => {
     await writeGraph({ a: ['b'] })
     expect(writeTextFile).toHaveBeenCalledWith(`${GRAPH}.tmp`, expect.any(String))
     expect(rename).toHaveBeenCalledWith(`${GRAPH}.tmp`, GRAPH)

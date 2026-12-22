@@ -46,7 +46,7 @@ const disk = vi.hoisted(() => ({
 }))
 
 vi.mock('vue-router', () => ({ useRouter: () => nav.router }))
-vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => disk.root }))
+vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => disk.root, onBeforeRootChange: () => () => {} }))
 vi.mock('@/features/pages/persistence', () => ({
   readTabs: vi.fn(async () => disk.file),
   writeTabs: vi.fn(async () => true),
