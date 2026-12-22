@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------
 // Workspace templates
 //
-// The user's own templates, in the workspace's <root>/.yane/templates/ folder. Each is a
+// The user's own templates, in the workspace's <root>/templates/ folder. Each is a
 // folder laid out like a page on disk (notes/<uuid>/), with the same optional files next
 // to meta.json and content.json: a banner, images/, pdf/, html/ and boards/. So a copy of
 // a page's folder is a template.

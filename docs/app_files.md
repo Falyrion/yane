@@ -17,18 +17,24 @@ A workspace folder has the following structure:
 │  ├─ recents.json           # Holds references to the last 30 opened pages
 │  ├─ favourites.json        # Holds references to the pages marked as favourite
 │  ├─ tabs.json              # Holds the open tabs and which one is active
-│  ├─ settings.json          # General settings
-│  ├─ themes/                # Folder for custom themes
-│  │  └─ <custom_theme>.css
-│  └─ templates/             # Folder for custom templates. One sub-folder per template.
-│  
-├─ notes/                   # Folder to hold notes. One sub-folder per page.
-└─ README.txt               # Explains the folder to someone browsing it
+│  └─ settings.json          # General settings
+│
+├─ notes/                    # Folder to hold notes. One sub-folder per page.
+├─ themes/                   # Folder for custom themes
+│  └─ <custom_theme>.css
+├─ templates/                # Folder for custom templates. One sub-folder per template.
+└─ README.txt                # Explains the folder to someone browsing it
 ```
 
-All required files will be created by the app when creating a new workspace. A folder counts as a workspace when it has `.yane/workspace.db`.
+All required files will be created by the app when creating a new workspace. `themes/` and `templates/` are created when the user first opens them from the app or saves a template; they sit at the root, outside `.yane/`, as the only folders users are meant to put files in. A folder counts as a workspace when it has `.yane/workspace.db`.
 
-`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy, sync, move the whole folder, add themes and templates) and what breaks it (renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
+`README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy or back up the whole folder while the app is closed, move it, add themes and templates) and what breaks it (keeping it in a cloud-synced folder or on a network drive, renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
+
+## Cloud-synced folders and network drives
+
+The app warns when a workspace is in a folder a cloud service syncs (OneDrive, Dropbox, Google Drive, iCloud Drive and others) or on a network drive: the sync client copies `workspace.db` and its log files one by one while the app uses them, and network file systems often don't honour the locks the database relies on. Either can damage the workspace or lose changes. The warning shows in the create card before a workspace is created there, as a toast after opening or switching to one, and in Settings. It's advice only: the workspace still opens.
+
+Cloud folders are recognised by their usual names and places (`src-tauri/src/location.rs`): a folder named like a sync client's (`OneDrive`, `Dropbox`, `Google Drive`, `iCloud Drive`...), the folders OneDrive announces in environment variables on Windows, and `~/Library/CloudStorage` and `~/Library/Mobile Documents` on macOS. Network drives are recognised by asking the OS: UNC paths and mapped drives on Windows, the file system type on macOS and Linux. A folder synced some other way, such as macOS syncing Documents to iCloud, isn't recognised.
 
 ## workspace.db
 
@@ -97,10 +103,10 @@ However, since each note is stored as an individual file on your device, you ret
 
 ## Custom templates
 
-Each folder in `.yane/templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template:
+Each folder in `templates/` is a template the Templates page can create a page from. It can have any name and has the same files as a page's folder (see [Note documents](#note-documents)), so a copy of a page's folder from `notes/` is a template:
 
 ```yaml
-.yane/templates/<any_name>/
+templates/<any_name>/
 ├─ content.json              # Main content of the template
 ├─ meta.json                 # Title, icon, type and banner
 │

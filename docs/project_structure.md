@@ -31,11 +31,13 @@ src/
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
 │  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace commands
-│  │  ├─ appFolder.ts             # The .yane/ folders users put files in: path, watch, open
+│  │  ├─ appFolder.ts             # themes/ and templates/, the folders users put files in:
+│  │  │                           #   path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
-│  │  │                           #   WorkspaceAlert
+│  │  │                           #   WorkspaceAlert, WorkspaceLocationToast
 │  │  ├─ model/                   # workspaceConfig (config.json format, name checks),
-│  │  │                           #   workspaceProblem (why a workspace couldn't be opened)
+│  │  │                           #   workspaceProblem (why a workspace couldn't be opened),
+│  │  │                           #   workspaceLocation (cloud or network folder warning)
 │  │  ├─ stores/                  # rootPathStore
 │  │  └─ views/                   # Welcome (create or open a workspace)
 │  │
@@ -121,7 +123,7 @@ src/
 │     ├─ index.ts
 │     ├─ pageTemplate.ts          # What a template is, makes a page from one
 │     ├─ builtInTemplates.ts      # Lists the templates in built-in/
-│     ├─ workspaceTemplates.ts    # Reads the workspace's own templates (.yane/templates/)
+│     ├─ workspaceTemplates.ts    # Reads the workspace's own templates (templates/)
 │     ├─ built-in/                # One folder per template, with a page's meta.json and
 │     │                           #   content.json. A new folder is picked up by itself
 │     ├─ components/              # TemplateCards

@@ -104,7 +104,7 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-      Custom templates (the workspace's .yane/templates folder)
+      Custom templates (the workspace's templates folder)
       ------------------------------------------------------------------- -->
 
       <section class="templates__section">

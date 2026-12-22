@@ -7,7 +7,7 @@
   import { useThemeStore } from '@/features/settings/stores/themeStore'
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
   import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
-  import { useRootPathStore } from '@/features/workspace'
+  import { locationRiskTitle, useRootPathStore } from '@/features/workspace'
   import { LATEST_RELEASE_URL, useUpdatesStore } from '@/features/updates'
   import { BUILT_IN_THEMES } from '@/features/settings/themes/builtInThemes'
   import { openThemesFolder } from '@/features/settings/themes/workspaceThemes'
@@ -96,7 +96,7 @@
 
 
   const rootPathStore = useRootPathStore()
-  const { path, activeName, checkForUpdates } = storeToRefs(rootPathStore)
+  const { path, activeName, checkForUpdates, locationRisk } = storeToRefs(rootPathStore)
 
   const updatesStore = useUpdatesStore()
   const { result: updateResult, checking: checkingForUpdates } = storeToRefs(updatesStore)
@@ -165,7 +165,7 @@
       <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.theme.title') }}</h2>
 
-        <!-- The built-in themes, then the workspace's own (from .yane/themes/), each
+        <!-- The built-in themes, then the workspace's own (from themes/), each
              drawn in its own colors and title font. Theme names are names (from each
              file's @name), so they aren't translated. -->
         <div class="theme-grid">
@@ -279,6 +279,13 @@
 
           <p class="settings__info-text">
             {{ t('settings.workspace.info', { path: path ?? t('settings.workspace.pathUnavailable') }) }}
+          </p>
+
+          <!-- The workspace's folder is synced by a cloud service, or on a network drive -->
+          <p v-if="locationRisk" class="field__error" role="alert">
+            <strong>{{ locationRiskTitle(locationRisk) }}.</strong>
+            {{ t('workspace.location.why') }}
+            {{ t('workspace.location.moveAdvice', { option: t('workspace.open.submit') }) }}
           </p>
         </div>
 

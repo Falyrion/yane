@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const disk = vi.hoisted(() => ({ folders: null as Record<string, Record<string, string>> | null }))
 let tauri = true
 
-const ROOT = 'root/.yane/templates'
+const ROOT = 'root/templates'
 
 function fileAt(path: string): string | undefined {
   const [folder, ...file] = path.slice(ROOT.length + 1).split('/')
@@ -12,7 +12,7 @@ function fileAt(path: string): string | undefined {
 }
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => tauri }))
-vi.mock('@/features/workspace', () => ({ appFolderPath: async (name: string) => `root/.yane/${name}` }))
+vi.mock('@/features/workspace', () => ({ appFolderPath: async (name: string) => `root/${name}` }))
 // The pages feature exports Vue components, which the test runner doesn't load.
 vi.mock('@/features/pages', async () => ({
   parseMeta: (await vi.importActual<typeof import('../pages/model/pageFile')>('../pages/model/pageFile')).parseMeta,

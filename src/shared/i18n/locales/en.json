@@ -42,7 +42,7 @@
     "theme": {
       "title": "Theme",
       "openFolder": "Open themes folder",
-      "info": "Put a theme's CSS file into this workspace's .yane/themes folder and it shows up here. Changes to the file show right away.",
+      "info": "Put a theme's CSS file into this workspace's themes folder and it shows up here. Changes to the file show right away.",
       "missingFile": "The theme file \"{file}\" is missing, so the Dark theme is used. Once it's back in the folder, the theme is back too.",
       "openFolderFailed": "The themes folder couldn't be opened: {error}",
       "version": "Version {version}",
@@ -114,6 +114,16 @@
       "tooNew": "It was saved by a newer version of yane. Update yane to open it.",
       "failed": "The files couldn't be read: {error}"
     },
+    "location": {
+      "cloudTitle": "This folder is synced by {service}",
+      "networkTitle": "This folder is on a network drive",
+      "why": "Sync services and network drives can damage a workspace while yane uses it, or lose changes made in it.",
+      "createAdvice": "Better choose a folder on this computer that isn't synced. For a backup, you can still copy the workspace folder somewhere else while yane is closed.",
+      "moveAdvice": "Better move the workspace folder, while yane is closed, to a folder on this computer that isn't synced, and open it from there with \"{option}\".",
+      "toastCloud": "\"{name}\" is in a folder synced by {service}, which can damage the workspace.",
+      "toastNetwork": "\"{name}\" is on a network drive, which can damage the workspace.",
+      "details": "Details"
+    },
     "open": {
       "title": "Open an existing workspace",
       "text": "Pick a folder that already holds a workspace, for example one you synced from another computer.",
@@ -155,14 +165,17 @@
     "readme": {
       "intro": "This folder is a workspace of yane, a note-taking app. It holds your notes in the app's own format. Open it in yane to read and edit them.",
       "contentsTitle": "What's in this folder:",
-      "contentsAppFolder": "the workspace's settings, page tree, links between pages, custom themes and custom templates",
+      "contentsAppFolder": "the workspace's database and other files of the app. Leave them as they are.",
       "contentsNotesFolder": "one folder per page, named by an ID instead of the page's title",
+      "contentsThemesFolder": "your own themes, as CSS files",
+      "contentsTemplatesFolder": "your own templates, one folder each",
       "safeTitle": "Safe to do:",
-      "safeSync": "Copy, back up or sync this whole folder, for example with OneDrive, Google Drive or Dropbox.",
+      "safeCopy": "Copy or back up this whole folder while yane is closed.",
       "safeMove": "Move or rename this whole folder. Then open it in yane again with \"{option}\".",
-      "safeThemes": "Add custom themes as CSS files to .yane/themes/.",
-      "safeTemplates": "Add custom templates to .yane/templates/, each a copy of a page's folder from notes/.",
+      "safeThemes": "Add your own themes as CSS files to themes/.",
+      "safeTemplates": "Add your own templates to templates/. The easiest way is \"{option}\" in a page's menu.",
       "riskTitle": "Can break your workspace:",
+      "riskSync": "Keeping this folder in a folder a cloud service syncs (OneDrive, Dropbox, Google Drive, iCloud Drive and the like) or on a network drive. The service copies the workspace's files one by one while yane uses them, which can damage the workspace or lose changes.",
       "riskNoteFolders": "Renaming, moving or deleting folders inside notes/. The app finds each page by its folder's name.",
       "riskEditing": "Editing files in .yane/ or notes/ by hand. A small mistake can make a page or the whole workspace unreadable.",
       "export": "For readable copies of your notes, export them from yane as Markdown or PDF.",

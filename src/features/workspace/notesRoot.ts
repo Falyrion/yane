@@ -16,6 +16,7 @@ import {
   type WorkspaceEntry,
 } from '@/features/workspace/model/workspaceConfig'
 import { problemMessage, type WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
+import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 
 // ---------------------------------------------------------------------------
 // Notes root (the active workspace folder)
@@ -35,12 +36,14 @@ import { problemMessage, type WorkspaceProblem } from '@/features/workspace/mode
 // the fs + asset-protocol scope to it for the session (nothing about the scope is
 // persisted, only the paths in config.json are).
 
-// A workspace root holds two folders and a text file:
+// A workspace root holds these folders and a text file:
 //  - .yane/      the app's own files: workspace.db, the workspace's database, whose
 //                presence is what marks a folder as a workspace, and the files not
 //                moved into it yet (index.json + .bak, graph.json, recents.json,
 //                favourites.json, settings.json);
 //  - notes/      one folder per page;
+//  - themes/     the user's own themes, and templates/ their own templates (see
+//                appFolder.ts). Neither exists until something is put there;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).
 //
 // The database is opened and closed by Rust (src-tauri/src/workspace.rs), which also
@@ -297,16 +300,19 @@ function readmeText(): string {
     t('workspace.readme.intro'),
     '',
     t('workspace.readme.contentsTitle'),
-    `  .yane/   ${t('workspace.readme.contentsAppFolder')}`,
-    `  notes/   ${t('workspace.readme.contentsNotesFolder')}`,
+    `  .yane/       ${t('workspace.readme.contentsAppFolder')}`,
+    `  notes/       ${t('workspace.readme.contentsNotesFolder')}`,
+    `  themes/      ${t('workspace.readme.contentsThemesFolder')}`,
+    `  templates/   ${t('workspace.readme.contentsTemplatesFolder')}`,
     '',
     t('workspace.readme.safeTitle'),
-    `  - ${t('workspace.readme.safeSync')}`,
+    `  - ${t('workspace.readme.safeCopy')}`,
     `  - ${t('workspace.readme.safeMove', { option: t('workspace.open.submit') })}`,
     `  - ${t('workspace.readme.safeThemes')}`,
-    `  - ${t('workspace.readme.safeTemplates')}`,
+    `  - ${t('workspace.readme.safeTemplates', { option: t('editorNote.menu.template') })}`,
     '',
     t('workspace.readme.riskTitle'),
+    `  - ${t('workspace.readme.riskSync')}`,
     `  - ${t('workspace.readme.riskNoteFolders')}`,
     `  - ${t('workspace.readme.riskEditing')}`,
     '',
@@ -427,6 +433,19 @@ export async function initNotesRoot(): Promise<StartupResult> {
 // ---------------------------------------------------------------------------
 // Creating, opening and switching workspaces
 // ---------------------------------------------------------------------------
+
+// Whether `path` is a risky place for a workspace: synced by a cloud service, or on a
+// network drive. Null when it looks fine, outside Tauri, or when it couldn't be told:
+// the warning is only advice, so it never gets in the way.
+export async function workspaceLocationRisk(path: string): Promise<LocationRisk | null> {
+  if (!isTauri() || path === '') return null
+  try {
+    return await invoke<LocationRisk | null>('check_workspace_location', { path })
+  } catch (err) {
+    console.error('[workspace] failed to check the workspace location:', err)
+    return null
+  }
+}
 
 // The folder the welcome page suggests for a new workspace: the user's Documents.
 // Empty outside Tauri.

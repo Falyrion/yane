@@ -1,6 +1,7 @@
 use tauri::Manager;
 
 mod db;
+mod location;
 mod workspace;
 
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
@@ -157,13 +158,13 @@ async fn read_import_asset(app: tauri::AppHandle, markdown_path: String, referen
     std::fs::read(found).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
 }
 
-// The folders in a workspace's `.yane` folder that users put their own files in.
+// The folders at a workspace's root that users put their own files in.
 const USER_APP_FOLDERS: [&str; 2] = ["themes", "templates"];
 
-// Open a workspace's themes or templates folder (<root>/.yane/themes) in Explorer /
-// Finder, creating it first if it doesn't exist yet. Here for the same reason as
-// open_pdf: the workspace can be any folder. Only a folder named in USER_APP_FOLDERS
-// inside a `.yane` folder within the fs scope is accepted.
+// Open a workspace's themes or templates folder (<root>/themes) in Explorer / Finder,
+// creating it first if it doesn't exist yet. Here for the same reason as open_pdf: the
+// workspace can be any folder. Only a folder named in USER_APP_FOLDERS, right inside a
+// workspace (a folder with a workspace database) within the fs scope, is accepted.
 #[tauri::command]
 fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_fs::FsExt;
@@ -175,8 +176,7 @@ fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
         .is_some_and(|name| USER_APP_FOLDERS.iter().any(|allowed| name == *allowed))
         && folder
             .parent()
-            .and_then(|parent| parent.file_name())
-            .is_some_and(|name| name == ".yane");
+            .is_some_and(|root| workspace::database_path(root).is_file());
     if !is_user_folder || !app.fs_scope().is_allowed(folder) {
         return Err("only a workspace's themes or templates folder can be opened".into());
     }
@@ -281,6 +281,7 @@ pub fn run() {
       workspace::open_workspace,
       workspace::close_workspace,
       workspace::rename_workspace,
+      location::check_workspace_location,
     ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has

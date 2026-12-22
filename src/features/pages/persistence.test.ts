@@ -166,7 +166,7 @@ describe('createPageOnDisk', () => {
   })
 
   describe("with another folder's files", () => {
-    const FROM = 'root/.yane/templates/plan'
+    const FROM = 'root/templates/plan'
     const meta = { ...createMeta('note'), banner: { file: 'banner.webp', offsetY: 50 } }
 
     beforeEach(() => {

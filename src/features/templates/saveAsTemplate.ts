@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------
 // Save a page as a template
 //
-// A workspace template is a copy of a page's folder in <root>/.yane/templates/ (see
+// A workspace template is a copy of a page's folder in <root>/templates/ (see
 // workspaceTemplates.ts), so saving one copies the page there. The folder is named after
 // the page's title, so it's easy to find when browsing the folder by hand.
 // -----------------------------------------------------------------------

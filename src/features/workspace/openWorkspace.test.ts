@@ -9,6 +9,7 @@ const rust = vi.hoisted(() => ({
   databases: new Map<string, string>(),
   lockedElsewhere: new Set<string>(),
   tooNew: new Set<string>(),
+  risky: new Map<string, unknown>(),
   open: null as string | null,
   calls: [] as string[],
 }))
@@ -52,6 +53,8 @@ vi.mock('@tauri-apps/api/core', () => ({
         rust.open = args.root
         return { name }
       }
+      case 'check_workspace_location':
+        return rust.risky.get(args.path) ?? null
       case 'rename_workspace':
         if (rust.open === null) throw { code: 'none-open' }
         rust.databases.set(rust.open, args.name)
@@ -87,6 +90,7 @@ beforeEach(() => {
   rust.databases.clear()
   rust.lockedElsewhere.clear()
   rust.tooNew.clear()
+  rust.risky.clear()
   rust.open = null
   rust.calls = []
 })
@@ -197,5 +201,61 @@ describe('creating and renaming', () => {
     expect(rust.databases.get('/a')).toBe('Better')
     expect(store.activeName).toBe('Better')
     expect(savedConfig().workspaces).toEqual([{ path: '/a', name: 'Better' }])
+  })
+})
+
+describe('location warning', () => {
+  // The check runs in the background: let it finish.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('notes a risky saved workspace at startup, without the toast', async () => {
+    rust.databases.set('/a', 'A')
+    rust.risky.set('/a', { kind: 'cloud', service: 'OneDrive' })
+    saveConfig('/a', [{ path: '/a', name: 'A' }])
+
+    const { store } = await start()
+    await settle()
+    expect(store.locationRisk).toEqual({ kind: 'cloud', service: 'OneDrive' })
+    expect(store.locationNotice).toBe(false)
+  })
+
+  it('shows the toast after switching to a risky workspace, and drops it on the way back', async () => {
+    rust.databases.set('/a', 'A')
+    rust.databases.set('/b', 'B')
+    rust.risky.set('/b', { kind: 'network' })
+    saveConfig('/a', [{ path: '/a', name: 'A' }, { path: '/b', name: 'B' }])
+    const { store } = await start()
+    await settle()
+    expect(store.locationRisk).toBeNull()
+
+    await store.switchTo('/b')
+    await settle()
+    expect(store.locationRisk).toEqual({ kind: 'network' })
+    expect(store.locationNotice).toBe(true)
+
+    store.closeLocationNotice()
+    expect(store.locationNotice).toBe(false)
+    expect(store.locationRisk).toEqual({ kind: 'network' })
+
+    await store.switchTo('/a')
+    await settle()
+    expect(store.locationRisk).toBeNull()
+  })
+
+  it('shows no toast for a new workspace, which was warned about before', async () => {
+    rust.risky.set('/documents/Notes', { kind: 'cloud', service: 'Dropbox' })
+    const { store } = await start()
+
+    await store.create('/documents', 'Notes')
+    await settle()
+    expect(store.locationRisk).toEqual({ kind: 'cloud', service: 'Dropbox' })
+    expect(store.locationNotice).toBe(false)
+  })
+
+  it('checks a folder before a workspace is created in it', async () => {
+    rust.risky.set('/cloud', { kind: 'cloud', service: 'Dropbox' })
+    const { store } = await start()
+    expect(await store.folderRisk('/cloud')).toEqual({ kind: 'cloud', service: 'Dropbox' })
+    expect(await store.folderRisk('/local')).toBeNull()
   })
 })

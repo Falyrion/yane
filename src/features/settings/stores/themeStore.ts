@@ -8,7 +8,7 @@ import { themeFileName } from '../themes/themeFile'
 import { applyThemeSheet } from '../themes/activeThemeSheet'
 
 // Central theme state for the whole app. `theme` is the chosen theme: a built-in one or a
-// file in the workspace's .yane/themes/ folder. A watcher puts the theme in use into
+// file in the workspace's themes/ folder. A watcher puts the theme in use into
 // the page (activeThemeSheet), so changing `theme` re-themes everything.
 //
 // The choice is saved in <root>/.yane/settings.json. It's loaded at startup and on

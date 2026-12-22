@@ -5219,6 +5219,7 @@ dependencies = [
 name = "yane"
 version = "0.0.0"
 dependencies = [
+ "libc",
  "log",
  "objc2",
  "objc2-app-kit",
@@ -5233,6 +5234,7 @@ dependencies = [
  "tauri-plugin-log",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

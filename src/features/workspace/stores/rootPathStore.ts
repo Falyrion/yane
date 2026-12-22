@@ -9,6 +9,7 @@ import {
   renameWorkspace,
   forgetWorkspace,
   defaultWorkspaceParent,
+  workspaceLocationRisk,
   currentNotesRoot,
   currentWorkspaces,
   currentCheckForUpdates,
@@ -18,6 +19,7 @@ import {
 } from '@/features/workspace/notesRoot'
 import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
 import type { WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
+import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 
@@ -81,6 +83,16 @@ export const useRootPathStore = defineStore('rootPath', () => {
   // page shows a notice for it, like for a missing one.
   const unavailable = ref<UnavailableWorkspace | null>(null)
 
+  // Whether the active workspace's folder is a risky place for it (synced by a cloud
+  // service, or on a network drive), for the warning in Settings. Null when it looks
+  // fine or no workspace is active.
+  const locationRisk = ref<LocationRisk | null>(null)
+
+  // Whether to show the toast about that risk: after the user opened or switched to such
+  // a workspace, until they close it. Not at startup, where it would come up every time,
+  // and not for a new workspace, which was warned about before it was created.
+  const locationNotice = ref(false)
+
   // Whether the app looks for updates when it starts. Here because it's saved in
   // config.json with the workspaces; the updates feature does the checking.
   const checkForUpdates = ref(true)
@@ -135,15 +147,41 @@ export const useRootPathStore = defineStore('rootPath', () => {
     firstStart.value = isFirstStart()
     missing.value = result.kind === 'missing' ? result.workspace : null
     unavailable.value = result.kind === 'unavailable' ? { workspace: result.workspace, problem: result.problem } : null
+    void checkLocation(false)
     return result.kind === 'ready'
   }
 
-  // After the active workspace changed: mirror it and reload the app's data.
-  async function activated() {
+  // Check where the active workspace is, and with `notice` show the toast when it's a
+  // risky place. Runs in the background: the answer may come after a switch, so it's only
+  // used for the workspace it was asked about.
+  async function checkLocation(notice: boolean) {
+    const root = path.value
+    const risk = root === null ? null : await workspaceLocationRisk(root)
+    if (path.value !== root) return
+    locationRisk.value = risk
+    locationNotice.value = notice && risk !== null
+  }
+
+  function closeLocationNotice() {
+    locationNotice.value = false
+  }
+
+  // After the active workspace changed: mirror it and reload the app's data. `notice`:
+  // whether to show the toast if it's in a risky place (see locationNotice).
+  async function activated(notice: boolean) {
     sync()
     missing.value = null
     unavailable.value = null
+    locationRisk.value = null
+    locationNotice.value = false
+    void checkLocation(notice)
     await onRootChanged()
+  }
+
+  // Whether `folder` is a risky place for a workspace, for the warning before one is
+  // created there. Null when it looks fine.
+  function folderRisk(folder: string): Promise<LocationRisk | null> {
+    return workspaceLocationRisk(folder)
   }
 
   // The folder the welcome page suggests for a new workspace (Documents).
@@ -165,7 +203,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
   async function create(parent: string, name: string): Promise<CreateOutcome> {
     const result = await createWorkspace(parent, name)
     if (result.kind === 'error') return { kind: 'error', message: result.message }
-    await activated()
+    await activated(false)
 
     let route: string | null = null
     try {
@@ -186,7 +224,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     if (result.kind === 'not-a-workspace') return { kind: 'not-a-workspace', folder: folderName(selected) }
     if (result.kind === 'unavailable') return { kind: 'unavailable', folder: folderName(selected), problem: result.problem }
 
-    await activated()
+    await activated(true)
     return { kind: 'opened' }
   }
 
@@ -217,7 +255,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
       return false
     }
 
-    await activated()
+    await activated(true)
     return true
   }
 
@@ -260,6 +298,10 @@ export const useRootPathStore = defineStore('rootPath', () => {
     workspaces,
     missing,
     unavailable,
+    locationRisk,
+    locationNotice,
+    closeLocationNotice,
+    folderRisk,
     checkForUpdates,
     firstStart,
     activeName,

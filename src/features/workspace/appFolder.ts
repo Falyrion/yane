@@ -1,38 +1,67 @@
-import { watch } from '@tauri-apps/plugin-fs'
+import { exists, watch } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
 import { showDesktopOnly } from '@/shared/desktopOnly'
-import { getNotesRoot, WORKSPACE_DIRNAME } from './notesRoot'
+import { getNotesRoot } from './notesRoot'
 
-// The folders in the workspace's .yane/ folder that users put their own files in. Either
-// may not exist yet. open_app_folder (src-tauri/src/lib.rs) opens only the ones it lists.
+// The folders at the workspace's root that users put their own files in. Either may not
+// exist yet. open_app_folder (src-tauri/src/lib.rs) opens only the ones it lists.
 export type AppFolder = 'themes' | 'templates'
 
-// The path of <root>/.yane/<name>.
+// The path of <root>/<name>.
 export function appFolderPath(name: AppFolder): Promise<string> {
-  return join(getNotesRoot(), WORKSPACE_DIRNAME, name)
+  return join(getNotesRoot(), name)
 }
 
+const normalize = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+
 // Calls back (debounced) when anything in the folder changes, also when the folder itself
-// is created or removed. Returns what stops it. Does nothing outside Tauri.
+// is created, removed or renamed. Returns what stops it. Does nothing outside Tauri.
 //
-// Only an existing folder can be watched and this one may not exist yet, so the
-// workspace's .yane folder (which always does) is watched, and only changes under
-// <name>/ count.
+// Two watchers: one on the workspace root, without its subfolders, which sees the folder
+// come and go, and one on the folder's contents while it exists. Watching the whole root
+// would also see every save of a page and of the database, only to ignore them.
 export async function watchAppFolder(name: AppFolder, callback: () => void): Promise<() => void> {
   if (!isTauri()) return () => {}
-  const normalize = (path: string) => path.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-  const folder = normalize(await appFolderPath(name))
-  const isInFolder = (path: string) => {
-    const p = normalize(path)
-    return p === folder || p.startsWith(`${folder}/`)
+  const root = getNotesRoot()
+  const folderPath = await appFolderPath(name)
+  const folder = normalize(folderPath)
+
+  let stopped = false
+  let stopContents: (() => void) | null = null
+
+  // (Re)starts the watcher on the folder's contents, if the folder is there. One run at a
+  // time, as the folder may come and go quickly.
+  let restarting = Promise.resolve()
+  const watchContents = () => {
+    restarting = restarting.then(async () => {
+      stopContents?.()
+      stopContents = null
+      if (stopped || !(await exists(folderPath))) return
+      const stop = await watch(folderPath, callback, { recursive: true, delayMs: 150 })
+      if (stopped) stop()
+      else stopContents = stop
+    }).catch((err) => console.error(`[workspace] failed to watch the ${name} folder:`, err))
   }
-  return watch(
-    await join(getNotesRoot(), WORKSPACE_DIRNAME),
-    (event) => { if (event.paths.some(isInFolder)) callback() },
-    { recursive: true, delayMs: 150 },
+
+  const stopRoot = await watch(
+    root,
+    (event) => {
+      if (!event.paths.some((path) => normalize(path) === folder)) return
+      watchContents()
+      callback()
+    },
+    { recursive: false, delayMs: 150 },
   )
+  watchContents()
+  await restarting
+
+  return () => {
+    stopped = true
+    stopRoot()
+    stopContents?.()
+  }
 }
 
 // Opens the folder in Explorer / Finder, creating it first if needed. Outside Tauri it

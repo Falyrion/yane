@@ -2,7 +2,7 @@
 export type BuiltInThemeId = 'dark' | 'light'
 
 // The app's visual theme: a built-in theme, or a theme file in the workspace's
-// .yane/themes/ folder as `custom:<file name>` (see themes/themeFile). Every theme
+// themes/ folder as `custom:<file name>` (see themes/themeFile). Every theme
 // builds on base.css, which is the Dark theme.
 export type Theme = BuiltInThemeId | `custom:${string}`
 

@@ -42,7 +42,7 @@
         "theme": {
             "title": "Theme",
             "openFolder": "Theme-Ordner öffnen",
-            "info": "Lege die CSS-Datei eines Themes in den Ordner .yane/themes dieses Arbeitsbereichs, dann erscheint es hier. Änderungen an der Datei sind sofort zu sehen.",
+            "info": "Lege die CSS-Datei eines Themes in den Ordner themes dieses Arbeitsbereichs, dann erscheint es hier. Änderungen an der Datei sind sofort zu sehen.",
             "missingFile": "Die Theme-Datei „{file}“ fehlt, deshalb wird das Theme „Dark“ verwendet. Sobald sie wieder im Ordner liegt, wird das Theme wieder genutzt.",
             "openFolderFailed": "Der Themeordner konnte nicht geöffnet werden: {error}",
             "version": "Version {version}",
@@ -114,6 +114,16 @@
             "tooNew": "Er wurde mit einer neueren Version von yane gespeichert. Aktualisiere yane, um ihn zu öffnen.",
             "failed": "Die Dateien konnten nicht gelesen werden: {error}"
         },
+        "location": {
+            "cloudTitle": "Dieser Ordner wird von {service} synchronisiert",
+            "networkTitle": "Dieser Ordner liegt auf einem Netzlaufwerk",
+            "why": "Sync-Dienste und Netzlaufwerke können einen Arbeitsbereich beschädigen, während yane ihn benutzt, und Änderungen darin können verloren gehen.",
+            "createAdvice": "Wähle besser einen Ordner auf diesem Computer, der nicht synchronisiert wird. Als Sicherung kannst du den Arbeitsbereich-Ordner trotzdem woandershin kopieren, während yane geschlossen ist.",
+            "moveAdvice": "Verschiebe den Arbeitsbereich-Ordner besser, während yane geschlossen ist, in einen Ordner auf diesem Computer, der nicht synchronisiert wird, und öffne ihn von dort mit „{option}“.",
+            "toastCloud": "„{name}“ liegt in einem Ordner, den {service} synchronisiert. Das kann den Arbeitsbereich beschädigen.",
+            "toastNetwork": "„{name}“ liegt auf einem Netzlaufwerk. Das kann den Arbeitsbereich beschädigen.",
+            "details": "Details"
+        },
         "open": {
             "title": "Bestehenden Arbeitsbereich öffnen",
             "text": "Wähle einen Ordner, der bereits einen Arbeitsbereich enthält, zum Beispiel einen, den du von einem anderen Computer synchronisiert hast.",
@@ -155,14 +165,17 @@
         "readme": {
             "intro": "Dieser Ordner ist ein Arbeitsbereich von yane, einer App für Notizen. Er enthält deine Notizen im eigenen Format der App. Öffne ihn in yane, um sie zu lesen und zu bearbeiten.",
             "contentsTitle": "Was in diesem Ordner liegt:",
-            "contentsAppFolder": "Einstellungen, Seitenbaum, Verweise zwischen Seiten, eigene Themes und eigene Templates des Arbeitsbereichs",
+            "contentsAppFolder": "die Datenbank des Arbeitsbereichs und weitere Dateien der App. Lass sie, wie sie sind.",
             "contentsNotesFolder": "ein Ordner pro Seite, benannt nach einer ID statt nach dem Titel der Seite",
+            "contentsThemesFolder": "deine eigenen Themes als CSS-Dateien",
+            "contentsTemplatesFolder": "deine eigenen Templates, je ein Ordner",
             "safeTitle": "Unbedenklich:",
-            "safeSync": "Diesen ganzen Ordner kopieren, sichern oder synchronisieren, zum Beispiel mit OneDrive, Google Drive oder Dropbox.",
+            "safeCopy": "Diesen ganzen Ordner kopieren oder sichern, während yane geschlossen ist.",
             "safeMove": "Diesen ganzen Ordner verschieben oder umbenennen. Öffne ihn danach in yane erneut mit „{option}“.",
-            "safeThemes": "Eigene Themes als CSS-Dateien in .yane/themes/ ablegen.",
-            "safeTemplates": "Eigene Templates in .yane/templates/ ablegen, jeweils als Kopie des Ordners einer Seite aus notes/.",
+            "safeThemes": "Eigene Themes als CSS-Dateien in themes/ ablegen.",
+            "safeTemplates": "Eigene Templates in templates/ ablegen. Am einfachsten geht das mit „{option}“ im Menü einer Seite.",
             "riskTitle": "Kann deinen Arbeitsbereich beschädigen:",
+            "riskSync": "Diesen Ordner in einem Ordner ablegen, den ein Cloud-Dienst synchronisiert (OneDrive, Dropbox, Google Drive, iCloud Drive und ähnliche), oder auf einem Netzlaufwerk. Der Dienst kopiert die Dateien des Arbeitsbereichs einzeln, während yane sie benutzt. Dabei kann der Arbeitsbereich beschädigt werden oder Änderungen können verloren gehen.",
             "riskNoteFolders": "Ordner in notes/ umbenennen, verschieben oder löschen. Die App findet jede Seite über den Namen ihres Ordners.",
             "riskEditing": "Dateien in .yane/ oder notes/ von Hand bearbeiten. Schon ein kleiner Fehler kann eine Seite oder den ganzen Arbeitsbereich unlesbar machen.",
             "export": "Lesbare Kopien deiner Notizen bekommst du über den Export als Markdown oder PDF in yane.",

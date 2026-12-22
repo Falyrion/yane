@@ -39,3 +39,10 @@ tauri-plugin-single-instance = "2.4.4"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication", "NSWorkspace"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
+# statfs, to tell a network volume from a local one (see location.rs).
+libc = "0.2"
+
+# GetDriveTypeW, to tell a network drive from a local one (see location.rs). Already in
+# the build through tauri, so this adds no new crate.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
