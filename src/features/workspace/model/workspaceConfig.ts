@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------------------
-// The app's workspace list and a workspace's own file: formats and checks.
+// The app's workspace list: its format, and the checks on workspace names.
 // ------------------------------------------------------------------------------
 // $APPCONFIG/config.json remembers every workspace the user has opened, with a
 // copy of each one's name, so the welcome page and the workspace switcher can list
@@ -11,16 +11,8 @@
 // needed before any workspace is open (the welcome page), whether the app looks for
 // updates when it starts, and the version of the app that last wrote the file.
 //
-// A workspace's real name lives in its own <workspace>/.yane/workspace.json:
-//
-//   { "formatVersion": 1, "name": "My notes" }
-//
-// It's read when an existing workspace is opened, so the name moves with the folder.
-//
-// formatVersion is the version of the workspace's file format, apart from the app's
-// version: it only goes up when the files a workspace holds change in a way older app
-// versions can't read. With it, a newer app can tell a workspace needs converting,
-// and an older one can tell a workspace is too new for it.
+// A workspace's real name lives in its own database (<workspace>/.yane/workspace.db).
+// It's read when the workspace is opened, so the name moves with the folder.
 
 import { i18n } from '@/shared/i18n'
 
@@ -46,19 +38,6 @@ export interface AppConfig {
   workspaces: WorkspaceEntry[]
   language: string | null
   checkForUpdates: boolean
-}
-
-// The workspace file format this app version writes. Raise it, with a note in
-// docs/app_files.md, when a change to the workspace's files breaks older versions.
-export const WORKSPACE_FORMAT_VERSION = 1
-
-// The contents of <workspace>/.yane/workspace.json.
-//  - formatVersion: the workspace's file format (see WORKSPACE_FORMAT_VERSION), or
-//    null when it's not known (a file from before it was saved);
-//  - name: the workspace's name.
-export interface WorkspaceFile {
-  formatVersion: number | null
-  name: string
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -106,31 +85,9 @@ export function parseAppConfig(raw: string): AppConfig {
   return { appVersion, activePath, workspaces, language, checkForUpdates }
 }
 
-// Read workspace.json's text. Null when it's not the expected shape.
-export function parseWorkspaceFile(raw: string): WorkspaceFile | null {
-  try {
-    const data: unknown = JSON.parse(raw)
-    if (isObject(data) && typeof data.name === 'string' && data.name.trim() !== '') {
-      const version = data.formatVersion
-      const formatVersion = typeof version === 'number' && Number.isInteger(version) && version >= 1 ? version : null
-      return { formatVersion, name: data.name.trim() }
-    }
-  } catch {
-    // Not JSON.
-  }
-  return null
-}
-
-// workspace.json's text for a workspace named `name`, stamped with this app's format
-// version. The fields are listed one by one so the version comes first in the file.
-export function workspaceFileText(name: string): string {
-  const file: WorkspaceFile = { formatVersion: WORKSPACE_FORMAT_VERSION, name }
-  return JSON.stringify(file, null, 2)
-}
-
 // The last part of a path, e.g. "My notes" for "C:\Users\me\Documents\My notes".
-// Used as the name of a workspace that has no workspace.json yet. Handles both \
-// and / separators.
+// Used as the name of a workspace before its own name is known. Handles both \ and /
+// separators.
 export function folderName(path: string): string {
   const parts = path.split(/[\\/]/).filter(Boolean)
   return parts[parts.length - 1] ?? path

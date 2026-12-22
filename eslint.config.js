@@ -11,7 +11,7 @@ import vueI18n from '@intlify/eslint-plugin-vue-i18n'
 // freely.
 const FEATURE_DEPENDENCIES = {
   storage: [],
-  workspace: [],
+  workspace: ['storage'],
   updates: ['workspace'],
   settings: ['workspace', 'updates'],
   pages: ['workspace', 'storage'],

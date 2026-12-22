@@ -30,12 +30,12 @@ src/
 │  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
-│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace.json
+│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace commands
 │  │  ├─ appFolder.ts             # The .yane/ folders users put files in: path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
 │  │  │                           #   WorkspaceAlert
-│  │  ├─ model/                   # workspaceConfig (config.json and workspace.json formats,
-│  │  │                           #   name checks)
+│  │  ├─ model/                   # workspaceConfig (config.json format, name checks),
+│  │  │                           #   workspaceProblem (why a workspace couldn't be opened)
 │  │  ├─ stores/                  # rootPathStore
 │  │  └─ views/                   # Welcome (create or open a workspace)
 │  │

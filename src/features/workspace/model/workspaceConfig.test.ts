@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   folderName,
   parseAppConfig,
-  parseWorkspaceFile,
   pathSeparator,
   renameError,
-  WORKSPACE_FORMAT_VERSION,
-  workspaceFileText,
   workspaceNameError,
 } from './workspaceConfig'
 
@@ -75,39 +72,6 @@ describe('parseAppConfig', () => {
       ],
     })
     expect(parseAppConfig(raw)).toEqual({ appVersion: null, activePath: null, workspaces: [{ path: '/a', name: 'A' }], language: null, checkForUpdates: true })
-  })
-})
-
-describe('parseWorkspaceFile', () => {
-  it('reads and trims the name', () => {
-    expect(parseWorkspaceFile('{"name": "  My notes "}')).toEqual({ formatVersion: null, name: 'My notes' })
-  })
-
-  it('reads the format version', () => {
-    expect(parseWorkspaceFile('{"formatVersion": 3, "name": "A"}')).toEqual({ formatVersion: 3, name: 'A' })
-  })
-
-  it('treats a format version that is not a whole number from 1 up as unknown', () => {
-    for (const version of ['"1"', '0', '-1', '1.5', 'null']) {
-      expect(parseWorkspaceFile(`{"formatVersion": ${version}, "name": "A"}`)?.formatVersion).toBeNull()
-    }
-  })
-
-  it('returns null without a usable name', () => {
-    expect(parseWorkspaceFile('{"name": "   "}')).toBeNull()
-    expect(parseWorkspaceFile('{"formatVersion": 1}')).toBeNull()
-    expect(parseWorkspaceFile('{}')).toBeNull()
-    expect(parseWorkspaceFile('oops')).toBeNull()
-  })
-})
-
-describe('workspaceFileText', () => {
-  it('writes the format version first, then the name', () => {
-    expect(workspaceFileText('My notes')).toBe(`{\n  "formatVersion": ${WORKSPACE_FORMAT_VERSION},\n  "name": "My notes"\n}`)
-  })
-
-  it('reads back as it was written', () => {
-    expect(parseWorkspaceFile(workspaceFileText('My notes'))).toEqual({ formatVersion: WORKSPACE_FORMAT_VERSION, name: 'My notes' })
   })
 })
 

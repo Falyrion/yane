@@ -2,6 +2,7 @@
   import { ref } from 'vue';
   import { useRootPathStore } from '@/features/workspace/stores/rootPathStore';
   import WorkspaceAlert from '@/features/workspace/components/WorkspaceAlert.vue';
+  import { problemMessage } from '@/features/workspace/model/workspaceProblem';
   import { isTauri } from '@/shared/platform';
   import { useI18n } from 'vue-i18n';
 
@@ -15,6 +16,8 @@
   // The picked folder's name when it wasn't a workspace, or another error message.
   const notWorkspace = ref<string | null>(null)
   const error = ref<string | null>(null)
+  // The picked workspace when it couldn't be opened, and why.
+  const unavailable = ref<{ folder: string; message: string } | null>(null)
   const busy = ref(false)
 
   // Pick a folder. A workspace opens; anything else leaves this page as it is and
@@ -27,11 +30,14 @@
       if (outcome.kind === 'cancelled') return
       notWorkspace.value = null
       error.value = null
+      unavailable.value = null
       if (outcome.kind === 'opened') emit('opened')
-      else notWorkspace.value = outcome.folder
+      else if (outcome.kind === 'not-a-workspace') notWorkspace.value = outcome.folder
+      else unavailable.value = { folder: outcome.folder, message: problemMessage(outcome.problem) }
     } catch (err) {
       console.error('[workspace] failed to open workspace:', err)
       notWorkspace.value = null
+      unavailable.value = null
       error.value = t('workspace.openFailed', { error: String(err) })
     } finally {
       busy.value = false
@@ -68,6 +74,11 @@
       <i18n-t keypath="workspace.open.notWorkspace" tag="p">
         <template #folder><strong>{{ notWorkspace }}</strong></template>
       </i18n-t>
+    </WorkspaceAlert>
+
+    <WorkspaceAlert v-if="unavailable">
+      <p><strong>{{ t('workspace.problem.title', { name: unavailable.folder }) }}</strong></p>
+      <p>{{ unavailable.message }}</p>
     </WorkspaceAlert>
 
     <WorkspaceAlert v-if="error">

@@ -11,9 +11,6 @@
 // each in its own transaction. A migration is never changed once it has shipped: a change
 // to the schema is a new one at the end of MIGRATIONS.
 
-// Nothing outside the tests calls this yet: the workspace commands will.
-#![allow(dead_code)]
-
 #[cfg(test)]
 mod tests;
 

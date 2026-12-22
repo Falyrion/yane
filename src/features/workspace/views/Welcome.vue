@@ -7,6 +7,7 @@
   import OpenWorkspaceCard from '@/features/workspace/components/OpenWorkspaceCard.vue';
   import WorkspaceAlert from '@/features/workspace/components/WorkspaceAlert.vue';
   import type { WorkspaceEntry } from '@/features/workspace/model/workspaceConfig';
+  import { problemMessage } from '@/features/workspace/model/workspaceProblem';
   import { isTauri } from '@/shared/platform';
   import { useI18n } from 'vue-i18n';
 
@@ -23,7 +24,7 @@
 
   const router = useRouter()
   const rootPathStore = useRootPathStore()
-  const { path, workspaces, missing, activeName } = storeToRefs(rootPathStore)
+  const { path, workspaces, missing, unavailable, activeName } = storeToRefs(rootPathStore)
   const tauri = isTauri()
 
   // The view is picked once, when the page opens, so it can't change under the user
@@ -31,15 +32,16 @@
   // The list view is for a startup without an active workspace but with remembered
   // ones, and for a remembered workspace that went missing.
   const view = ref<'start' | 'list'>(
-    missing.value !== null || (path.value === null && workspaces.value.length > 0) ? 'list' : 'start',
+    missing.value !== null || unavailable.value !== null || (path.value === null && workspaces.value.length > 0) ? 'list' : 'start',
   )
   // Whether the start view was opened from the list view, which shows a link back.
   const fromList = ref(false)
 
   // The workspaces to offer under "Recent workspaces": all remembered ones except
-  // the missing one, which the notice above the list is about.
+  // the missing or unavailable one, which the notice above the list is about.
   const recentWorkspaces = computed(() =>
-    workspaces.value.filter((workspace) => workspace.path !== missing.value?.path),
+    workspaces.value.filter((workspace) =>
+      workspace.path !== missing.value?.path && workspace.path !== unavailable.value?.workspace.path),
   )
 
   // With no workspace left to list (all removed, or only the missing one), only the
@@ -97,7 +99,8 @@
     try {
       const outcome = await rootPathStore.findMissing()
       if (outcome.kind === 'opened') done()
-      else if (outcome.kind === 'not-a-workspace') findProblem.value = `${outcome.folder} isn't a workspace either.`
+      else if (outcome.kind === 'not-a-workspace') findProblem.value = t('workspace.open.notWorkspace', { folder: outcome.folder })
+      else if (outcome.kind === 'unavailable') findProblem.value = problemMessage(outcome.problem)
     } catch (err) {
       console.error('[workspace] failed to find workspace:', err)
       findProblem.value = t('workspace.openFailed', { error: String(err) })
@@ -111,6 +114,32 @@
     findProblem.value = null
     try {
       await rootPathStore.remove(missing.value.path)
+    } catch (err) {
+      console.error('[workspace] failed to remove workspace:', err)
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Unavailable workspace notice
+  // ---------------------------------------------------------------------------
+
+  // "Try again": once it's closed elsewhere, say. Still failing updates the notice.
+  async function retryUnavailable() {
+    if (busy.value || !unavailable.value) return
+    busy.value = true
+    try {
+      if (await rootPathStore.switchTo(unavailable.value.workspace.path)) done()
+    } catch (err) {
+      console.error('[workspace] failed to open workspace:', err)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function removeUnavailable() {
+    if (!unavailable.value) return
+    try {
+      await rootPathStore.remove(unavailable.value.workspace.path)
     } catch (err) {
       console.error('[workspace] failed to remove workspace:', err)
     }
@@ -198,6 +227,19 @@
           <template #actions>
             <button type="button" class="welcome-button" :disabled="!tauri || busy" @click="findMissing">{{ t('workspace.welcome.find') }}</button>
             <button type="button" class="welcome-button welcome-button--quiet" @click="removeMissing">{{ t('workspace.welcome.remove') }}</button>
+          </template>
+        </WorkspaceAlert>
+
+        <!-- ----------------------------------------------------------------
+        Alert if a remembered workspace couldn't be opened
+        ----------------------------------------------------------------- -->
+
+        <WorkspaceAlert v-if="unavailable">
+          <p><strong>{{ t('workspace.problem.title', { name: unavailable.workspace.name }) }}</strong></p>
+          <p>{{ problemMessage(unavailable.problem) }}</p>
+          <template #actions>
+            <button type="button" class="welcome-button" :disabled="busy" @click="retryUnavailable">{{ t('workspace.welcome.retry') }}</button>
+            <button type="button" class="welcome-button welcome-button--quiet" @click="removeUnavailable">{{ t('workspace.welcome.remove') }}</button>
           </template>
         </WorkspaceAlert>
 

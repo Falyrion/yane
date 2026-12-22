@@ -17,6 +17,7 @@ import {
   setSeedFiles,
 } from '@/features/workspace/notesRoot'
 import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
+import type { WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 
@@ -51,6 +52,13 @@ export type OpenOutcome =
   | { kind: 'opened' }
   | { kind: 'cancelled' }
   | { kind: 'not-a-workspace'; folder: string }
+  | { kind: 'unavailable'; folder: string; problem: WorkspaceProblem }
+
+// A remembered workspace that is there but couldn't be opened, and why.
+export interface UnavailableWorkspace {
+  workspace: WorkspaceEntry
+  problem: WorkspaceProblem
+}
 
 // Reactive mirror of the workspaces. The source of truth is the notesRoot module;
 // this store exposes it to the UI and runs the folder pickers. load() once at
@@ -67,6 +75,11 @@ export const useRootPathStore = defineStore('rootPath', () => {
   // to it. The welcome page shows a notice for it until it's found, removed or
   // another workspace is opened.
   const missing = ref<WorkspaceEntry | null>(null)
+
+  // A remembered workspace that couldn't be opened at startup or when switching to it,
+  // though its folder is there (another app instance has it open, say). The welcome
+  // page shows a notice for it, like for a missing one.
+  const unavailable = ref<UnavailableWorkspace | null>(null)
 
   // Whether the app looks for updates when it starts. Here because it's saved in
   // config.json with the workspaces; the updates feature does the checking.
@@ -121,6 +134,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
     sync()
     firstStart.value = isFirstStart()
     missing.value = result.kind === 'missing' ? result.workspace : null
+    unavailable.value = result.kind === 'unavailable' ? { workspace: result.workspace, problem: result.problem } : null
     return result.kind === 'ready'
   }
 
@@ -128,6 +142,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
   async function activated() {
     sync()
     missing.value = null
+    unavailable.value = null
     await onRootChanged()
   }
 
@@ -169,6 +184,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
 
     const result = await openWorkspace(selected)
     if (result.kind === 'not-a-workspace') return { kind: 'not-a-workspace', folder: folderName(selected) }
+    if (result.kind === 'unavailable') return { kind: 'unavailable', folder: folderName(selected), problem: result.problem }
 
     await activated()
     return { kind: 'opened' }
@@ -186,14 +202,18 @@ export const useRootPathStore = defineStore('rootPath', () => {
     return outcome
   }
 
-  // Switch to a remembered workspace. Returns false when its folder is gone: the
-  // active workspace stays, and `missing` names the lost one for the welcome page.
+  // Switch to a remembered workspace. Returns false when its folder is gone or it
+  // couldn't be opened: the active workspace stays, and `missing` or `unavailable` names
+  // it for the welcome page.
   async function switchTo(root: string): Promise<boolean> {
     if (root === path.value) return true
     if (!isTauri()) return false
 
-    if (!(await switchWorkspace(root))) {
-      missing.value = workspaces.value.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
+    const result = await switchWorkspace(root)
+    if (result.kind !== 'switched') {
+      const workspace = workspaces.value.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
+      missing.value = result.kind === 'missing' ? workspace : null
+      unavailable.value = result.kind === 'unavailable' ? { workspace, problem: result.problem } : null
       return false
     }
 
@@ -232,12 +252,14 @@ export const useRootPathStore = defineStore('rootPath', () => {
     await forgetWorkspace(root)
     sync()
     if (missing.value?.path === root) missing.value = null
+    if (unavailable.value?.workspace.path === root) unavailable.value = null
   }
 
   return {
     path,
     workspaces,
     missing,
+    unavailable,
     checkForUpdates,
     firstStart,
     activeName,

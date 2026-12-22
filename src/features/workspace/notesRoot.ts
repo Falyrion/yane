@@ -5,17 +5,17 @@ import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 import { REPOSITORY_URL } from '@/shared/repository'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import {
   emptyAppConfig,
   folderName,
   parseAppConfig,
-  parseWorkspaceFile,
   renameError,
-  workspaceFileText,
   workspaceNameError,
   type AppConfig,
   type WorkspaceEntry,
 } from '@/features/workspace/model/workspaceConfig'
+import { problemMessage, type WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
 
 // ---------------------------------------------------------------------------
 // Notes root (the active workspace folder)
@@ -36,15 +36,20 @@ import {
 // persisted, only the paths in config.json are).
 
 // A workspace root holds two folders and a text file:
-//  - .yane/      the app's own files (index.json + .bak, graph.json, recents.json,
-//                favourites.json, settings.json, workspace.json). Its presence is what marks a folder
-//                as a workspace;
+//  - .yane/      the app's own files: workspace.db, the workspace's database, whose
+//                presence is what marks a folder as a workspace, and the files not
+//                moved into it yet (index.json + .bak, graph.json, recents.json,
+//                favourites.json, settings.json);
 //  - notes/      one folder per page;
 //  - README.txt  says what the folder is to someone browsing it (see writeReadme).
+//
+// The database is opened and closed by Rust (src-tauri/src/workspace.rs), which also
+// keeps a lock on the open workspace, so no other app instance can open it at the same
+// time.
 export const WORKSPACE_DIRNAME = '.yane'
 
-// The workspace's own file in .yane/, holding its name.
-const WORKSPACE_FILE = 'workspace.json'
+// The workspace's database in .yane/.
+const DATABASE_FILE = 'workspace.db'
 
 // The text file at the root of a new workspace.
 const README_FILE = 'README.txt'
@@ -247,23 +252,39 @@ async function initWorkspace(root: string): Promise<void> {
   }
 }
 
-// The name in `root`'s workspace.json, or null when the file is missing or broken.
-async function readWorkspaceName(root: string): Promise<string | null> {
-  try {
-    const raw = await readTextFile(await join(root, WORKSPACE_DIRNAME, WORKSPACE_FILE))
-    return parseWorkspaceFile(raw)?.name ?? null
-  } catch {
-    return null
-  }
+// ---------------------------------------------------------------------------
+// The workspace database
+// ---------------------------------------------------------------------------
+
+type DatabaseOpen =
+  | { kind: 'opened'; name: string }
+  | { kind: 'not-a-workspace' }
+  | { kind: 'unavailable'; problem: WorkspaceProblem }
+
+// A command's error: { code, ...details } from Rust (see WorkspaceError in
+// workspace.rs), or anything else if the call itself failed.
+function errorCode(err: unknown): string | null {
+  const code = (err as { code?: unknown } | null)?.code
+  return typeof code === 'string' ? code : null
 }
 
-// Write workspace.json with `name` and this app's format version. Every write
-// stamps the version, so a workspace from before formatVersion existed gets it the
-// next time its file is written (opened without one, or renamed).
-async function writeWorkspaceFile(root: string, name: string): Promise<void> {
-  const appDir = await join(root, WORKSPACE_DIRNAME)
-  await mkdir(appDir, { recursive: true })
-  await writeTextFile(await join(appDir, WORKSPACE_FILE), workspaceFileText(name))
+function errorMessage(err: unknown): string {
+  const message = (err as { message?: unknown } | null)?.message
+  return typeof message === 'string' ? message : String(err)
+}
+
+// Open the database of the workspace in `root`, which then becomes the open one in
+// Rust. When it fails, the workspace open before stays open.
+async function openDatabase(root: string): Promise<DatabaseOpen> {
+  try {
+    const { name } = await invoke<{ name: string }>('open_workspace', { root })
+    return { kind: 'opened', name }
+  } catch (err) {
+    const code = errorCode(err)
+    if (code === 'not-a-workspace') return { kind: 'not-a-workspace' }
+    if (code === 'locked' || code === 'too-new') return { kind: 'unavailable', problem: { code } }
+    return { kind: 'unavailable', problem: { code: 'failed', message: errorMessage(err) } }
+  }
 }
 
 // README.txt's text: what the folder is, what's safe to do with it and what breaks
@@ -308,28 +329,44 @@ async function writeReadme(root: string): Promise<void> {
   }
 }
 
-// Whether `root` holds a workspace: its .yane folder is present. Never throws,
-// a missing folder or any read error counts as no workspace.
+async function databasePath(root: string): Promise<string> {
+  return join(root, WORKSPACE_DIRNAME, DATABASE_FILE)
+}
+
+// Whether `root` holds a workspace: its database is present. Never throws, a missing
+// folder or any read error counts as no workspace.
 async function isWorkspace(root: string): Promise<boolean> {
   try {
     await grantAccess(root)
-    return await exists(await join(root, WORKSPACE_DIRNAME))
+    return await exists(await databasePath(root))
   } catch {
     return false
   }
 }
 
-// Make `entry` the active workspace: finish the current one's work, grant access,
-// fill in any missing files, then remember it as active in config.json.
-async function activate(entry: WorkspaceEntry): Promise<void> {
-  if (rootAbs !== null && rootAbs !== entry.path) {
+type ActivateResult =
+  | { kind: 'activated'; workspace: WorkspaceEntry }
+  | { kind: 'not-a-workspace' }
+  | { kind: 'unavailable'; problem: WorkspaceProblem }
+
+// Make the workspace in `root` the active one: finish the current one's work, grant
+// access, open its database, fill in any missing files, then remember it as active in
+// config.json, under the name its database holds. When it can't be opened, the current
+// workspace stays active.
+async function activate(root: string): Promise<ActivateResult> {
+  if (rootAbs !== null && rootAbs !== root) {
     await Promise.all([...beforeRootChange].map((fn) => fn()))
   }
-  await grantAccess(entry.path)
-  await initWorkspace(entry.path)
-  rootAbs = entry.path
-  rememberWorkspace(entry)
+  await grantAccess(root)
+  const opened = await openDatabase(root)
+  if (opened.kind !== 'opened') return opened
+
+  await initWorkspace(root)
+  rootAbs = root
+  const workspace = { path: root, name: opened.name }
+  rememberWorkspace(workspace)
   await writeConfig()
+  return { kind: 'activated', workspace }
 }
 
 // ---------------------------------------------------------------------------
@@ -337,21 +374,27 @@ async function activate(entry: WorkspaceEntry): Promise<void> {
 // ---------------------------------------------------------------------------
 
 // What startup found:
-//  - 'ready':   the saved workspace is active;
-//  - 'none':    no workspace was active (first start, or config.json unreadable);
-//  - 'missing': the saved workspace's folder is gone or no longer a workspace.
+//  - 'ready':       the saved workspace is active;
+//  - 'none':        no workspace was active (first start, or config.json unreadable);
+//  - 'missing':     the saved workspace's folder is gone or no longer a workspace;
+//  - 'unavailable': the saved workspace is there but couldn't be opened.
 export type StartupResult =
   | { kind: 'ready' }
   | { kind: 'none' }
   | { kind: 'missing'; workspace: WorkspaceEntry }
+  | { kind: 'unavailable'; workspace: WorkspaceEntry; problem: WorkspaceProblem }
 
 // Read config.json and activate the saved workspace, if it's still there. A missing
 // workspace is never recreated: the welcome page tells the user instead. Outside
-// Tauri (browser dev, no filesystem) this reports 'ready' and does nothing, so the
-// app runs in memory as before.
+// Tauri (browser dev, no filesystem) this reports 'ready' with an empty workspace in
+// memory, which is gone on reload.
 export async function initNotesRoot(): Promise<StartupResult> {
-  if (!isTauri()) return { kind: 'ready' }
+  if (!isTauri()) {
+    setActiveWorkspaceStore(new MemoryWorkspaceStore())
+    return { kind: 'ready' }
+  }
 
+  rootAbs = null
   const text = await readConfigText()
   firstStart = text === null
   const config = text === null ? emptyAppConfig() : parseAppConfig(text)
@@ -365,11 +408,17 @@ export async function initNotesRoot(): Promise<StartupResult> {
   const entry = workspaces.find((w) => w.path === active) ?? { path: active, name: folderName(active) }
   if (!(await isWorkspace(active))) return { kind: 'missing', workspace: entry }
 
-  const listed = workspaces.some((w) => w.path === active)
+  // Nothing is active yet, so this is the same as activating it, but without writing
+  // config.json when nothing in it changed.
+  const opened = await openDatabase(active)
+  if (opened.kind === 'not-a-workspace') return { kind: 'missing', workspace: entry }
+  if (opened.kind === 'unavailable') return { kind: 'unavailable', workspace: entry, problem: opened.problem }
+
   await initWorkspace(active)
   rootAbs = active
-  if (!listed) {
-    rememberWorkspace(entry)
+  const listed = workspaces.find((w) => w.path === active)
+  if (listed?.name !== opened.name) {
+    rememberWorkspace({ path: active, name: opened.name })
     await writeConfig()
   }
   return { kind: 'ready' }
@@ -402,13 +451,13 @@ export async function createWorkspace(parent: string, rawName: string): Promise<
   const root = await join(parent, name)
   await grantAccess(root)
 
+  const alreadyWorkspace = () => ({
+    kind: 'error' as const,
+    message: i18n.global.t('workspace.create.alreadyWorkspace', { path: root, option: i18n.global.t('workspace.open.submit') }),
+  })
+
   if (await exists(root)) {
-    if (await exists(await join(root, WORKSPACE_DIRNAME))) {
-      return {
-        kind: 'error',
-        message: i18n.global.t('workspace.create.alreadyWorkspace', { path: root, option: i18n.global.t('workspace.open.submit') }),
-      }
-    }
+    if (await exists(await databasePath(root))) return alreadyWorkspace()
     if ((await readDir(root)).length > 0) {
       return {
         kind: 'error',
@@ -418,54 +467,59 @@ export async function createWorkspace(parent: string, rawName: string): Promise<
   }
 
   await mkdir(root, { recursive: true })
-  await writeWorkspaceFile(root, name)
+  try {
+    await invoke('create_workspace', { root, name })
+  } catch (err) {
+    if (errorCode(err) === 'already-exists') return alreadyWorkspace()
+    return { kind: 'error', message: i18n.global.t('workspace.create.failed', { error: errorMessage(err) }) }
+  }
   await writeReadme(root)
-  const workspace = { path: root, name }
-  await activate(workspace)
-  return { kind: 'created', workspace }
+
+  const result = await activate(root)
+  if (result.kind === 'activated') return { kind: 'created', workspace: result.workspace }
+  const error = result.kind === 'unavailable' ? problemMessage(result.problem) : result.kind
+  return { kind: 'error', message: i18n.global.t('workspace.create.failed', { error }) }
 }
 
 export type OpenResult =
   | { kind: 'opened'; workspace: WorkspaceEntry }
   | { kind: 'not-a-workspace' }
+  | { kind: 'unavailable'; problem: WorkspaceProblem }
 
-// Open the workspace in `root` and make it active. Its name comes from its
-// workspace.json; a workspace without one is named after its folder, and gets the
-// file written.
+// Open the workspace in `root` and make it active, under the name its database holds.
 export async function openWorkspace(root: string): Promise<OpenResult> {
   if (!(await isWorkspace(root))) return { kind: 'not-a-workspace' }
 
-  let name = await readWorkspaceName(root)
-  if (name === null) {
-    name = folderName(root)
-    await writeWorkspaceFile(root, name)
-  }
-
-  const workspace = { path: root, name }
-  await activate(workspace)
-  return { kind: 'opened', workspace }
+  const result = await activate(root)
+  return result.kind === 'activated' ? { kind: 'opened', workspace: result.workspace } : result
 }
 
-// Switch to a remembered workspace. Its name is the saved copy; the folder is only
-// checked for being a workspace. Returns false when it isn't one anymore (moved or
-// deleted), leaving the active workspace as it was.
-export async function switchWorkspace(root: string): Promise<boolean> {
-  if (!(await isWorkspace(root))) return false
-  const workspace = workspaces.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
-  await activate(workspace)
-  return true
+export type SwitchResult =
+  | { kind: 'switched' }
+  | { kind: 'missing' }
+  | { kind: 'unavailable'; problem: WorkspaceProblem }
+
+// Switch to a remembered workspace. 'missing' when its folder isn't a workspace
+// anymore (moved or deleted). The active workspace stays as it was unless it switched.
+export async function switchWorkspace(root: string): Promise<SwitchResult> {
+  if (!(await isWorkspace(root))) return { kind: 'missing' }
+
+  const result = await activate(root)
+  if (result.kind === 'activated') return { kind: 'switched' }
+  if (result.kind === 'not-a-workspace') return { kind: 'missing' }
+  return result
 }
 
-// Rename the active workspace: its workspace.json (the name's source) and the copy
-// in config.json. The folder keeps its name. Returns what's wrong with the name, or
-// null once it's saved.
+// Rename the active workspace: its database (the name's source) and the copy in
+// config.json. The folder keeps its name. Returns what's wrong with the name, or null
+// once it's saved.
 export async function renameWorkspace(rawName: string): Promise<string | null> {
   if (rootAbs === null) return i18n.global.t('workspace.noneOpen')
   const name = rawName.trim()
   const error = renameError(name)
   if (error) return error
 
-  await writeWorkspaceFile(rootAbs, name)
+  await invoke('rename_workspace', { name })
   rememberWorkspace({ path: rootAbs, name })
   await writeConfig()
   return null

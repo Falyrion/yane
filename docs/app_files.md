@@ -9,7 +9,8 @@ A workspace folder has the following structure:
 ```yaml
 <workspace>/
 ├─ .yane/                    # Folder to hold workspace specific settings and configs
-│  ├─ workspace.json         # General metadata about the workspace
+│  ├─ workspace.db           # The workspace's database (see below)
+│  ├─ workspace.lock         # Locked while the workspace is open
 │  ├─ index.json             # Holds the filetree as a nested JSON-dict
 │  ├─ index.json.bak         # Backup of 'index.json'
 │  ├─ graph.json             # Holds the all connections that have been made between notes
@@ -25,24 +26,17 @@ A workspace folder has the following structure:
 └─ README.txt               # Explains the folder to someone browsing it
 ```
 
-All required files will be created by the app when creating a new workspace. A folder counts as a workspace when it has `.yane/`.
+All required files will be created by the app when creating a new workspace. A folder counts as a workspace when it has `.yane/workspace.db`.
 
 `README.txt` is written once, when a workspace is created, in the app's language at that moment. It says what the folder is, what is safe to do with it (copy, sync, move the whole folder, add themes and templates) and what breaks it (renaming or moving the page folders in `notes/`, editing files by hand). The app never reads it and never rewrites it: a workspace that is opened rather than created doesn't get one, and a user may edit or delete it.
 
-## workspace.json and the format version
+## workspace.db
 
-`.yane/workspace.json` holds the workspace's name and the version of its file format:
+`.yane/workspace.db` is a SQLite database. For now it holds the workspace's name and when it was created (table `workspace_meta`); the files above move into it one by one. Only the Rust side reads and writes it (`src-tauri/src/db/` and `src-tauri/src/workspace.rs`); the WebView goes through commands.
 
-```json
-{
-  "formatVersion": 1,
-  "name": "My notes"
-}
-```
+Its schema version is SQLite's `user_version`. Opening a workspace brings an older schema up to date; a workspace saved by a newer app version is refused instead of being opened. `application_id` marks the file as a yane workspace, so a database of another app isn't taken for one.
 
-`formatVersion` is separate from the app's version. It is a whole number that only goes up when the files in a workspace change in a way older app versions can't read, so an app release that leaves the format alone keeps it as it is. The current value is `WORKSPACE_FORMAT_VERSION` in `src/features/workspace/model/workspaceConfig.ts`.
-
-The app writes the field every time it writes `workspace.json`: when a workspace is created, renamed, or opened without a `workspace.json`. A workspace from before the field existed has no `formatVersion` until then, which the app reads as unknown.
+While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
 
 # Documents
 

@@ -1,6 +1,7 @@
 use tauri::Manager;
 
 mod db;
+mod workspace;
 
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
 // static capability scope (capabilities/default.json) only covers $APPCONFIG, and
@@ -248,11 +249,39 @@ fn reveal_in_finder(path: &std::path::Path) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let mut builder = tauri::Builder::default();
+
+  // A second start of the app brings the running window to the front instead of opening
+  // another one. Two windows would each keep their own copy of the open workspace and
+  // overwrite each other's changes (the workspace lock would refuse the second anyway).
+  // Must be the first plugin.
+  #[cfg(desktop)]
+  {
+    builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+      if let Some(window) = app.webview_windows().into_values().next() {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+      }
+    }));
+  }
+
+  builder
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
-    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_app_folder, reveal_path, read_import_asset])
+    .manage(workspace::WorkspaceState::default())
+    .invoke_handler(tauri::generate_handler![
+      set_notes_root,
+      open_pdf,
+      open_app_folder,
+      reveal_path,
+      read_import_asset,
+      workspace::create_workspace,
+      workspace::open_workspace,
+      workspace::close_workspace,
+      workspace::rename_workspace,
+    ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has
       // "create": false there) so we can turn on clipboard access: on Windows this
@@ -279,6 +308,14 @@ pub fn run() {
       }
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while running tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|app, event| {
+      // Close the open workspace as the app ends, so its database is left as one
+      // self-contained file. The window has already saved what was pending (see
+      // useContentFile's close handler).
+      if let tauri::RunEvent::Exit = event {
+        app.state::<workspace::WorkspaceState>().close();
+      }
+    });
 }

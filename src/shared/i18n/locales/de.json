@@ -108,6 +108,12 @@
             "folderNotEmpty": "Dort gibt es bereits einen Ordner „{name}“, der nicht leer ist. Wähle einen anderen Namen oder Speicherort."
         },
         "openFailed": "Der Arbeitsbereich konnte nicht geöffnet werden: {error}",
+        "problem": {
+            "title": "Der Arbeitsbereich „{name}“ konnte nicht geöffnet werden",
+            "locked": "Er ist in einem anderen Fenster von yane geöffnet. Schließe ihn dort und versuche es dann erneut.",
+            "tooNew": "Er wurde mit einer neueren Version von yane gespeichert. Aktualisiere yane, um ihn zu öffnen.",
+            "failed": "Die Dateien konnten nicht gelesen werden: {error}"
+        },
         "open": {
             "title": "Bestehenden Arbeitsbereich öffnen",
             "text": "Wähle einen Ordner, der bereits einen Arbeitsbereich enthält, zum Beispiel einen, den du von einem anderen Computer synchronisiert hast.",
@@ -134,6 +140,7 @@
             "missingText": "Er lag zuletzt unter {path}. Er wurde vielleicht verschoben, umbenannt oder gelöscht.",
             "find": "Suchen…",
             "remove": "Aus der Liste entfernen",
+            "retry": "Erneut versuchen",
             "otherWorkspaces": "Andere Arbeitsbereiche",
             "currentlyOpen": "Gerade geöffnet",
             "addNew": "Neuen Arbeitsbereich hinzufügen"
