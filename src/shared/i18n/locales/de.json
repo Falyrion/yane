@@ -71,7 +71,7 @@
             "running": "Wird gesichert…",
             "saved": "Die Sicherung ist in „{path}“ gespeichert. Sie lässt sich als eigener Arbeitsbereich öffnen.",
             "failed": "Der Arbeitsbereich konnte nicht gesichert werden: {error}",
-            "info": "yane legt jeden Tag eine Kopie der Seiten dieses Arbeitsbereichs im Ordner .yane/backups an und behält sie eine Woche lang, dazu eine pro Woche für einen Monat. Eine Sicherung von hier kommt in einen neuen Ordner an einem Ort deiner Wahl, um sie woanders aufzubewahren."
+            "info": "yane erstellt automatisch Backups im Verzeichnis „.yane/backups“. Ein hier erstelltes manuelles Backup ist dafür gedacht an einem anderen Ort aufbewahrt zu werden."
         },
         "updates": {
             "title": "Updates",

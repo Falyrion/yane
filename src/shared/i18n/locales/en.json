@@ -69,9 +69,9 @@
       "withFiles": "Include media files, themes and templates",
       "pickerTitle": "Choose where to save the backup",
       "running": "Backing up…",
-      "saved": "The backup is saved in \"{path}\". It opens as a workspace of its own.",
+      "saved": "The backup is saved in \"{path}\".",
       "failed": "The workspace couldn't be backed up: {error}",
-      "info": "yane keeps a copy of this workspace's pages in its .yane/backups folder each day for a week, and each week for a month. A backup made here goes into a new folder in the place you choose, for keeping somewhere else."
+      "info": "yane automatically creates backups in \".yane/backups\". A manual backup you make here is meant for beeing kept somewhere else."
     },
     "updates": {
       "title": "Updates",
