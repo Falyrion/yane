@@ -104,8 +104,9 @@ fn creates_a_database_with_the_current_schema() {
     assert_eq!(
         tables,
         [
-            "embedded_boards", "favourites", "local_page_views", "local_recents", "local_state", "media",
-            "media_refs", "page_contents", "page_links", "pages", "settings", "workspace_meta",
+            "embedded_boards", "favourites", "local_page_index", "local_page_index_config", "local_page_index_data",
+            "local_page_index_docsize", "local_page_index_idx", "local_page_texts", "local_page_views", "local_recents",
+            "local_state", "media", "media_refs", "page_contents", "page_links", "pages", "settings", "workspace_meta",
         ]
     );
 }
@@ -405,4 +406,31 @@ fn values_outside_their_allowed_set_are_refused() {
     for sql in refused {
         assert!(conn.execute(sql, []).is_err(), "should be refused: {sql}");
     }
+}
+
+#[test]
+fn a_workspace_from_before_search_gets_its_pages_indexed_when_opened() {
+    use crate::workspace::{database_path, OpenWorkspace, APP_DIR};
+    let dir = TempDir::new();
+    std::fs::create_dir_all(dir.0.join(APP_DIR)).unwrap();
+    {
+        let mut conn = Connection::open(database_path(&dir.0)).unwrap();
+        configure(&conn).unwrap();
+        conn.pragma_update(None, "application_id", APPLICATION_ID).unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..1]).unwrap();
+        add_page(&conn, "p1", None);
+        conn.execute(
+            "INSERT INTO page_contents VALUES ('p1', '{\"type\":\"doc\",\"content\":[{\"type\":\"text\",\"text\":\"words\"}]}', 1, 0)",
+            [],
+        )
+        .unwrap();
+        close(conn).unwrap();
+    }
+
+    let workspace = OpenWorkspace::open(&dir.0).unwrap();
+    assert_eq!(query_i64(&workspace.conn, "PRAGMA user_version"), SCHEMA_VERSION as i64);
+    assert_eq!(count(&workspace.conn, "local_page_index WHERE local_page_index MATCH 'words'"), 1);
+    workspace.close().unwrap();
+    // The index is part of what a copy holds.
+    assert!(check(&database_path(&dir.0)).is_ok());
 }

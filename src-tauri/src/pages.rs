@@ -2,7 +2,8 @@
 // moving and deleting pages. The rules are those of the WebView's workspace store
 // (src/features/storage/workspaceStore.ts), which the in-memory store there follows too:
 //  - A page's own data goes with it: deleting a page deletes its whole subtree, and the
-//    schema's cascades take its content, boards, links, favourite, recent and view along.
+//    schema's cascades take its content, boards, links, search text, favourite, recent and
+//    view along.
 //  - Writes to a page that is gone report false (or null) and change nothing.
 //  - Links to pages that don't exist are dropped, not refused. Which media files a page
 //    uses is worked out from its body and boards (see media.rs).
@@ -12,7 +13,9 @@
 // The functions take the connection and the time, so the tests can run them directly; the
 // commands at the end only add the open workspace and the clock.
 
+use crate::content::{refresh_derived, PageJson};
 use crate::media::{refresh_page_media, refresh_usage, split_file_name};
+use crate::search::index_title;
 use crate::workspace::{WorkspaceError, with_open_workspace};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -205,9 +208,9 @@ pub fn load_tree(conn: &Connection) -> Result<Vec<PageRow>, WorkspaceError> {
     Ok(rows)
 }
 
-// Creates a page with its content, boards and links, and the refs to the media they use.
-// None when its parent
-// doesn't exist. Refuses a uuid that is taken.
+// Creates a page with its content, boards and links, the refs to the media they use and
+// its text in the search index. None when its parent doesn't exist. Refuses a uuid that is
+// taken.
 pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option<PageRow>, WorkspaceError> {
     check_page_type(&page.page_type)?;
     check_sort_key(&page.sort_key)?;
@@ -254,7 +257,7 @@ pub fn create_page(conn: &Connection, page: &NewPage, now: i64) -> Result<Option
         )?;
     }
     set_links(&tx, &page.uuid, &page.links)?;
-    refresh_page_media(&tx, &page.uuid, now)?;
+    refresh_derived(&tx, &page.uuid, now)?;
 
     let row = page_row(&tx, &page.uuid)?;
     tx.commit()?;
@@ -276,6 +279,7 @@ pub fn update_page_meta(conn: &Connection, uuid: &str, patch: &PageMetaPatch, no
 
     if let Some(title) = &patch.title {
         tx.execute("UPDATE pages SET title = ?2 WHERE uuid = ?1", params![uuid, title])?;
+        index_title(&tx, uuid)?;
     }
     if let Some(icon) = &patch.icon {
         tx.execute("UPDATE pages SET icon = ?2 WHERE uuid = ?1", params![uuid, icon])?;
@@ -285,7 +289,7 @@ pub fn update_page_meta(conn: &Connection, uuid: &str, patch: &PageMetaPatch, no
             "UPDATE pages SET banner_media = ?2, banner_offset_y = ?3 WHERE uuid = ?1",
             params![uuid, media, banner.as_ref().map(|b| b.offset_y)],
         )?;
-        refresh_page_media(&tx, uuid, now)?;
+        refresh_page_media(&tx, uuid, &PageJson::read(&tx, uuid)?, now)?;
     }
     tx.execute("UPDATE pages SET updated_at = ?2 WHERE uuid = ?1", params![uuid, now])?;
 

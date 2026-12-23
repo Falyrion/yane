@@ -25,7 +25,7 @@ pub const APPLICATION_ID: i32 = 0x5941_4E45;
 
 // Every migration, in order. Migration N (counting from 1) brings a database from
 // `user_version` N - 1 to N.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/001_initial.sql")];
+const MIGRATIONS: &[&str] = &[include_str!("migrations/001_initial.sql"), include_str!("migrations/002_search.sql")];
 
 // The schema version this build creates and understands.
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -137,6 +137,10 @@ pub fn check(path: &Path) -> Result<(), DbError> {
 // understands, and SQLite's integrity check finds nothing. The check is `quick_check`,
 // which reads every page but skips comparing indexes with their tables: a damaged file is
 // found, in a fraction of the time `integrity_check` takes.
+//
+// The schema table is checked by itself too, for the list of free pages. SQLite may leave
+// that out of the whole check when the database has a virtual table, as the search index is:
+// it takes the table's missing root page for a sign that it checks only some tables.
 fn verify(conn: &Connection) -> Result<(), DbError> {
     // Reading the header is the first access, which is where SQLite notices a file that
     // isn't a database at all.
@@ -152,12 +156,14 @@ fn verify(conn: &Connection) -> Result<(), DbError> {
 
     // One row saying "ok", or a row per problem found.
     let mut problems = Vec::new();
-    let mut stmt = conn.prepare("PRAGMA quick_check").map_err(damaged)?;
-    let mut rows = stmt.query([]).map_err(damaged)?;
-    while let Some(row) = rows.next().map_err(damaged)? {
-        let line: String = row.get(0)?;
-        if line != "ok" {
-            problems.push(line);
+    for check in ["PRAGMA quick_check", "PRAGMA quick_check(sqlite_schema)"] {
+        let mut stmt = conn.prepare(check).map_err(damaged)?;
+        let mut rows = stmt.query([]).map_err(damaged)?;
+        while let Some(row) = rows.next().map_err(damaged)? {
+            let line: String = row.get(0)?;
+            if line != "ok" {
+                problems.push(line);
+            }
         }
     }
     if !problems.is_empty() {

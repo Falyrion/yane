@@ -139,8 +139,9 @@ pub(crate) fn take_lock(root: &Path) -> Result<File, WorkspaceError> {
 impl OpenWorkspace {
     // Opens the workspace in `root`: takes its lock, then opens its database (checking it
     // and bringing its schema up to date). A damaged database is refused, naming the
-    // snapshot that can be restored. Once open, unused media are collected and a snapshot
-    // is made if one is due. Nothing is left locked when it fails.
+    // snapshot that can be restored. Once open, its pages are indexed for search if they
+    // aren't yet, unused media are collected and a snapshot is made if one is due. Nothing
+    // is left locked when it fails.
     pub fn open(root: &Path) -> Result<Self, WorkspaceError> {
         // Checked before the lock, so a folder that isn't a workspace gets no lock file.
         if !database_path(root).is_file() {
@@ -153,6 +154,7 @@ impl OpenWorkspace {
             Err(DbError::Damaged) => return Err(WorkspaceError::Damaged { backup: crate::backup::newest_sound_snapshot(root) }),
             Err(err) => return Err(err.into()),
         };
+        crate::search::index_all_logged(&conn);
         let now = now_ms();
         crate::media::collect_logged(&conn, root, now);
         crate::backup::snapshot_logged(&conn, root, now);

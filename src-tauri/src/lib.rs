@@ -7,6 +7,7 @@ mod export;
 mod location;
 mod media;
 mod pages;
+mod search;
 mod state;
 mod workspace;
 

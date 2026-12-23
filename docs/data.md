@@ -63,11 +63,13 @@ Content besides media files is stored in a SQLite database `.yane/workspace.db`.
 | `settings` | The workspace's settings: one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting |
 | `local_recents` | The state of this device: the last 30 opened pages |
 | `local_page_views` | How each whiteboard was last looked at |
-| `local_state` | The open tabs |
+| `local_state` | The open tabs, and which version of the search index the workspace has |
+| `local_page_texts` | The text of each page, for search (see [Search index](#search-index)) |
+| `local_page_index` | The full-text index over `local_page_texts` |
 
 A full definition of the tables can be found in [./src-tauri/src/db/migration](./src-tauri/src/db/migrations)
 
-Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
+Tables whose names start with `local_` hold the state of the device the workspace is used on, or what the app works out from the workspace's data, not workspace data itself. A future sync must leave them out.
 
 Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed: the welcome page says so and offers to restore a backup (see [Backups](#backups)).
 
@@ -130,6 +132,14 @@ templates/<any_name>/
 The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
+
+### Search index
+
+The text of every page is kept in the table `local_page_texts`: its title, and its content as plain text. A full-text index over it (`local_page_index`, [using SQLite's FTS5](https://sqlite.org/fts5.html)) finds words by their beginning, regardless of case and accents.
+
+The Rust side works out a page's text on every save, in the same transaction. For a note it is the text of its blocks, including equations, diagram sources, timeline titles, the names of PDFs and the text on its embedded whiteboards. For a whiteboard it is the text of its labels, sticky notes and shapes. Emoji, the titles of referenced pages and the contents of PDF and HTML files don't count. When a page's content can't be read as JSON, the text it had before stays.
+
+The index holds nothing that isn't in the pages. Opening a workspace indexes all its pages again when it has no index yet, or one made by a version of the app that read text differently.
 
 ### Backups
 
