@@ -1,6 +1,14 @@
 # Translations
 
-The app's texts are in `src/shared/i18n/locales/`, one JSON file per language. `en.json` is the reference: every key is added there first, and any key another language doesn't have yet shows in English. A new key also goes into `de.json` in the same change. To add a language, add its file and an entry to `SUPPORTED_LOCALES` in `src/shared/i18n/index.ts`.
+The app supports multiple languages. The app language is picked on first start based on the system language, with default to english.
+
+## Language files
+
+The app's texts are in `src/shared/i18n/locales/`, one JSON file per language.
+- `en.json` is the reference: every key is added there first, and any key another language doesn't have yet shows in English.
+- To add a language, add its file and an entry to `SUPPORTED_LOCALES` in `src/shared/i18n/index.ts`.
+
+## Keys
 
 Keys have three parts, for example `settings.images.optimize`:
 
@@ -12,7 +20,11 @@ Values (a path, a count) go in as named placeholders (`"Saved at \"{path}\""`), 
 
 In a component, use `const { t } = useI18n()`. Outside components, use `i18n.global.t` from `@/shared/i18n`, called when the text is shown, so it follows a language switch. Lists defined in `.ts` files (slash commands, whiteboard tools and styles, colors) hold keys, and the component showing them translates them. Tests run in English, so a tested function may return translated text.
 
+## Other notes
+
 Texts the app saves are written in the language of the moment: a new page is named "Untitled" in it, and the Markdown export uses it for its fallbacks.
+
+## Tests
 
 Two checks keep the translations complete:
 
