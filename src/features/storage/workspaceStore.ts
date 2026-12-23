@@ -111,6 +111,20 @@ export interface LoadedBoard extends StoredBoard {
   pageUuid: string
 }
 
+// A piece of a search result's text: a word that was found, or what is around it.
+export interface TextPart {
+  text: string
+  hit: boolean
+}
+
+export interface SearchHit {
+  uuid: string
+  // The page's whole title. Empty for a page without one.
+  title: TextPart[]
+  // The part of its content with the most hits, or its beginning when only the title has any.
+  snippet: TextPart[]
+}
+
 export interface Favourite {
   uuid: string
   // Orders the favourites, as a page's sort key orders its siblings (see sortKey.ts).
@@ -186,6 +200,13 @@ export interface WorkspaceStore {
 
   // Deletes the boards of `pageUuid` that aren't in `keep`.
   deleteBoardsExcept(pageUuid: string, keep: string[]): Promise<void>
+
+  // ---- Search ----
+
+  // The pages that have every word in `typed`, or words that start with it, in their title
+  // and content together (with the boards embedded in it), best first. Case and accents
+  // don't matter. Finds nothing when nothing is typed.
+  searchPages(typed: string, limit: number): Promise<SearchHit[]>
 
   // ---- Favourites ----
 

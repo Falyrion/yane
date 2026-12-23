@@ -15,8 +15,10 @@ export type {
   PageMetaPatch,
   PageRow,
   PageType,
+  SearchHit,
   StoredBanner,
   StoredBoard,
+  TextPart,
   WorkspaceStore,
 } from './workspaceStore'
 export { MemoryWorkspaceStore, type MemoryWorkspaceStoreOptions } from './memoryWorkspaceStore'

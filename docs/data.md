@@ -139,7 +139,7 @@ The text of every page is kept in the table `local_page_texts`: its title, and i
 
 The Rust side works out a page's text on every save, in the same transaction. For a note it is the text of its blocks, including equations, diagram sources, timeline titles, the names of PDFs and the text on its embedded whiteboards. For a whiteboard it is the text of its labels, sticky notes and shapes. Emoji, the titles of referenced pages and the contents of PDF and HTML files don't count. When a page's content can't be read as JSON, the text it had before stays.
 
-A search finds the pages that have every word typed, or words that start with it, in their title and content together. A hit in the title counts more.
+A search finds the pages that have every word typed, or words that start with it, in their title and content together. A hit in the title counts more. The search dialog also lists pages with what was typed anywhere in their title, or in the title of a page above them.
 
 The index holds nothing that isn't in the pages, so it can always be made again. Opening a workspace indexes all its pages when it has no index yet, or one made by a version of the app that read text differently. When only the search tables are damaged, opening the workspace makes them anew instead of reporting the database as damaged. If the damage shows while the workspace is open, pages can still be changed and deleted, and the index is made again the next time the workspace is opened.
 

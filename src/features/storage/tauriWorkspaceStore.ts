@@ -16,6 +16,7 @@ import type {
   PageLoad,
   PageMetaPatch,
   PageRow,
+  SearchHit,
   StoredBoard,
   WorkspaceStore,
 } from './workspaceStore'
@@ -97,6 +98,12 @@ export class TauriWorkspaceStore implements WorkspaceStore {
 
   deleteBoardsExcept(pageUuid: string, keep: string[]): Promise<void> {
     return call('delete_boards_except', { pageUuid, keep })
+  }
+
+  // ---- Search ----
+
+  searchPages(typed: string, limit: number): Promise<SearchHit[]> {
+    return call('search_pages', { query: typed, limit })
   }
 
   // ---- Favourites ----

@@ -26,6 +26,7 @@ src/
 │  │  ├─ index.ts
 │  │  ├─ workspaceStore.ts        # The WorkspaceStore interface and its rules, PAGE_TYPES
 │  │  ├─ memoryWorkspaceStore.ts  # The in-memory store (browser demo, unit tests)
+│  │  ├─ memorySearch.ts          # The in-memory store's search
 │  │  ├─ tauriWorkspaceStore.ts   # The desktop store: the workspace database, through Rust commands
 │  │  ├─ activeStore.ts           # The open workspace's store
 │  │  ├─ backgroundWrites.ts      # Writes nobody waits for, finished before a workspace switch
@@ -71,14 +72,18 @@ src/
 │  │  │                           #   store)
 │  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
 │  │  │                           #   boards/, images/, pdf/, html/), for templates
+│  │  ├─ pendingEdits.ts          # Has open editors save at once, before a search
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
-│  │  │                           #   share), TopBar
+│  │  │                           #   share), PagePicker (pick a page by title, for links),
+│  │  │                           #   SearchPagesDialog and SearchPagesList, TopBar
 │  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
-│  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag
+│  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag,
+│  │  │                           #   useSearchPages (opens the search), useSearchResults
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
-│  │  │                           #   pageLinks (links by page), boardRefs (refs in a body)
+│  │  │                           #   pageLinks (links by page), boardRefs (refs in a body),
+│  │  │                           #   pageList (the tree as a flat list), searchResults
 │  │  └─ stores/                  # useFileStore (the page tree, kept in the workspace store),
 │  │                              #   useLinksStore (links, kept in the workspace store), useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore

@@ -2,6 +2,7 @@ import { ref, shallowRef, watch, onBeforeUnmount, nextTick } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauri } from '@/shared/platform'
 import { loadPage, savePageContent } from '@/features/pages/persistence'
+import { trackPendingEdits } from '@/features/pages/pendingEdits'
 import { existingTargets } from '@/features/pages/syncPageLinks'
 import { useFilesStore } from '@/features/pages/stores/useFileStore'
 import { useLinksStore } from '@/features/pages/stores/useLinksStore'
@@ -152,6 +153,9 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
   // failed save rejects here, which calls the switch off rather than losing edits.
   const stopWatchingRoot = onBeforeRootChange(flush)
 
+  // And before a search, which looks in the workspace store.
+  const stopTrackingEdits = trackPendingEdits(flush)
+
   function scheduleSave() {
     if (idleTimer) clearTimeout(idleTimer)
     idleTimer = setTimeout(flush, IDLE_MS)
@@ -276,6 +280,7 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
     document.removeEventListener('visibilitychange', onHide)
     unlistenClose?.()
     stopWatchingRoot()
+    stopTrackingEdits()
     await flush()
     
     // Leaving the editor entirely, clean up the last open page's assets too.
