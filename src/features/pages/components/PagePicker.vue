@@ -142,6 +142,7 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
 </template>
 
 <style scoped>
+/* Styled like the search dialog's list (SearchPagesList). */
 .page-picker {
   box-sizing: border-box;
   display: flex;
@@ -151,9 +152,9 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   max-height: 100%;
 
   background: var(--popover-background);
-  border: var(--popover-border);
-  border-radius: var(--popover-radius);
-  padding: 8px;
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  padding: var(--menu-padding);
 
   color: var(--popover-text-color);
   font-size: var(--font-size-md);
@@ -163,14 +164,14 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   flex: none;
   display: flex;
   margin-bottom: 10px;
-  padding: 0 2px;
 }
 
 .page-picker__search {
   flex: 1;
-  padding: 10px 15px;
+  min-width: 0;
+  padding: 10px;
   background: var(--picker-search-background);
-  border: 1px solid var(--picker-search-border-color);
+  border: 0;
   border-radius: var(--radius-md);
   color: var(--picker-search-text-color);
   font-size: var(--font-size-md);
@@ -181,7 +182,10 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   flex: 0 1 auto;
   min-height: 0;
   max-height: 288px;
-  overflow-y: auto;
+  overflow: hidden auto;
+  /* Room for the highlighted row to slide into, without changing how wide the rows are. */
+  margin-right: -4px;
+  padding-right: 4px;
 }
 
 .page-picker__status {
@@ -205,9 +209,17 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   font-size: var(--font-size-md);
   text-align: left;
   cursor: pointer;
+
+  /* Ease the highlight in and out, as in the menus. */
+  transition-property: background-color, transform;
+  transition-duration: var(--menu-item-transition-duration);
+  transition-timing-function: var(--menu-item-transition-timing-function);
 }
 /* The highlighted row follows both the arrow keys and the pointer. */
-.page-picker__row.is-active { background: var(--picker-item-background-hover); }
+.page-picker__row.is-active {
+  background: var(--picker-item-background-hover);
+  transform: translateX(var(--menu-item-offset-hover));
+}
 
 .page-picker__icon {
   display: inline-flex;
@@ -245,8 +257,18 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   font-size: var(--font-size-xs);
 }
 
-/* Scrollbar (matches the slash-menu / emoji-picker treatment) */
+/* Scrollbar, as in the sidebar. */
 .page-picker__body::-webkit-scrollbar { width: 8px; }
 .page-picker__body::-webkit-scrollbar-track { background: transparent; }
-.page-picker__body::-webkit-scrollbar-thumb { background: var(--picker-scrollbar-thumb-background); border-radius: var(--radius-xs); }
+.page-picker__body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-background);
+  border-radius: var(--radius-sm);
+  /* Transparent border shrinks the visible thumb. */
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.page-picker__body::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-background-hover);
+  background-clip: content-box;
+}
 </style>
