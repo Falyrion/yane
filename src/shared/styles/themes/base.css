@@ -455,6 +455,8 @@ theme is active.
     --note-spoiler-background-hover: #2a2a2a;         /* The bar under the pointer */
     --note-spoiler-revealed-background: #2a2a2a;  /* Behind spoiler text once it is shown */
 
+    --note-search-match-background: color-mix(in srgb, var(--color-focus) 35%, transparent);  /* Behind the words a search found */
+
     /* Lists and task lists */
     --note-list-padding-left: 1.3rem;
     --note-list-padding-top: 1px;

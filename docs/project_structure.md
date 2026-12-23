@@ -73,6 +73,7 @@ src/
 │  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
 │  │  │                           #   boards/, images/, pdf/, html/), for templates
 │  │  ├─ pendingEdits.ts          # Has open editors save at once, before a search
+│  │  ├─ searchJump.ts            # What a page opened from the search was searched for
 │  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
@@ -159,6 +160,7 @@ src/
    ├─ platform.ts                 # isTauri, isMacOS
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
+   ├─ searchWords.ts              # Finds words in a text the way search does
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files

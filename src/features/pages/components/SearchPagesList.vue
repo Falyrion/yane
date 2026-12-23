@@ -12,10 +12,12 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import { useSearchResults } from '@/features/pages/composables/useSearchResults'
+import type { SearchResult } from '@/features/pages/model/searchResults'
 
 const { t } = useI18n()
 
-const emit = defineEmits<{ choose: [uuid: string] }>()
+// `lookFor` is what to show in the page: what was typed, or null to open it as usual.
+const emit = defineEmits<{ choose: [uuid: string, lookFor: string | null] }>()
 
 const { query, typed, results, upToDate, search } = useSearchResults()
 
@@ -29,6 +31,10 @@ const bodyEl = ref<HTMLElement | null>(null)
 // -----------------------------------------------------------------------
 
 const activeIndex = ref(0)
+
+function choose(result: SearchResult) {
+  emit('choose', result.uuid, typed.value && !result.inTitle ? typed.value : null)
+}
 
 // Typing starts again from the top result. When the index's results join the list, the
 // highlight stays on its page.
@@ -53,7 +59,7 @@ async function chooseActive() {
   // Enter right after typing: the top result may still be one for what was typed before.
   if (!upToDate.value && activeIndex.value === 0) await search()
   const result = results.value[activeIndex.value]
-  if (result) emit('choose', result.uuid)
+  if (result) choose(result)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -98,7 +104,7 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
         :class="{ 'is-active': i === activeIndex }"
         tabindex="-1"
         @mousemove="activeIndex = i"
-        @click="emit('choose', result.uuid)"
+        @click="choose(result)"
       >
         <span class="search-list__icon">
           <PageIcon :type="result.type" :icon="result.icon" />

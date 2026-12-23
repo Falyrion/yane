@@ -6,6 +6,7 @@
 // It only knows the text that is written in a page. What the desktop also reads out of
 // blocks' attributes (equations, diagrams, timelines, the names of PDFs) isn't found.
 
+import { typedWords, wordsOf, type Word } from '@/shared/searchWords'
 import type { SearchHit, TextPart } from './workspaceStore'
 
 // How much of a page's content a hit shows, in words, and how many of them come before the
@@ -40,21 +41,6 @@ function readText(json: string): string {
   }
 }
 
-interface Word {
-  start: number
-  end: number
-  // Without case and accents.
-  folded: string
-}
-
-function wordsOf(text: string): Word[] {
-  return [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].map((match) => ({
-    start: match.index,
-    end: match.index + match[0].length,
-    folded: match[0].normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
-  }))
-}
-
 // `text` between two places in it, split into the words found and what is around them.
 function split(text: string, words: Word[], isHit: (word: Word) => boolean, from = 0, to = text.length): TextPart[] {
   const parts: TextPart[] = []
@@ -85,7 +71,7 @@ function snippet(text: string, words: Word[], isHit: (word: Word) => boolean): T
 }
 
 export function searchPagesIn(pages: Iterable<SearchablePage>, typed: string, limit: number): SearchHit[] {
-  const wanted = wordsOf(typed).map((word) => word.folded)
+  const wanted = typedWords(typed)
   if (wanted.length === 0) return []
   const isHit = (word: Word) => wanted.some((start) => word.folded.startsWith(start))
 

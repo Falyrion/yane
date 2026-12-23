@@ -12,14 +12,18 @@
   import { DragSelection } from './extensions/drag-blocks/DragSelection'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
+  import { SearchMatch, markMatch } from './extensions/search-match/SearchMatch'
+  import { findBoardMatch } from './extensions/search-match/findBoardMatch'
+  import { findMatch, nodeMatch } from './extensions/search-match/findMatch'
   import { SelectionRing } from './extensions/selection-ring/SelectionRing'
   import { SlashCommand } from './extensions/slash-command/SlashCommand'
   import { createTableOfContents } from './extensions/table-of-contents/TableOfContents'
   import { PageContext } from './extensions/page-context/PageContext'
   import { parseDoc, serializeDoc, EMPTY_DOC_JSON } from '@/features/editor-note/model/noteDoc'
-  import { readNotePosition, restoreNotePosition } from './notePosition'
+  import { readNotePosition, restoreNotePosition, scrollToPlace } from './notePosition'
   import { noteToMarkdownExport } from '@/features/editor-note/model/markdownExport'
   import { isNarrowScreen, isTouchScreen } from '@/shared/screen'
+  import { typedWords } from '@/shared/searchWords'
 
   import EditorBubbleMenu from './extensions/bubble-menu/EditorBubbleMenu.vue'
   import EditorTableControls from './extensions/table/EditorTableControls.vue'
@@ -171,6 +175,8 @@
       // A colour swatch in front of colour codes like #A975FF.
       ColorHighlight,
       SelectionRing,
+      // Marks what a search found, when the note is opened from its results.
+      SearchMatch,
 
       // Catches pasted/dropped images and PDFs, saves them into the open page's
       // directory, and inserts an image or a PDF block (see extensions/file-handler).
@@ -335,17 +341,52 @@
   // once the note's document is in the editor. A new editor only moves into the page a
   // moment after it's created, hence the wait.
   let releasePosition = () => {}
-  async function restorePosition(position) {
+  let latestPosition = 0
+  async function startPositioning() {
     releasePosition()
+    const token = ++latestPosition
     for (let i = 0; i < 5 && !editor.value?.view.dom.closest('.main-content'); i++) await nextTick()
     const ed = editor.value
-    if (ed && !ed.isDestroyed) releasePosition = restoreNotePosition(ed.view, position)
+    return { ed: ed && !ed.isDestroyed ? ed : null, outdated: () => token !== latestPosition || ed.isDestroyed }
   }
 
-  // Stops holding a restored position in place, as another note is about to show.
+  async function restorePosition(position) {
+    const { ed, outdated } = await startPositioning()
+    if (ed && !outdated()) releasePosition = restoreNotePosition(ed.view, position)
+  }
+
+  // Scrolls to the place that a search for `typed` most likely found the note by, and marks
+  // the words there. False when there is no such place, and the note stays where it is.
+  // Call it like restorePosition.
+  async function showSearchMatch(typed) {
+    const wanted = typedWords(typed)
+    const { ed, outdated } = await startPositioning()
+    if (!ed) return false
+
+    let match = findMatch(ed.state.doc, wanted)
+    if ((match?.count ?? 0) < wanted.length) {
+      const board = await findBoardMatch(ed.state.doc, wanted)
+      // Another note or position is being shown by now, which this must not undo.
+      if (outdated()) return true
+      match = findMatch(ed.state.doc, wanted)
+      if (board && board.count > (match?.count ?? 0)) {
+        ed.state.doc.descendants((node, pos) => {
+          if (node.type.name === 'whiteboardBlock' && node.attrs.src === board.src) match = nodeMatch(node, pos, board.count)
+        })
+      }
+    }
+    if (outdated()) return true
+    if (!match) return false
+
+    ed.view.dispatch(markMatch(ed.view.state, match))
+    releasePosition = scrollToPlace(ed.view, match.ranges[0].from, match.ranges[0].node)
+    return true
+  }
+
+  // Stops holding a position in place, as another note is about to show.
   onBeforeUnmount(() => releasePosition())
 
-  defineExpose({ focusStart, toMarkdown, blockCount, getPosition, restorePosition })
+  defineExpose({ focusStart, toMarkdown, blockCount, getPosition, restorePosition, showSearchMatch })
 
   // -----------------------------------------------------------------------
   // Function to add new line by clicking the empty space below the editor

@@ -11,6 +11,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import SearchPagesList from '@/features/pages/components/SearchPagesList.vue'
 import { useSearchPages } from '@/features/pages/composables/useSearchPages'
+import { clearSearchJump, setSearchJump } from '@/features/pages/searchJump'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -37,10 +38,14 @@ watch(
 // a focus ring. Picking a page moves on to that page, so the focus has no reason to
 // go back there: close the dialog here, then let go of the restored focus.
 // Escape and the backdrop still return the focus as usual.
-function openPage(uuid: string) {
+//
+// The page's editor shows the place that `lookFor` is at (see searchJump).
+function openPage(uuid: string, lookFor: string | null) {
   dialog.value?.close()
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   close()
+  if (lookFor) setSearchJump(uuid, lookFor)
+  else clearSearchJump()
   router.push(`/edit-file/${uuid}`)
 }
 

@@ -141,6 +141,8 @@ The Rust side works out a page's text on every save, in the same transaction. Fo
 
 A search finds the pages that have every word typed, or words that start with it, in their title and content together. A hit in the title counts more. The search dialog also lists pages with what was typed anywhere in their title, or in the title of a page above them.
 
+The index knows which pages match, not where. A page opened from the results is searched again by its editor, which goes to the first block or board item with the most of the words typed. A page with all of them in its title opens at its top instead.
+
 The index holds nothing that isn't in the pages, so it can always be made again. Opening a workspace indexes all its pages when it has no index yet, or one made by a version of the app that read text differently. When only the search tables are damaged, opening the workspace makes them anew instead of reporting the database as damaged. If the damage shows while the workspace is open, pages can still be changed and deleted, and the index is made again the next time the workspace is opened.
 
 ### Backups

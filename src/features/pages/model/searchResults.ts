@@ -1,6 +1,7 @@
 // What the search dialog lists: pages whose title has what was typed, which are known at
 // once, together with what the workspace's index found (see searchPages in the store).
 
+import { findWords, typedWords } from '@/shared/searchWords'
 import type { SearchHit, TextPart } from '@/features/storage'
 import type { FlatPage } from '@/features/pages/model/pageList'
 
@@ -12,6 +13,9 @@ export interface SearchResult {
   title: TextPart[]
   // A part of the page's content. Empty when the index hasn't found the page.
   snippet: TextPart[]
+  // Everything typed is in its title, so it is likely the page itself that is looked for,
+  // rather than a place in it.
+  inTitle: boolean
 }
 
 // `text` split at every place that has `typed` in it, whatever the case.
@@ -40,6 +44,7 @@ export const plainResult = (page: FlatPage): SearchResult => ({
   path: page.path,
   title: [{ text: page.title, hit: false }],
   snippet: [],
+  inTitle: false,
 })
 
 // How many title matches come before what only the index found, so they leave room for it.
@@ -61,12 +66,13 @@ export function searchResults(pages: FlatPage[], typed: string, hits: SearchHit[
   const below: SearchResult[] = []
   for (const page of pages) {
     if (has(page.title)) {
-      inTitle.push({ ...plainResult(page), title: markTyped(page.title, wanted), snippet: hitByUuid.get(page.uuid)?.snippet ?? [] })
+      inTitle.push({ ...plainResult(page), title: markTyped(page.title, wanted), snippet: hitByUuid.get(page.uuid)?.snippet ?? [], inTitle: true })
     } else if (!hitByUuid.has(page.uuid) && page.path.some(has)) {
       below.push(plainResult(page))
     }
   }
 
+  const words = typedWords(typed)
   const inContent: SearchResult[] = []
   for (const hit of hits) {
     // Not in the tree when it was deleted since the search.
@@ -74,7 +80,7 @@ export function searchResults(pages: FlatPage[], typed: string, hits: SearchHit[
     if (!page || has(page.title)) continue
     // A page without a title has nothing to mark, but a name in the list.
     const title = hit.title.length > 0 ? hit.title : plainResult(page).title
-    inContent.push({ ...plainResult(page), title, snippet: hit.snippet })
+    inContent.push({ ...plainResult(page), title, snippet: hit.snippet, inTitle: findWords(page.title, words).count === words.length })
   }
 
   return [...inTitle.slice(0, TITLES_FIRST), ...inContent, ...inTitle.slice(TITLES_FIRST), ...below].slice(0, limit)

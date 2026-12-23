@@ -48,6 +48,14 @@ describe('searchResults', () => {
     expect(results.map((result) => result.title)).toEqual([[{ text: 'Untitled', hit: false }]])
   })
 
+  it('tells which pages have everything typed in their title', () => {
+    const inTitle = (typed: string, hits: SearchHit[]) =>
+      searchResults(PAGES, typed, hits, 25).filter((result) => result.inTitle).map((result) => result.uuid)
+    expect(inTitle('book', [hit('plan', 'Project plan')])).toEqual(['log', 'note'])
+    expect(inTitle('plan proj', [hit('plan', 'Project plan'), hit('log', 'Logbook')])).toEqual(['plan'])
+    expect(inTitle('plan budget', [hit('plan', 'Project plan')])).toEqual([])
+  })
+
   it('stops at the limit', () => {
     expect(uuids('o', [], 2)).toEqual(['work', 'plan'])
   })
