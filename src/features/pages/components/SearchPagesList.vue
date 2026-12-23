@@ -128,20 +128,19 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: var(--menu-padding);
   background: var(--popover-background);
-  border: var(--popover-border);
-  border-radius: var(--popover-radius);
+  border-radius: var(--menu-radius);
   color: var(--popover-text-color);
   font-size: var(--font-size-md);
 }
 
 .search-list__input {
   flex: none;
-  margin: 0 2px 10px;
-  padding: 10px 15px;
+  margin: 0 0 10px;
+  padding: 10px;
   background: var(--picker-search-background);
-  border: 1px solid var(--picker-search-border-color);
+  border: 0;
   border-radius: var(--radius-md);
   color: var(--picker-search-text-color);
   font-size: var(--font-size-md);
@@ -152,7 +151,10 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   flex: 0 1 auto;
   min-height: 0;
   max-height: min(480px, 60vh);
-  overflow-y: auto;
+  overflow: hidden auto;
+  /* Room for the highlighted row to slide into, without changing how wide the rows are. */
+  margin-right: -4px;
+  padding-right: 4px;
 }
 
 .search-list__status {
@@ -176,9 +178,17 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
   font-size: var(--font-size-md);
   text-align: left;
   cursor: pointer;
+
+  /* Ease the highlight in and out, as in the menus. */
+  transition-property: background-color, transform;
+  transition-duration: var(--menu-item-transition-duration);
+  transition-timing-function: var(--menu-item-transition-timing-function);
 }
 /* The highlighted row follows both the arrow keys and the pointer. */
-.search-list__row.is-active { background: var(--picker-item-background-hover); }
+.search-list__row.is-active {
+  background: var(--picker-item-background-hover);
+  transform: translateX(var(--menu-item-offset-hover));
+}
 
 .search-list__icon {
   display: inline-flex;
@@ -234,5 +244,16 @@ onMounted(() => nextTick(() => searchInput.value?.focus()))
 
 .search-list__body::-webkit-scrollbar { width: 8px; }
 .search-list__body::-webkit-scrollbar-track { background: transparent; }
-.search-list__body::-webkit-scrollbar-thumb { background: var(--picker-scrollbar-thumb-background); border-radius: var(--radius-xs); }
+/* As in the sidebar. */
+.search-list__body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-background);
+  border-radius: var(--radius-sm);
+  /* Transparent border shrinks the visible thumb. */
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.search-list__body::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-background-hover);
+  background-clip: content-box;
+}
 </style>

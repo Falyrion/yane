@@ -107,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
   margin: 12vh auto auto;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xl);
+  border-radius: var(--menu-radius);
   background: transparent;
   box-shadow: var(--dialog-shadow);
   overflow: visible;
