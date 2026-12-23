@@ -272,3 +272,114 @@ fn pages_indexed_by_another_version_are_indexed_again() {
     assert_eq!(index_all_if_outdated(&conn).unwrap(), 1);
     assert_eq!(body_of(&conn, "p1"), "words");
 }
+
+// -----------------------------------------------------------------------------------------
+// Searching
+// -----------------------------------------------------------------------------------------
+
+fn found(conn: &Connection, typed: &str) -> Vec<String> {
+    query::search_pages(conn, typed, 25).unwrap().into_iter().map(|hit| hit.uuid).collect()
+}
+
+#[test]
+fn finds_pages_with_every_word_across_title_and_content_titles_first() {
+    let conn = db::open_in_memory();
+    add(&conn, NewPage { title: "Plans".into(), ..note("body", "the budget for Q3") });
+    add(&conn, NewPage { title: "Budget".into(), ..note("title", "numbers of a longer text for Q3") });
+    add(&conn, NewPage { title: "Budget".into(), ..note("other", "nothing else") });
+
+    assert_eq!(found(&conn, "budg q3"), ["title", "body"]);
+    assert_eq!(found(&conn, "udget"), Vec::<String>::new(), "not in the middle of a word");
+    assert_eq!(query::search_pages(&conn, "budget", 1).unwrap().len(), 1);
+}
+
+#[test]
+fn anything_can_be_typed() {
+    let conn = db::open_in_memory();
+    add(&conn, note("p1", "C++ and node.js, foo-bar AND \"quoted\""));
+    for typed in ["C++", "node.js", "foo-bar", "AND", "\"quoted", "title:p1", "(foo", "foo*", "^foo", "quoted ++"] {
+        assert_eq!(found(&conn, typed), ["p1"], "{typed}");
+    }
+    for typed in ["", " ", "\"", "*", "NEAR(", "\u{0}"] {
+        assert_eq!(found(&conn, typed), Vec::<String>::new(), "{typed:?}");
+    }
+}
+
+#[test]
+fn a_hit_shows_what_was_found_and_where() {
+    let conn = db::open_in_memory();
+    let text = format!("{} the <b>budget</b> plan {}", "before ".repeat(50), "after ".repeat(50));
+    add(&conn, NewPage { title: "My budget".into(), ..note("p1", &text) });
+
+    let hit = query::search_pages(&conn, "budg", 25).unwrap().remove(0);
+    let json = serde_json::to_value(&hit).unwrap();
+    assert_eq!(json["title"], json!([{ "text": "My ", "hit": false }, { "text": "budget", "hit": true }]));
+    let snippet: String = hit.snippet.iter().map(|part| part.text.as_str()).collect();
+    assert!(snippet.starts_with('…') && snippet.ends_with('…') && snippet.contains("the <b>budget</b> plan"), "{snippet}");
+    assert_eq!(hit.snippet.iter().filter(|part| part.hit).map(|part| part.text.as_str()).collect::<Vec<_>>(), ["budget"]);
+
+    // Only the title has it: the snippet is the beginning of the content.
+    add(&conn, NewPage { title: "Holiday".into(), ..note("p2", "First line") });
+    let hit = query::search_pages(&conn, "holiday", 25).unwrap().remove(0);
+    assert_eq!(serde_json::to_value(&hit.snippet).unwrap(), json!([{ "text": "First line", "hit": false }]));
+}
+
+// -----------------------------------------------------------------------------------------
+// A damaged index
+// -----------------------------------------------------------------------------------------
+
+#[test]
+fn pages_can_still_be_changed_when_the_index_is_damaged() {
+    // Each makes FTS5 fail in another way.
+    for damage in [
+        "DELETE FROM local_page_index_data",
+        "UPDATE local_page_index_data SET block = x'ffffffff'",
+        "UPDATE local_page_index_data SET block = x'ffffffff' WHERE id = 1",
+        "UPDATE local_page_index_data SET block = x'ffffffff' WHERE id = 10",
+    ] {
+        let conn = db::open_in_memory();
+        for page in ["p1", "p2", "p3"] {
+            add(&conn, note(page, "words"));
+        }
+        index_all_if_outdated(&conn).unwrap();
+        conn.execute(damage, []).unwrap();
+
+        save(&conn, "p1", &doc(vec![paragraph("changed")]).to_string());
+        assert_eq!(load_local_state(&conn, VERSION_KEY).unwrap(), None, "marked to be made again: {damage}");
+        let patch = PageMetaPatch { title: Some("Renamed".into()), ..Default::default() };
+        assert_eq!(update_page_meta(&conn, "p1", &patch, T0).unwrap().unwrap().title, "Renamed");
+        add(&conn, note("p4", "new"));
+        assert_eq!(delete_page(&conn, "p2", T0).unwrap(), ["p2"]);
+
+        let content: String =
+            conn.query_row("SELECT content FROM page_contents WHERE page_uuid = 'p1'", [], |row| row.get(0)).unwrap();
+        assert!(content.contains("changed"));
+
+        // Indexing the workspace again brings everything back in step.
+        assert_eq!(index_all_if_outdated(&conn).unwrap(), 3);
+        assert_eq!(find(&conn, "changed renamed"), ["p1"], "{damage}");
+        assert_eq!(find(&conn, "new"), ["p4"]);
+        assert_eq!(find(&conn, "words"), ["p3"]);
+        // With the trigger back, deleting keeps the index in step.
+        delete_page(&conn, "p4", T0).unwrap();
+        assert!(find(&conn, "new").is_empty());
+    }
+}
+
+#[test]
+fn a_failure_that_is_not_the_indexs_still_fails_the_change() {
+    let conn = db::open_in_memory();
+    add(&conn, note("p1", "words"));
+    // No room for the database to grow, as on a full disk.
+    let pages: i64 = conn.query_row("PRAGMA page_count", [], |row| row.get(0)).unwrap();
+    conn.query_row(&format!("PRAGMA max_page_count = {pages}"), [], |_| Ok(())).unwrap();
+
+    let content = doc(vec![paragraph(&"long ".repeat(20_000))]).to_string();
+    let save = ContentSave { content, content_version: 1, links: vec![] };
+    assert!(save_page_content(&conn, "p1", &save, T0).is_err());
+    let full = change_index(&conn, || {
+        conn.execute("UPDATE local_page_texts SET body = ?1", ["long ".repeat(20_000)])
+    });
+    assert!(full.is_err());
+    assert_eq!(body_of(&conn, "p1"), "words");
+}

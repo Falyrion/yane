@@ -15,7 +15,7 @@
 
 use crate::content::{refresh_derived, PageJson};
 use crate::media::{refresh_page_media, refresh_usage, split_file_name};
-use crate::search::index_title;
+use crate::search::{index_title, unindex_pages};
 use crate::workspace::{WorkspaceError, with_open_workspace};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -366,6 +366,7 @@ pub fn delete_page(conn: &Connection, uuid: &str, now: i64) -> Result<Vec<String
         media
     };
 
+    unindex_pages(&tx, &deleted)?;
     // The cascades take the subtree and everything that belongs to it.
     tx.execute("DELETE FROM pages WHERE uuid = ?1", [uuid])?;
     refresh_usage(&tx, &touched, now)?;

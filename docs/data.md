@@ -71,7 +71,7 @@ A full definition of the tables can be found in [./src-tauri/src/db/migration](.
 
 Tables whose names start with `local_` hold the state of the device the workspace is used on, or what the app works out from the workspace's data, not workspace data itself. A future sync must leave them out.
 
-Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed: the welcome page says so and offers to restore a backup (see [Backups](#backups)).
+Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed, unless only its search index is damaged (see [Search index](#search-index)): the welcome page says so and offers to restore a backup (see [Backups](#backups)).
 
 While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
 
@@ -139,7 +139,9 @@ The text of every page is kept in the table `local_page_texts`: its title, and i
 
 The Rust side works out a page's text on every save, in the same transaction. For a note it is the text of its blocks, including equations, diagram sources, timeline titles, the names of PDFs and the text on its embedded whiteboards. For a whiteboard it is the text of its labels, sticky notes and shapes. Emoji, the titles of referenced pages and the contents of PDF and HTML files don't count. When a page's content can't be read as JSON, the text it had before stays.
 
-The index holds nothing that isn't in the pages. Opening a workspace indexes all its pages again when it has no index yet, or one made by a version of the app that read text differently.
+A search finds the pages that have every word typed, or words that start with it, in their title and content together. A hit in the title counts more.
+
+The index holds nothing that isn't in the pages, so it can always be made again. Opening a workspace indexes all its pages when it has no index yet, or one made by a version of the app that read text differently. When only the search tables are damaged, opening the workspace makes them anew instead of reporting the database as damaged. If the damage shows while the workspace is open, pages can still be changed and deleted, and the index is made again the next time the workspace is opened.
 
 ### Backups
 

@@ -289,6 +289,7 @@ pub fn run() {
       content::commands::load_board,
       content::commands::save_board,
       content::commands::delete_boards_except,
+      search::commands::search_pages,
       state::commands::load_favourites,
       state::commands::add_favourite,
       state::commands::remove_favourite,

@@ -278,6 +278,8 @@ fn restore_refuses_an_open_workspace_and_names_that_arent_backups() {
     let dir = TempDir::new();
     workspace_with_pages(&dir.0, 1);
     let snapshot = snapshot_at(&dir.0, NOW);
+    // The first opening indexes the pages for search, which changes the database.
+    OpenWorkspace::open(&dir.0).unwrap().close().unwrap();
     let before = std::fs::read(database_path(&dir.0)).unwrap();
 
     let open = OpenWorkspace::open(&dir.0).unwrap();
