@@ -30,14 +30,16 @@ CREATE TABLE pages (
 );
 CREATE INDEX pages_by_parent ON pages(parent_uuid, sort_key);
 
--- The body of each page: a note's TipTap document or a whiteboard's scene, as JSON.
+-- The body of each page: a note's TipTap document or a whiteboard's scene, as JSON. This
+-- table and embedded_boards keep the implicit rowid: their rows are large, and SQLite reads
+-- and writes large rows far faster in a rowid table than in a WITHOUT ROWID one.
 CREATE TABLE page_contents (
   page_uuid       TEXT PRIMARY KEY REFERENCES pages(uuid) ON DELETE CASCADE,
   content         TEXT NOT NULL,
   -- The format version of `content`, so an old format can be recognised and upgraded.
   content_version INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL
-) WITHOUT ROWID;
+);
 
 -- Whiteboard blocks embedded in notes. Each belongs to the note it's in.
 CREATE TABLE embedded_boards (
@@ -46,7 +48,7 @@ CREATE TABLE embedded_boards (
   scene           TEXT NOT NULL,
   content_version INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL
-) WITHOUT ROWID;
+);
 CREATE INDEX embedded_boards_by_page ON embedded_boards(page_uuid);
 
 -- Which pages reference which (page-reference blocks). Grouped by source, as a page's save
