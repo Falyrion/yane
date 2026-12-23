@@ -1,5 +1,6 @@
 // Where the reader was in a note: what's scrolled into view and where the caret is. Read
-// when a note's tab is left and put back when it's shown again (see EditFile).
+// when a note's tab is left and put back when it's shown again (see EditFile). Also scrolls
+// a note to a place in it.
 
 import { Selection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
@@ -13,7 +14,10 @@ export interface NotePosition {
   block: { index: number, offset: number } | null
 }
 
-// How long a restored scroll position is held while the note's content is still growing.
+// How far down the pane a place that is scrolled to ends up, as a part of its height.
+const PLACE_AT = 0.3
+
+// How long a scroll position is held while the note's content is still growing.
 const HOLD_MS = 2000
 
 function scrollerOf(view: EditorView): HTMLElement | null {
@@ -94,11 +98,36 @@ export function restoreNotePosition(view: EditorView, position: NotePosition | n
 
   // Focusing doesn't scroll, so the note stays where it was even if the caret is elsewhere.
   if (position.focused) view.focus()
-  scrollToPosition(view, scroller, position)
+  return holdScroll(view, scroller, () => scrollToPosition(view, scroller, position))
+}
 
+// Scrolls a note to what is at `pos`: text, or the node starting there when `node` is set.
+// Returns a function that lets go of it early.
+export function scrollToPlace(view: EditorView, pos: number, node: boolean): () => void {
+  const scroller = scrollerOf(view)
+  if (!scroller) return () => {}
+
+  const element = () => {
+    const dom = node ? view.nodeDOM(pos) : view.domAtPos(pos, 1).node
+    return dom instanceof HTMLElement ? dom : dom?.parentElement
+  }
+  // Blocks that scroll by themselves, such as long lines of code and wide tables.
+  element()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
+  return holdScroll(view, scroller, () => {
+    const top = node ? element()?.getBoundingClientRect().top : view.coordsAtPos(pos, 1).top
+    if (top === undefined) return
+    scroller.scrollTop += top - scroller.getBoundingClientRect().top - scroller.clientHeight * PLACE_AT
+  })
+}
+
+// Scrolls with `scroll` now, and again whenever the page changes its height, until that has
+// settled or the user does something. Returns a function that lets go of it early.
+function holdScroll(view: EditorView, scroller: HTMLElement, scroll: () => void): () => void {
+  scroll()
   const observer = new ResizeObserver(() => {
     if (view.isDestroyed) release()
-    else scrollToPosition(view, scroller, position)
+    else scroll()
   })
   const events = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const
   const release = () => {

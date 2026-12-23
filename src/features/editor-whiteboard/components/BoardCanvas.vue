@@ -50,6 +50,8 @@ const props = defineProps<{
   pageUuid: string
   // The saved view, or null to show the whole board.
   initialCamera: Camera | null
+  // An item to show and select instead of that view.
+  initialItem?: BoardItem | null
 }>()
 
 const emit = defineEmits<{
@@ -252,6 +254,20 @@ function fittedCamera(el: HTMLElement): Camera {
   return extent ? fitBox(extent, el.clientWidth, el.clientHeight) : centredCamera(el.clientWidth, el.clientHeight)
 }
 
+// Shows an item in the middle, no larger than at 100%.
+function itemCamera(item: BoardItem, el: HTMLElement): Camera | null {
+  const bounds = itemBounds(item)
+  return bounds && fitBox(bounds, el.clientWidth, el.clientHeight)
+}
+
+function showItem(item: BoardItem) {
+  const next = host.value && itemCamera(item, host.value)
+  if (!next) return
+  setCamera(next)
+  if (session.toolName !== 'select') session.setTool('select')
+  session.setSelection([item.id])
+}
+
 function fit() {
   if (host.value) setCamera(fittedCamera(host.value))
 }
@@ -288,7 +304,7 @@ function resize() {
   // The first camera needs the view's size, so it's set on the first real resize.
   if (!hasCamera && el.clientWidth > 0) {
     hasCamera = true
-    camera.value = props.initialCamera ?? fittedCamera(el)
+    camera.value = (props.initialItem && itemCamera(props.initialItem, el)) ?? props.initialCamera ?? fittedCamera(el)
     renderer.setCamera(camera.value)
     overlay?.setCamera(camera.value)
     handles?.setCamera(camera.value)
@@ -467,7 +483,7 @@ function setSnapToGrid(snapToGrid: boolean) {
 }
 
 // The view shows the board's menu in the top bar, outside this component.
-defineExpose({ fit, session, toolbarState, setShowGrid, setSnapToGrid })
+defineExpose({ fit, showItem, session, toolbarState, setShowGrid, setSnapToGrid })
 
 // -----------------------------------------------------------------------
 // Pointer
@@ -874,6 +890,7 @@ onMounted(() => {
   handles.setColors(theme)
   renderer.setBackdrop(currentBackdrop())
   resize()
+  if (props.initialItem) session.setSelection([props.initialItem.id])
 
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(el)

@@ -19,7 +19,7 @@ is set by the --note-* tokens there, not by this scale.
     --radius-sm: 6px;       /* Menu rows, inputs, small buttons */
     --radius-md: 8px;       /* Toolbars, tooltips, list rows */
     --radius-lg: 10px;      /* Menus, dialogs' buttons, cards' inner parts */
-    --radius-xl: 12px;      /* Pickers and search dialogs */
+    --radius-xl: 12px;      /* Pickers and dialogs */
     --radius-2xl: 15px;     /* Large panels, cards, the whiteboard toolbar */
     --radius-full: 999px;   /* Pills and switches */
 

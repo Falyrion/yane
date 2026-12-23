@@ -14,6 +14,7 @@
 // deletes files in media/ that have no row (left by a crash between writing and
 // registering, or copied in by hand) once they are as old as the grace period.
 
+use crate::content::PageJson;
 use crate::pages::{immediate, invalid};
 use crate::workspace::WorkspaceError;
 use rusqlite::{params, Connection};
@@ -108,27 +109,17 @@ pub fn register_media(conn: &Connection, root: &Path, media: &NewMedia, now: i64
 // Refs
 // -----------------------------------------------------------------------------------------
 
-// Adds every string in `json` that is a media file name to `names`. False when `json`
-// doesn't parse, when the names it holds can't be known.
-fn collect_names(json: &str, names: &mut BTreeSet<String>) -> bool {
-    fn walk(value: &Value, names: &mut BTreeSet<String>) {
-        match value {
-            Value::String(text) => {
-                if split_file_name(text).is_some() {
-                    names.insert(text.clone());
-                }
+// Adds every string in `value` that is a media file name to `names`.
+fn collect_names(value: &Value, names: &mut BTreeSet<String>) {
+    match value {
+        Value::String(text) => {
+            if split_file_name(text).is_some() {
+                names.insert(text.clone());
             }
-            Value::Array(items) => items.iter().for_each(|item| walk(item, names)),
-            Value::Object(fields) => fields.values().for_each(|field| walk(field, names)),
-            _ => {}
         }
-    }
-    match serde_json::from_str::<Value>(json) {
-        Ok(value) => {
-            walk(&value, names);
-            true
-        }
-        Err(_) => false,
+        Value::Array(items) => items.iter().for_each(|item| collect_names(item, names)),
+        Value::Object(fields) => fields.values().for_each(|field| collect_names(field, names)),
+        _ => {}
     }
 }
 
@@ -142,24 +133,15 @@ fn media_refs_of(conn: &Connection, page: &str) -> rusqlite::Result<BTreeSet<Str
 // updates the usage of every file that gained or lost the page. When the body or a board
 // doesn't parse, the page keeps the files it had and only gains new ones: a body that
 // can't be read must never read as using nothing.
-pub(crate) fn refresh_page_media(conn: &Connection, page: &str, now: i64) -> rusqlite::Result<()> {
+pub(crate) fn refresh_page_media(conn: &Connection, page: &str, json: &PageJson, now: i64) -> rusqlite::Result<()> {
     let previous = media_refs_of(conn, page)?;
 
     let mut names = BTreeSet::new();
-    let mut complete = true;
-    {
-        let mut stmt = conn.prepare(
-            "SELECT content FROM page_contents WHERE page_uuid = ?1
-             UNION ALL
-             SELECT scene FROM embedded_boards WHERE page_uuid = ?1",
-        )?;
-        let mut rows = stmt.query([page])?;
-        while let Some(row) = rows.next()? {
-            complete &= collect_names(&row.get::<_, String>(0)?, &mut names);
-        }
+    for value in json.body.iter().chain(&json.boards) {
+        collect_names(value, &mut names);
     }
 
-    if complete {
+    if json.complete {
         conn.execute("DELETE FROM media_refs WHERE page_uuid = ?1", [page])?;
     }
     let mut insert = conn.prepare(

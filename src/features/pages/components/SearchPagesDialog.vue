@@ -3,14 +3,15 @@ The "Search pages" dialog, mounted once in App.vue. Opened by the sidebar's sear
 button or Mod+K (see useSearchPages); picking a page opens it in the editor. Built
 like DeletePageDialog: a native <dialog> opened as a modal, so the browser keeps the
 focus inside it, puts it above everything else and makes the rest of the app inert
-until it closes. The search itself is the shared PagePicker.
+until it closes. The search itself is SearchPagesList.
 -->
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import PagePicker from '@/features/pages/components/PagePicker.vue'
+import SearchPagesList from '@/features/pages/components/SearchPagesList.vue'
 import { useSearchPages } from '@/features/pages/composables/useSearchPages'
+import { clearSearchJump, setSearchJump } from '@/features/pages/searchJump'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -19,7 +20,7 @@ const { state, open, close } = useSearchPages()
 const router = useRouter()
 const dialog = ref<HTMLDialogElement | null>(null)
 
-// The picker is only rendered while open (v-if), so every opening starts with an
+// The list is only rendered while open (v-if), so every opening starts with an
 // empty search field that has the focus.
 watch(
   () => state.open,
@@ -37,10 +38,14 @@ watch(
 // a focus ring. Picking a page moves on to that page, so the focus has no reason to
 // go back there: close the dialog here, then let go of the restored focus.
 // Escape and the backdrop still return the focus as usual.
-function openPage({ uuid }: { uuid: string }) {
+//
+// The page's editor shows the place that `lookFor` is at (see searchJump).
+function openPage(uuid: string, lookFor: string | null) {
   dialog.value?.close()
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   close()
+  if (lookFor) setSearchJump(uuid, lookFor)
+  else clearSearchJump()
   router.push(`/edit-file/${uuid}`)
 }
 
@@ -87,20 +92,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
     @click="onClick"
     @keydown.stop
   >
-    <!-- Before typing it lists up to 5 recent pages (or the first 5 when there are none). -->
-    <PagePicker
-      v-if="state.open"
-      class="search-dialog__picker"
-      :placeholder="t('pages.search.placeholder')"
-      recent-first
-      :search-limit="25"
-      @choose="openPage"
-    />
+    <SearchPagesList v-if="state.open" @choose="openPage" />
   </dialog>
 </template>
 
 <style scoped>
-/* The <dialog> is only the frame; the picker draws the box and fills it, so a click
+/* The <dialog> is only the frame; the list draws the box and fills it, so a click
    on the dialog itself is a click on the backdrop. Placed near the top rather than
    centred, so the search field stays put as the result list grows and shrinks. */
 .search-dialog {
@@ -110,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
   margin: 12vh auto auto;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xl);
+  border-radius: var(--menu-radius);
   background: transparent;
   box-shadow: var(--dialog-shadow);
   overflow: visible;
@@ -118,14 +115,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
 
 .search-dialog::backdrop {
   background: var(--dialog-backdrop-background);
-}
-
-/* Doubled class so it outranks the picker's own fixed width. */
-.search-dialog .search-dialog__picker {
-  width: 100%;
-}
-
-.search-dialog .search-dialog__picker :deep(.page-picker__body) {
-  max-height: min(420px, 60vh);
 }
 </style>

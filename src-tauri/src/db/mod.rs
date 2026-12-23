@@ -25,7 +25,14 @@ pub const APPLICATION_ID: i32 = 0x5941_4E45;
 
 // Every migration, in order. Migration N (counting from 1) brings a database from
 // `user_version` N - 1 to N.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/001_initial.sql")];
+const MIGRATIONS: &[&str] = &[include_str!("migrations/001_initial.sql"), SEARCH_SCHEMA];
+
+// Creates the search tables, which repair_search does again. A later migration that changes
+// them has to put what makes them as they are then here.
+const SEARCH_SCHEMA: &str = include_str!("migrations/002_search.sql");
+
+// The first schema version that has the search tables.
+const SEARCH_SCHEMA_VERSION: u32 = 2;
 
 // The schema version this build creates and understands.
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -106,7 +113,8 @@ pub fn create(path: &Path) -> Result<Connection, DbError> {
 
 // Opens the workspace database at `path`, bringing its schema up to date. Checks that the
 // file is one, and that it isn't damaged, before changing anything in it: a file of another
-// app, of a newer version of this one, or a damaged one, is refused as it is.
+// app, of a newer version of this one, or a damaged one, is refused as it is. Only when
+// nothing but the search index is damaged, it is made anew.
 pub fn open(path: &Path) -> Result<Connection, DbError> {
     if !path.is_file() {
         return Err(DbError::Missing);
@@ -115,7 +123,10 @@ pub fn open(path: &Path) -> Result<Connection, DbError> {
     // Without SQLITE_OPEN_CREATE, so a file deleted in the meantime isn't made anew.
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let mut conn = Connection::open_with_flags(path, flags)?;
-    verify(&conn)?;
+    match verify(&conn) {
+        Err(DbError::Damaged) => repair_search(&mut conn)?,
+        checked => checked?,
+    }
     configure(&conn)?;
     migrate(&mut conn)?;
     Ok(conn)
@@ -137,7 +148,22 @@ pub fn check(path: &Path) -> Result<(), DbError> {
 // understands, and SQLite's integrity check finds nothing. The check is `quick_check`,
 // which reads every page but skips comparing indexes with their tables: a damaged file is
 // found, in a fraction of the time `integrity_check` takes.
+//
+// The schema table is checked by itself too, for the list of free pages. SQLite may leave
+// that out of the whole check when the database has a virtual table, as the search index is:
+// it takes the table's missing root page for a sign that it checks only some tables.
 fn verify(conn: &Connection) -> Result<(), DbError> {
+    identify(conn)?;
+    let problems = find_problems(conn)?;
+    if !problems.is_empty() {
+        log::warn!("the workspace database is damaged: {}", problems.join("; "));
+        return Err(DbError::Damaged);
+    }
+    Ok(())
+}
+
+// Checks that the database is a workspace's, of a version this build understands.
+fn identify(conn: &Connection) -> Result<(), DbError> {
     // Reading the header is the first access, which is where SQLite notices a file that
     // isn't a database at all.
     let application_id: i32 = conn.pragma_query_value(None, "application_id", |row| row.get(0)).map_err(damaged)?;
@@ -149,22 +175,73 @@ fn verify(conn: &Connection) -> Result<(), DbError> {
     if found > SCHEMA_VERSION {
         return Err(DbError::TooNew { found, supported: SCHEMA_VERSION });
     }
+    Ok(())
+}
 
-    // One row saying "ok", or a row per problem found.
+// What SQLite's integrity check finds, a line per problem.
+fn find_problems(conn: &Connection) -> Result<Vec<String>, DbError> {
+    // The statements themselves are sound, so a plain SQL error means that SQLite couldn't make
+    // sense of a table, as when the search index has lost its settings.
+    let unreadable = |err: rusqlite::Error| match err.sqlite_error_code() {
+        Some(ErrorCode::Unknown) => {
+            log::warn!("the workspace database can't be checked: {err}");
+            DbError::Damaged
+        }
+        _ => damaged(err),
+    };
+
+    // One row saying "ok", or rows of problems. Without the number it stops at 100 of them.
     let mut problems = Vec::new();
-    let mut stmt = conn.prepare("PRAGMA quick_check").map_err(damaged)?;
-    let mut rows = stmt.query([]).map_err(damaged)?;
-    while let Some(row) = rows.next().map_err(damaged)? {
-        let line: String = row.get(0)?;
-        if line != "ok" {
-            problems.push(line);
+    for check in ["PRAGMA quick_check(1000000)", "PRAGMA quick_check(sqlite_schema)"] {
+        let mut stmt = conn.prepare(check).map_err(unreadable)?;
+        let mut rows = stmt.query([]).map_err(unreadable)?;
+        while let Some(row) = rows.next().map_err(unreadable)? {
+            let text: String = row.get(0).map_err(unreadable)?;
+            // A heading comes before the problems of a database file.
+            problems.extend(text.lines().filter(|line| *line != "ok" && !line.starts_with("*** in database")).map(String::from));
         }
     }
-    if !problems.is_empty() {
-        log::warn!("the workspace database is damaged: {}", problems.join("; "));
+    Ok(problems)
+}
+
+// Repairs a database in which only the search tables are damaged, by making them anew,
+// empty: everything in them follows from the pages, which are indexed again when the
+// workspace opens (see search.rs). Damaged when anything else is, and the file is then left
+// as it was.
+//
+// SQLite can't drop a table whose pages it can't read. So the tables are only taken out of
+// the schema, which leaves their pages in the file with nothing using them. If that is all
+// the integrity check still finds, the rest is sound, and VACUUM writes the file again
+// without those pages.
+fn repair_search(conn: &mut Connection) -> Result<(), DbError> {
+    if identify(conn).is_err() || user_version(conn)? < SEARCH_SCHEMA_VERSION {
         return Err(DbError::Damaged);
     }
-    Ok(())
+
+    // Dropped without a commit, the transaction changes nothing.
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(damaged)?;
+    tx.execute_batch(
+        r"PRAGMA writable_schema = ON;
+          DELETE FROM sqlite_schema
+          WHERE tbl_name IN ('local_page_texts', 'local_page_index') OR tbl_name LIKE 'local\_page\_index\_%' ESCAPE '\';
+          PRAGMA writable_schema = RESET;",
+    )
+    .map_err(damaged)?;
+    let unused = |line: &String| line.starts_with("Page ") && line.ends_with(": never used");
+    if !find_problems(&tx)?.iter().all(unused) {
+        return Err(DbError::Damaged);
+    }
+    tx.execute_batch(SEARCH_SCHEMA).map_err(damaged)?;
+    tx.commit().map_err(damaged)?;
+    log::warn!("only the search index was damaged: it is made anew");
+
+    // The workspace is sound by now. Without this, the file only stays larger than it has to
+    // be, and the next open finds the unused pages and tries again.
+    if let Err(err) = conn.execute_batch("VACUUM") {
+        log::warn!("couldn't compact the workspace database: {err}");
+        return Ok(());
+    }
+    verify(conn)
 }
 
 // SQLite's errors for a file it can't read as a database become Damaged.

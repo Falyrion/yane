@@ -378,3 +378,60 @@ describe('media', () => {
     }
   })
 })
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+describe('searchPages', () => {
+  const doc = (...blocks: unknown[]) => JSON.stringify({ type: 'doc', content: blocks })
+  const paragraph = (...texts: string[]) => ({ type: 'paragraph', content: texts.map((text) => ({ type: 'text', text })) })
+  const found = async (typed: string, limit = 25) => (await store.searchPages(typed, limit)).map((hit) => hit.uuid)
+  const plain = (parts: { text: string }[]) => parts.map((part) => part.text).join('')
+
+  it('finds pages with every word across title and content, titles first', async () => {
+    await store.createPage(newPage('body', null, { title: 'Plans', content: doc(paragraph('the budget for Q3')) }))
+    await store.createPage(newPage('title', null, { title: 'Budget', content: doc(paragraph('numbers for Q3')) }))
+    await store.createPage(newPage('other', null, { title: 'Budget' }))
+    expect(await found('budg q3')).toEqual(['title', 'body'])
+    expect(await found('udget')).toEqual([])
+    expect(await found('budget', 1)).toHaveLength(1)
+  })
+
+  it('matches whatever the case and accents, and takes anything typed', async () => {
+    await store.createPage(newPage('p1', null, { content: doc(paragraph('Müller uses C++')) }))
+    for (const typed of ['MULLER', 'müll', 'C++', '"muller', 'uses ++']) expect(await found(typed)).toEqual(['p1'])
+    for (const typed of ['', ' ', '"', '++']) expect(await found(typed)).toEqual([])
+  })
+
+  it('reads blocks apart, formatted words whole, and the text on boards', async () => {
+    const scene = JSON.stringify({ shapes: [{ type: 'pen' }, { type: 'text', text: 'label' }] })
+    await store.createPage(newPage('note', null, {
+      content: doc(paragraph('no', 'te', 'book'), paragraph('second')),
+      boards: [{ uuid: 'b1', scene, contentVersion: 1 }],
+    }))
+    const items = [{ type: 'stickyNote', text: 'first' }, { type: 'rect', text: 'shape' }]
+    await store.createPage(newPage('board', null, { type: 'whiteboard', content: JSON.stringify({ version: 1, items }) }))
+    expect(await found('notebook')).toEqual(['note'])
+    expect(await found('second')).toEqual(['note'])
+    expect(await found('label')).toEqual(['note'])
+    expect(await found('shape')).toEqual(['board'])
+
+    await store.savePageContent('note', save('{ damaged'))
+    expect(await found('notebook')).toEqual([])
+  })
+
+  it('shows what was found and where', async () => {
+    const long = `${'before '.repeat(50)}the budget plan ${'after '.repeat(50)}`
+    await store.createPage(newPage('p1', null, { title: 'My budget', content: doc(paragraph(long)) }))
+    await store.createPage(newPage('p2', null, { title: 'Holiday', content: doc(paragraph('First'), paragraph('line')) }))
+
+    const [hit] = await store.searchPages('budg', 25)
+    expect(hit.title).toEqual([{ text: 'My ', hit: false }, { text: 'budget', hit: true }])
+    expect(plain(hit.snippet)).toMatch(/^….*the budget plan.*…$/)
+    expect(hit.snippet.filter((part) => part.hit)).toEqual([{ text: 'budget', hit: true }])
+
+    // Only the title has it: the snippet is the beginning of the content.
+    expect((await store.searchPages('holiday', 25))[0].snippet).toEqual([{ text: 'First line', hit: false }])
+  })
+})

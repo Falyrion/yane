@@ -21,10 +21,12 @@ import type {
   PageLoad,
   PageMetaPatch,
   PageRow,
+  SearchHit,
   StoredBoard,
   WorkspaceStore,
 } from './workspaceStore'
 import { MEDIA_KINDS } from './workspaceStore'
+import { searchPagesIn } from './memorySearch'
 import { isMediaExt, isMediaUuid, splitMediaName } from './mediaName'
 
 interface MemoryPage {
@@ -221,6 +223,18 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     for (const [uuid, board] of this.boards) {
       if (board.pageUuid === pageUuid && !kept.has(uuid)) this.boards.delete(uuid)
     }
+  }
+
+  // ---------------------------------------------------------------------
+  // Search
+  // ---------------------------------------------------------------------
+
+  async searchPages(typed: string, limit: number): Promise<SearchHit[]> {
+    const pages = [...this.pages.values()].map(({ row, content }) => {
+      const scenes = [...this.boards.values()].filter((board) => board.pageUuid === row.uuid).map((board) => board.scene)
+      return { uuid: row.uuid, title: row.title, contents: [content, ...scenes] }
+    })
+    return searchPagesIn(pages, typed, limit)
   }
 
   // ---------------------------------------------------------------------

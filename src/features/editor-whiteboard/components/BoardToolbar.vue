@@ -586,8 +586,6 @@ onBeforeUnmount(() => {
 .board-toolbar__page-picker {
   position: absolute;
   display: flex;
-  box-shadow: var(--popover-shadow);
-  border-radius: var(--radius-xl);
 }
 
 .board-toolbar__sep {

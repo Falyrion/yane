@@ -104,8 +104,9 @@ fn creates_a_database_with_the_current_schema() {
     assert_eq!(
         tables,
         [
-            "embedded_boards", "favourites", "local_page_views", "local_recents", "local_state", "media",
-            "media_refs", "page_contents", "page_links", "pages", "settings", "workspace_meta",
+            "embedded_boards", "favourites", "local_page_index", "local_page_index_config", "local_page_index_data",
+            "local_page_index_docsize", "local_page_index_idx", "local_page_texts", "local_page_views", "local_recents",
+            "local_state", "media", "media_refs", "page_contents", "page_links", "pages", "settings", "workspace_meta",
         ]
     );
 }
@@ -404,5 +405,106 @@ fn values_outside_their_allowed_set_are_refused() {
     ];
     for sql in refused {
         assert!(conn.execute(sql, []).is_err(), "should be refused: {sql}");
+    }
+}
+
+#[test]
+fn a_workspace_from_before_search_gets_its_pages_indexed_when_opened() {
+    use crate::workspace::{database_path, OpenWorkspace, APP_DIR};
+    let dir = TempDir::new();
+    std::fs::create_dir_all(dir.0.join(APP_DIR)).unwrap();
+    {
+        let mut conn = Connection::open(database_path(&dir.0)).unwrap();
+        configure(&conn).unwrap();
+        conn.pragma_update(None, "application_id", APPLICATION_ID).unwrap();
+        run_migrations(&mut conn, &MIGRATIONS[..1]).unwrap();
+        add_page(&conn, "p1", None);
+        conn.execute(
+            "INSERT INTO page_contents VALUES ('p1', '{\"type\":\"doc\",\"content\":[{\"type\":\"text\",\"text\":\"words\"}]}', 1, 0)",
+            [],
+        )
+        .unwrap();
+        close(conn).unwrap();
+    }
+
+    let workspace = OpenWorkspace::open(&dir.0).unwrap();
+    assert_eq!(query_i64(&workspace.conn, "PRAGMA user_version"), SCHEMA_VERSION as i64);
+    assert_eq!(count(&workspace.conn, "local_page_index WHERE local_page_index MATCH 'words'"), 1);
+    workspace.close().unwrap();
+    // The index is part of what a copy holds.
+    assert!(check(&database_path(&dir.0)).is_ok());
+}
+
+// -----------------------------------------------------------------------------------------
+// Repairing the search tables
+// -----------------------------------------------------------------------------------------
+
+#[test]
+fn damage_is_repaired_only_when_it_is_in_the_search_tables() {
+    let dir = TempDir::new();
+    let conn = create(&dir.db()).unwrap();
+    for i in 0..20 {
+        let page = format!("page-{i}");
+        add_page(&conn, &page, None);
+        conn.execute("INSERT INTO page_contents VALUES (?1, ?2, 1, 0)", params![page, "content ".repeat(20)]).unwrap();
+        let words: String = (0..60).map(|n| format!("word{} ", i * 60 + n)).collect();
+        conn.execute("INSERT INTO local_page_texts (page_uuid, title, body) VALUES (?1, ?1, ?2)", params![page, words]).unwrap();
+    }
+    // Which table or index each page of the file belongs to.
+    let owners: Vec<(usize, String)> = conn
+        .prepare("SELECT pageno, (SELECT tbl_name FROM sqlite_schema s WHERE s.name = dbstat.name) FROM dbstat ORDER BY pageno")
+        .unwrap()
+        .query_map([], |row| Ok((row.get::<_, i64>(0)? as usize, row.get::<_, Option<String>>(1)?.unwrap_or_default())))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let page_size = query_i64(&conn, "PRAGMA page_size") as usize;
+    close(conn).unwrap();
+    let sound = std::fs::read(dir.db()).unwrap();
+
+    let is_search = |owner: &str| owner == "local_page_texts" || owner.starts_with("local_page_index");
+    assert!(owners.iter().filter(|(_, owner)| is_search(owner)).count() > 10);
+    assert!(owners.iter().filter(|(_, owner)| !is_search(owner)).count() > 10);
+    for (page, owner) in owners.iter().filter(|(page, _)| *page > 1) {
+        let mut bytes = sound.clone();
+        bytes[(page - 1) * page_size..page * page_size].fill(0xA5);
+        std::fs::write(dir.db(), &bytes).unwrap();
+
+        if is_search(owner) {
+            let conn = open(&dir.db()).unwrap_or_else(|err| panic!("page {page} of {owner} should be repaired: {err}"));
+            assert_eq!((count(&conn, "pages"), count(&conn, "page_contents")), (20, 20));
+            assert_eq!(count(&conn, "local_page_texts"), 0, "made anew");
+            assert_eq!(query_i64(&conn, "PRAGMA application_id"), APPLICATION_ID as i64);
+            assert_eq!(query_i64(&conn, "PRAGMA user_version"), SCHEMA_VERSION as i64);
+            conn.execute("INSERT INTO local_page_texts (page_uuid, title, body) VALUES ('page-0', '', 'again')", []).unwrap();
+            assert_eq!(count(&conn, "local_page_index WHERE local_page_index MATCH 'again'"), 1);
+            close(conn).unwrap();
+            assert!(check(&dir.db()).is_ok());
+        } else {
+            assert!(matches!(open(&dir.db()), Err(DbError::Damaged)), "page {page} of {owner} should be refused");
+            assert!(std::fs::read(dir.db()).unwrap() == bytes, "the file is left as it was");
+        }
+    }
+}
+
+#[test]
+fn a_workspace_with_a_damaged_search_index_opens_and_is_indexed_again() {
+    use crate::workspace::{create, database_path, OpenWorkspace};
+    for table in ["local_page_index_data", "local_page_index_config"] {
+        let dir = TempDir::new();
+        create(&dir.0, "Notes").unwrap();
+        let workspace = OpenWorkspace::open(&dir.0).unwrap();
+        add_page(&workspace.conn, "words", None);
+        workspace.close().unwrap();
+        OpenWorkspace::open(&dir.0).unwrap().close().unwrap(); // indexes the page
+        {
+            let conn = Connection::open(database_path(&dir.0)).unwrap();
+            assert_eq!(count(&conn, "local_page_index WHERE local_page_index MATCH 'words'"), 1);
+            conn.execute(&format!("DELETE FROM {table}"), []).unwrap();
+        }
+        assert!(matches!(check(&database_path(&dir.0)), Err(DbError::Damaged)), "{table}");
+
+        let workspace = OpenWorkspace::open(&dir.0).unwrap();
+        assert_eq!(count(&workspace.conn, "local_page_index WHERE local_page_index MATCH 'words'"), 1, "{table}");
     }
 }

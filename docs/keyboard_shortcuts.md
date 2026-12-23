@@ -6,7 +6,7 @@
 
 | Action | Shortcut |
 | --- | --- |
-| Search pages by title | `Mod-K` / Search notes in the sidebar |
+| Search pages by title and content | `Mod-K` / Search in the sidebar |
 | Move through the search results | `ArrowUp` / `ArrowDown` |
 | Open the highlighted result | `Enter` |
 | Close the search | `Esc` / click outside it |

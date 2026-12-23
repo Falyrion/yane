@@ -1114,6 +1114,30 @@ turns into the ring.
 }
 
 /* --------------------------------------------------------------------------
+Search match
+What a search found, when the note is opened from its results (see
+extensions/search-match): a background behind the words, and the ring of a
+selected block around equations, diagrams and other blocks.
+-------------------------------------------------------------------------- */
+
+.ProseMirror .search-match {
+  background: var(--note-search-match-background);
+  border-radius: 2px;
+}
+
+.ProseMirror .search-match-node:not(.whiteboard-block, .timeline-block, :has(> .whiteboard-block, > .timeline-block)) {
+  outline: 2px solid var(--note-block-ring-color-selected);
+  outline-offset: 2px;
+  border-radius: var(--note-block-radius);
+}
+
+.ProseMirror .search-match-node .wb,
+.ProseMirror .search-match-node .timeline {
+  outline: 2px solid var(--note-block-ring-color-selected);
+  outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
 Dragging over HTML embeds
 While anything is dragged (a block, text or files), the editor carries
 .is-dragging (see extensions/html-block/dragOverFrames) and the HTML blocks'

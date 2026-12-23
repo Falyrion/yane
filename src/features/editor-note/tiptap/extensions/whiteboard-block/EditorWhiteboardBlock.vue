@@ -30,6 +30,7 @@ import { STAGE_HEIGHT } from './canvas/constants'
 import { loadScene, saveScene, trackPendingSave } from './whiteboardBlockStore'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
 import { currentPageUuid } from '../page-context/PageContext'
+import { trackPendingEdits } from '@/features/pages'
 import { currentNotesRoot, onBeforeRootChange } from '@/features/workspace'
 
 // Only reveal the spinner if the scene read actually takes a moment, so a quick
@@ -119,6 +120,9 @@ async function flush() {
 // still active.
 const stopWatchingRoot = onBeforeRootChange(flush)
 
+// Before a search, which finds the text on boards too.
+const stopTrackingEdits = trackPendingEdits(flush)
+
 // And before this board is duplicated, so the copy has the latest edit too.
 let stopTrackingSave = props.node.attrs.src ? trackPendingSave(props.node.attrs.src, flush) : () => {}
 
@@ -135,6 +139,7 @@ function onScene(next) {
 onBeforeUnmount(() => {
   if (spinnerTimer) clearTimeout(spinnerTimer)
   stopWatchingRoot()
+  stopTrackingEdits()
   stopTrackingSave()
   void flush()
 })

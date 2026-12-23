@@ -63,13 +63,15 @@ Content besides media files is stored in a SQLite database `.yane/workspace.db`.
 | `settings` | The workspace's settings: one row per setting, its value as JSON. A setting that was never saved, or whose value is of the wrong type, uses its default, so adding a setting needs no change to the database and a broken value only resets that one setting |
 | `local_recents` | The state of this device: the last 30 opened pages |
 | `local_page_views` | How each whiteboard was last looked at |
-| `local_state` | The open tabs |
+| `local_state` | The open tabs, and which version of the search index the workspace has |
+| `local_page_texts` | The text of each page, for search (see [Search index](#search-index)) |
+| `local_page_index` | The full-text index over `local_page_texts` |
 
 A full definition of the tables can be found in [./src-tauri/src/db/migration](./src-tauri/src/db/migrations)
 
-Tables whose names start with `local_` hold the state of the device the workspace is used on, not workspace data. A future sync must leave them out.
+Tables whose names start with `local_` hold the state of the device the workspace is used on, or what the app works out from the workspace's data, not workspace data itself. A future sync must leave them out.
 
-Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed: the welcome page says so and offers to restore a backup (see [Backups](#backups)).
+Before anything else, opening a workspace runs SQLite's `quick_check` on its database. A damaged one (a file SQLite can't read as a database, or one the check finds errors in) isn't opened or changed, unless only its search index is damaged (see [Search index](#search-index)): the welcome page says so and offers to restore a backup (see [Backups](#backups)).
 
 While a workspace is open the app holds an OS lock on `.yane/workspace.lock`, so another instance of the app, on this computer or on another one sharing the folder, can't open it at the same time. The file itself may stay behind after the app closes: only the lock counts, and the OS drops it when the app ends, even after a crash. A second start of the app brings the running window to the front instead of opening another one.
 
@@ -130,6 +132,18 @@ templates/<any_name>/
 The app never changes or deletes a template once it is there.
 
 A page reference in a template works when the page it points at is in the same workspace. In another workspace it shows as a deleted page.
+
+### Search index
+
+The text of every page is kept in the table `local_page_texts`: its title, and its content as plain text. A full-text index over it (`local_page_index`, [using SQLite's FTS5](https://sqlite.org/fts5.html)) finds words by their beginning, regardless of case and accents.
+
+The Rust side works out a page's text on every save, in the same transaction. For a note it is the text of its blocks, including equations, diagram sources, timeline titles, the names of PDFs and the text on its embedded whiteboards. For a whiteboard it is the text of its labels, sticky notes and shapes. Emoji, the titles of referenced pages and the contents of PDF and HTML files don't count. When a page's content can't be read as JSON, the text it had before stays.
+
+A search finds the pages that have every word typed, or words that start with it, in their title and content together. A hit in the title counts more. The search dialog also lists pages with what was typed anywhere in their title, or in the title of a page above them.
+
+The index knows which pages match, not where. A page opened from the results is searched again by its editor, which goes to the first block or board item with the most of the words typed. A page with all of them in its title opens at its top instead.
+
+The index holds nothing that isn't in the pages, so it can always be made again. Opening a workspace indexes all its pages when it has no index yet, or one made by a version of the app that read text differently. When only the search tables are damaged, opening the workspace makes them anew instead of reporting the database as damaged. If the damage shows while the workspace is open, pages can still be changed and deleted, and the index is made again the next time the workspace is opened.
 
 ### Backups
 

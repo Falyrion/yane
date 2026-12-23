@@ -6,7 +6,7 @@ import type { JSONContent } from '@tiptap/core'
 import NoteBanner from '@/features/editor-note/components/NoteBanner.vue'
 import NoteMenu from '@/features/editor-note/components/NoteMenu.vue'
 import TipTapEditor from '@/features/editor-note/tiptap/TipTapEditor.vue'
-import { PageError, PageIcon, TopBar, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner } from '@/features/pages'
+import { PageError, PageIcon, TopBar, pendingSearchJump, syncPageLinks, takeSearchJump, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner } from '@/features/pages'
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
@@ -186,7 +186,8 @@ function commitTitle(uuid = props.uuid) {
 // -----------------------------------------------------------------------
 
 // The note's scroll position and caret stay with its tab, and are put back when the tab
-// is shown again. Only for switching tabs: a page opened any other way starts at its top.
+// is shown again. Only for switching tabs: a page opened any other way starts at its top,
+// or at what was searched for when it's opened from the search.
 
 const editorRef = ref<InstanceType<typeof TipTapEditor> | null>(null)
 
@@ -207,8 +208,19 @@ async function showPosition(uuid: string) {
   if (props.uuid !== uuid) return
   const tab = tabsStore.activeId
   shown = { tab, uuid }
-  await editorRef.value?.restorePosition(tabsStore.takeView(tab, uuid) as NotePosition | null)
+  const position = tabsStore.takeView(tab, uuid) as NotePosition | null
+  const typed = takeSearchJump(uuid)
+  if (typed && await editorRef.value?.showSearchMatch(typed)) return
+  if (props.uuid === uuid) await editorRef.value?.restorePosition(position)
 }
+
+// Opened from the search while it's on screen already: nothing loads, and it stays where it
+// is when there's nothing to show.
+watch(pendingSearchJump, (jump) => {
+  if (!jump || jump.uuid !== shown?.uuid) return
+  const typed = takeSearchJump(jump.uuid)
+  if (typed) void editorRef.value?.showSearchMatch(typed)
+})
 
 // This same view stays when one note follows another, so the note being left is dealt
 // with here. Its title usually commits by losing the focus (a click elsewhere); leaving

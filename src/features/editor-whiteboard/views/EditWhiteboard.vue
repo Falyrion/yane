@@ -2,11 +2,12 @@
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PageError, TopBar, readPageView, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
+import { PageError, TopBar, pendingSearchJump, readPageView, syncPageLinks, takeSearchJump, useContentFile, useDeletePage, writePageView } from '@/features/pages'
 import BoardCanvas from '@/features/editor-whiteboard/components/BoardCanvas.vue'
 import BoardMenu from '@/features/editor-whiteboard/components/BoardMenu.vue'
 import { collectPageLinks } from '@/features/editor-whiteboard/items/pageReference'
 import { Board } from '@/features/editor-whiteboard/model/board'
+import { findItem } from '@/features/editor-whiteboard/model/boardSearch'
 import { parseCamera } from '@/features/editor-whiteboard/model/camera'
 import { EMPTY_SCENE_JSON, isScene, parseScene, serializeScene } from '@/features/editor-whiteboard/model/scene'
 import { withArrowsRouted } from '@/features/editor-whiteboard/tools/links'
@@ -38,6 +39,7 @@ function openPage(uuid: string) {
 const board = shallowRef<Board | null>(null)
 const boardKey = ref(0) // a new canvas for every opened board
 const initialCamera = shallowRef<Camera | null>(null)
+const initialItem = shallowRef<BoardItem | null>(null) // what a search found the board by
 const canvas = ref<InstanceType<typeof BoardCanvas> | null>(null)
 const buildingLarge = ref(false)
 const openUuid = ref('') // the page the open board belongs to, as the route moves on first
@@ -84,6 +86,8 @@ async function openBoard(uuid: string, text: string) {
   const next = new Board(scene)
   stopWatchingBoard = next.subscribe(() => markDirty())
   initialCamera.value = savedView
+  const typed = takeSearchJump(uuid)
+  initialItem.value = typed ? findItem(scene.items as BoardItem[], typed) : null
   openUuid.value = uuid
   board.value = next
   boardKey.value++
@@ -91,6 +95,14 @@ async function openBoard(uuid: string, text: string) {
   await new Promise<void>((resolve) => { finishOpening = resolve })
   if (token === openToken) buildingLarge.value = false
 }
+
+// Opened from the search while it's on screen already, so nothing loads.
+watch(pendingSearchJump, (jump) => {
+  if (!jump || !board.value || jump.uuid !== openUuid.value) return
+  const typed = takeSearchJump(jump.uuid)
+  const item = typed && findItem(board.value.scene.items as BoardItem[], typed)
+  if (item) canvas.value?.showItem(item)
+})
 
 function onCanvasSettled() {
   finishOpening?.()
@@ -188,6 +200,7 @@ onBeforeUnmount(() => {
         :board="board"
         :page-uuid="openUuid"
         :initial-camera="initialCamera"
+        :initial-item="initialItem"
         @settled="onCanvasSettled"
         @update:camera="onCameraChange"
         @open-page="openPage"

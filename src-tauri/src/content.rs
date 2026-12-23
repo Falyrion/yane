@@ -3,17 +3,20 @@
 // gone reports false and changes nothing, links to pages that don't exist are dropped, and
 // times are set here.
 //
-// A page's body, its links and the refs to the media it uses (worked out in media.rs) are
-// saved in one transaction, so they always match. Saving or deleting an embedded board updates
-// its note's media refs too, as the images on a board count for the note it's in.
+// A page's body, its links, the refs to the media it uses (worked out in media.rs) and its
+// text in the search index (search.rs) are saved in one transaction, so they always match.
+// Saving or deleting an embedded board updates its note's media refs and text too, as the
+// images and text on a board count for the note it's in.
 // The functions take the connection and the time, so the tests can run them directly; the
 // commands at the end only add the open workspace and the clock.
 
 use crate::media::refresh_page_media;
 use crate::pages::{immediate, page_exists, page_row, set_links, PageRow};
+use crate::search::index_page;
 use crate::workspace::{with_open_workspace, WorkspaceError};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
 // -----------------------------------------------------------------------------------------
@@ -53,6 +56,54 @@ pub struct LoadedBoard {
 }
 
 // -----------------------------------------------------------------------------------------
+// What follows from a page's content
+// -----------------------------------------------------------------------------------------
+
+// A page's body and its embedded boards, parsed.
+pub(crate) struct PageJson {
+    // None when it didn't parse.
+    pub body: Option<Value>,
+    pub boards: Vec<Value>,
+    // Whether the body and every board parsed. If not, what they hold isn't fully known.
+    pub complete: bool,
+}
+
+impl PageJson {
+    pub fn read(conn: &Connection, page: &str) -> rusqlite::Result<Self> {
+        let mut json = PageJson { body: None, boards: Vec::new(), complete: true };
+        let body: Option<String> = conn
+            .query_row("SELECT content FROM page_contents WHERE page_uuid = ?1", [page], |row| row.get(0))
+            .optional()?;
+        if let Some(body) = body {
+            json.body = json.parse(&body);
+        }
+
+        // By uuid, so the same boards always read in the same order.
+        let mut stmt = conn.prepare("SELECT scene FROM embedded_boards WHERE page_uuid = ?1 ORDER BY uuid")?;
+        let mut rows = stmt.query([page])?;
+        while let Some(row) = rows.next()? {
+            let board = json.parse(&row.get::<_, String>(0)?);
+            json.boards.extend(board);
+        }
+        Ok(json)
+    }
+
+    fn parse(&mut self, text: &str) -> Option<Value> {
+        let value = serde_json::from_str(text).ok();
+        self.complete &= value.is_some();
+        value
+    }
+}
+
+// Works out again what follows from a page's content, after its body or one of its boards
+// changed: the media it uses and its text in the search index.
+pub(crate) fn refresh_derived(conn: &Connection, page: &str, now: i64) -> rusqlite::Result<()> {
+    let json = PageJson::read(conn, page)?;
+    refresh_page_media(conn, page, &json, now)?;
+    index_page(conn, page, &json)
+}
+
+// -----------------------------------------------------------------------------------------
 // Page bodies and links
 // -----------------------------------------------------------------------------------------
 
@@ -71,9 +122,9 @@ pub fn load_page(conn: &Connection, uuid: &str) -> Result<PageLoad, WorkspaceErr
     Ok(PageLoad::Ok { page: Box::new(page), content, content_version })
 }
 
-// Replaces a page's body, links and media refs, and counts as a change to it. False when the
-// page doesn't exist: this never creates one, so a save that comes in after a delete can't
-// bring the page back.
+// Replaces a page's body and links, with what follows from the body, and counts as a change
+// to it. False when the page doesn't exist: this never creates one, so a save that comes in
+// after a delete can't bring the page back.
 pub fn save_page_content(conn: &Connection, uuid: &str, save: &ContentSave, now: i64) -> Result<bool, WorkspaceError> {
     let tx = immediate(conn)?;
     let changed = tx.execute(
@@ -85,7 +136,7 @@ pub fn save_page_content(conn: &Connection, uuid: &str, save: &ContentSave, now:
     }
     tx.execute("UPDATE pages SET updated_at = ?2 WHERE uuid = ?1", params![uuid, now])?;
     set_links(&tx, uuid, &save.links)?;
-    refresh_page_media(&tx, uuid, now)?;
+    refresh_derived(&tx, uuid, now)?;
     tx.commit()?;
     Ok(true)
 }
@@ -148,7 +199,7 @@ pub fn save_board(conn: &Connection, page: &str, uuid: &str, board: &StoredBoard
         params![uuid, page, board.scene, board.content_version, now],
     )?;
     if changed > 0 {
-        refresh_page_media(&tx, page, now)?;
+        refresh_derived(&tx, page, now)?;
     }
     tx.commit()?;
     Ok(changed > 0)
@@ -169,7 +220,7 @@ pub fn delete_boards_except(conn: &Connection, page: &str, keep: &[String], now:
         deleted = true;
     }
     if deleted {
-        refresh_page_media(&tx, page, now)?;
+        refresh_derived(&tx, page, now)?;
     }
     tx.commit()?;
     Ok(())
