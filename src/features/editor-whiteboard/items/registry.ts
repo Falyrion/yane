@@ -223,23 +223,3 @@ export function transformItem(item: BoardItem, m: Matrix): BoardItem {
 export function restyleItem(item: BoardItem): BoardItem {
   return typeOf(item)?.restyled?.(item) ?? item
 }
-
-// Every media file a board's items may need, by filename, which is what cleanup has to
-// keep. A kind this build doesn't know could name its files in any field, so for those
-// every string counts: keeping a stray file is cheap, and deleting a real one isn't.
-export function collectMediaRefs(items: unknown[]): Set<string> {
-  const refs = new Set<string>()
-  const addStrings = (value: unknown) => {
-    if (typeof value === 'string') refs.add(value)
-    else if (Array.isArray(value)) value.forEach(addStrings)
-    else if (value && typeof value === 'object') Object.values(value).forEach(addStrings)
-  }
-
-  for (const item of items as BoardItem[]) {
-    if (!item || typeof item !== 'object') continue
-    const type = typeOf(item)
-    if (!type) addStrings(item)
-    else for (const ref of type.mediaRefs?.(item) ?? []) refs.add(ref)
-  }
-  return refs
-}

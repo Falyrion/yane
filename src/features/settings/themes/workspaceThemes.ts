@@ -6,7 +6,7 @@ import type { Theme } from '../model/types'
 import type { ThemeEntry } from './builtInThemes'
 import { customThemeId, isThemeFileName, themeDetails, themeName } from './themeFile'
 
-// The themes in the workspace's <root>/.yane/themes/ folder. Only the folder's own
+// The themes in the workspace's <root>/themes/ folder. Only the folder's own
 // .css files are themes; subfolders are left for a theme's fonts and images.
 
 export interface WorkspaceTheme extends ThemeEntry {

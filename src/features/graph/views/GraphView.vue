@@ -21,8 +21,8 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 // Every page as a dot, with a line between pages that reference each other. Pages come
-// from the tree and connections from graph.json, through their stores, so no page's own
-// file is read here, and the graph follows any change while it's open.
+// from the tree and connections from the links store (both kept in the workspace store),
+// so no page's body is read here, and the graph follows any change while it's open.
 
 const WHEEL_ZOOM_SPEED = 0.002
 const PINCH_ZOOM_SPEED = 0.01 // pinches report much smaller steps than a mouse wheel

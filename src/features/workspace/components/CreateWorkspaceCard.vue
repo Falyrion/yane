@@ -1,8 +1,9 @@
 <script setup lang="ts">
-  import { computed, onMounted, ref } from 'vue';
+  import { computed, onMounted, ref, watch } from 'vue';
   import { useRootPathStore } from '@/features/workspace/stores/rootPathStore';
   import { pathSeparator } from '@/features/workspace/model/workspaceConfig';
   import WorkspaceAlert from '@/features/workspace/components/WorkspaceAlert.vue';
+  import { locationRiskTitle, type LocationRisk } from '@/features/workspace/model/workspaceLocation';
   import { isTauri } from '@/shared/platform';
   import { useI18n } from 'vue-i18n';
 
@@ -34,6 +35,14 @@
     if (!parent.value || !trimmed) return null
     const sep = pathSeparator(parent.value)
     return parent.value.endsWith(sep) ? parent.value + trimmed : parent.value + sep + trimmed
+  })
+
+  // Whether the location is a risky place for a workspace (synced by a cloud service, or
+  // on a network drive). Only a warning: the workspace can still be created there.
+  const risk = ref<LocationRisk | null>(null)
+  watch(parent, async (folder) => {
+    const found = await rootPathStore.folderRisk(folder)
+    if (parent.value === folder) risk.value = found
   })
 
   async function changeLocation() {
@@ -92,6 +101,11 @@
         <template #path><span class="field__path">{{ target }}</span></template>
       </i18n-t>
     </div>
+
+    <WorkspaceAlert v-if="risk">
+      <p><strong>{{ locationRiskTitle(risk) }}</strong></p>
+      <p>{{ t('workspace.location.why') }} {{ t('workspace.location.createAdvice') }}</p>
+    </WorkspaceAlert>
 
     <WorkspaceAlert v-if="error">
       <p>{{ error }}</p>

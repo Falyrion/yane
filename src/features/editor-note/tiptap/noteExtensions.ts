@@ -24,7 +24,7 @@ import { TimelineBlock } from './extensions/timeline-block/TimelineBlock'
 import { PageReference } from './extensions/page-reference/PageReference'
 
 // The extensions that make up a note's document: every node, mark and attribute a
-// content.json can hold, and how each is read from and written to Markdown. The
+// note's body can hold, and how each is read from and written to Markdown. The
 // editor adds its tools on top of these (drag handles, menus, placeholders, ...),
 // and the Markdown import parses with them alone, so a page it creates holds
 // exactly what the editor can open.
@@ -65,16 +65,16 @@ export function noteExtensions(options: { dropcursor?: StarterKitOptions['dropcu
     Callout,
 
     // Block images. `Image` is the base image node with a Vue node view that
-    // resolves our stored `notes/<pageUuid>/<imgUuid>.<ext>` ref to a loadable
+    // resolves our stored `<uuid>.<ext>` file name in media/images/ to a loadable
     // asset URL (see extensions/image).
     Image,
 
     // A PDF icon and an editable name. Clicking the icon opens the PDF, stored in
-    // the page's pdf/ folder, in the system's viewer (see extensions/pdf-block).
+    // media/pdf/, in the system's viewer (see extensions/pdf-block).
     PdfBlock,
 
-    // A user's own HTML file with its scripts, in a sandboxed iframe, stored in the
-    // page's html/ folder. Only the slash menu adds one (see extensions/html-block).
+    // A user's own HTML file with its scripts, in a sandboxed iframe, stored in
+    // media/html/. Only the slash menu adds one (see extensions/html-block).
     HtmlBlock,
 
     // Inline + block math equations rendered with KaTeX. Registers the
@@ -91,8 +91,8 @@ export function noteExtensions(options: { dropcursor?: StarterKitOptions['dropcu
     TocBlock,
 
     // Konva-backed drawing block. Atom node whose Vue node view hosts the
-    // editor-agnostic WhiteboardBlockCanvas; the scene is stored in its own file
-    // next to the page (see extensions/whiteboard-block).
+    // editor-agnostic WhiteboardBlockCanvas; the scene is stored apart from the
+    // note's body, as a board of its page (see extensions/whiteboard-block).
     WhiteboardBlock,
 
     // Timeline of coloured bars over days to hundreds of millions of years. Atom

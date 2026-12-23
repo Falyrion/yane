@@ -91,9 +91,9 @@ function decodeRef(ref: string): string {
   }
 }
 
-// Copies one image or PDF the Markdown file shows into the page's folder, and
-// returns the name it's stored under, or null when it couldn't be found or copied.
-async function copyAsset(markdownPath: string, ref: string, pageUuid: string): Promise<string | null> {
+// Copies one image or PDF the Markdown file shows into media/, and returns the name it's
+// stored under, or null when it couldn't be found or copied.
+async function copyAsset(markdownPath: string, ref: string): Promise<string | null> {
   const reference = decodeRef(ref)
   const fileName = fileNameOf(reference)
   const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
@@ -102,7 +102,7 @@ async function copyAsset(markdownPath: string, ref: string, pageUuid: string): P
   try {
     const bytes = await invoke<ArrayBuffer>('read_import_asset', { markdownPath, reference })
     const file = new File([bytes], fileName, { type })
-    return ext === 'pdf' ? await savePdf(file, pageUuid) : await saveImage(file, pageUuid)
+    return ext === 'pdf' ? await savePdf(file) : await saveImage(file)
   } catch (err) {
     console.warn(`[import] couldn't copy "${reference}" for ${markdownPath}:`, err)
     return null
@@ -142,7 +142,7 @@ async function importFile(
 
   const stored = new Map<string, string | null>()
   for (const ref of localAssetRefs(note.doc)) {
-    const name = await copyAsset(file.path, ref, file.uuid)
+    const name = await copyAsset(file.path, ref)
     if (!name) context.missing.count++
     stored.set(ref, name)
   }

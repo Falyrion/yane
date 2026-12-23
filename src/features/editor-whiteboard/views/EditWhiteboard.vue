@@ -2,12 +2,10 @@
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { pruneImages } from '@/features/media'
-import { PageError, TopBar, readPageView, revealPageInExplorer, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
+import { PageError, TopBar, readPageView, syncPageLinks, useContentFile, useDeletePage, writePageView } from '@/features/pages'
 import BoardCanvas from '@/features/editor-whiteboard/components/BoardCanvas.vue'
 import BoardMenu from '@/features/editor-whiteboard/components/BoardMenu.vue'
 import { collectPageLinks } from '@/features/editor-whiteboard/items/pageReference'
-import { collectMediaRefs } from '@/features/editor-whiteboard/items/registry'
 import { Board } from '@/features/editor-whiteboard/model/board'
 import { parseCamera } from '@/features/editor-whiteboard/model/camera'
 import { EMPTY_SCENE_JSON, isScene, parseScene, serializeScene } from '@/features/editor-whiteboard/model/scene'
@@ -15,12 +13,11 @@ import { withArrowsRouted } from '@/features/editor-whiteboard/tools/links'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
 import type { BoardItem } from '@/features/editor-whiteboard/items/types'
 import type { Camera } from '@/features/editor-whiteboard/model/camera'
-import type { Scene } from '@/features/editor-whiteboard/model/scene'
 
 // The full-size whiteboard editor. A board fills the pane and never scrolls: the
 // canvas pans and zooms inside it. Its title and icon are edited in the top bar,
-// which is only editable once the page has loaded, since a save would otherwise
-// write over a meta.json that couldn't be read.
+// which is only editable once the page has loaded: a page that couldn't be opened
+// isn't changed.
 
 const props = defineProps<{
   uuid: string
@@ -54,17 +51,6 @@ let cameraTimer: ReturnType<typeof setTimeout> | undefined
 
 const nextPaint = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
 
-// Deletes the page's image files that the saved board doesn't use. It only runs when a
-// page opens or closes, so undo can still bring back a deleted image until then.
-// Anything wrong with the text throws, and then nothing gets deleted.
-function cleanUpImages(uuid: string, text: string) {
-  void pruneImages(uuid, () => {
-    const scene: unknown = JSON.parse(text)
-    if (!isScene(scene)) throw new Error('not a board')
-    return collectMediaRefs((scene as Scene).items)
-  })
-}
-
 // Takes the board off screen. From here until the next one opens, nothing can edit
 // or save it, so it can't get written over the page that's opening.
 function closeBoard() {
@@ -81,7 +67,6 @@ async function openBoard(uuid: string, text: string) {
   finishOpening?.()
   finishOpening = null
   closeBoard()
-  cleanUpImages(uuid, text)
 
   // Parsing blocks the page, so make sure the spinner is showing before it starts.
   if (text.length > LARGE_FILE_CHARS) {
@@ -93,8 +78,8 @@ async function openBoard(uuid: string, text: string) {
 
   const scene = parseScene(text)
   scene.items = withArrowsRouted(scene.items as BoardItem[])
-  // Opening a board also brings its entry in graph.json up to date, which adds a board
-  // that was never recorded and repairs one left behind by a crash after a save.
+  // Opening a board also brings its links up to date, which records those of a board made
+  // from a template (created without them). Links that are as recorded aren't saved again.
   void syncPageLinks(uuid, collectPageLinks(scene.items as BoardItem[]))
   const next = new Board(scene)
   stopWatchingBoard = next.subscribe(() => markDirty())
@@ -117,7 +102,6 @@ const { loading, showSpinner, loadError, retryLoad, markDirty } = useContentFile
   emptyContent: EMPTY_SCENE_JSON,
   isValidContent: isScene,
   onLoad: openBoard,
-  onLeave: cleanUpImages,
   // Written out only at save time: a board is too big to serialize on every edit.
   // Edits only reach this with a board open, and a missing one must throw rather than
   // ever save something empty over the file.
@@ -145,15 +129,13 @@ watch(loadError, (error) => {
 })
 
 // -----------------------------------------------------------------------
-// Camera: saved in view.json, so panning never marks the board itself as changed
+// Camera: saved as the page's view, so panning never marks the board itself as changed
 // -----------------------------------------------------------------------
 
 function saveCameraNow() {
   clearTimeout(cameraTimer)
   if (!unsavedCamera) return
-  void writePageView(openUuid.value, unsavedCamera).catch((error) => {
-    console.warn('[whiteboard] could not save the view:', error)
-  })
+  writePageView(openUuid.value, unsavedCamera)
   unsavedCamera = null
 }
 
@@ -190,7 +172,6 @@ onBeforeUnmount(() => {
           @update:show-grid="canvas?.setShowGrid($event)"
           @update:snap-to-grid="canvas?.setSnapToGrid($event)"
           @clear="canvas?.session.clearBoard()"
-          @reveal="revealPageInExplorer(props.uuid)"
           @delete="deletePage(props.uuid)"
           @close="close"
         />

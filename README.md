@@ -83,11 +83,9 @@ A feature-rich, all-in-one workspace that combines writing and visual thinking i
 
 Files are stored locally on your device. You own all your files and are responsible for them.
 
-[Read more about the data format and structure of files, workspaces and notes here](./docs/app_files.md).
+[Read more about the data format and structure of files, workspaces and notes here](./docs/data.md).
 
 The app does not currently have an integrated synchronization feature, as it works offline and does not require a user account. A synchronization option will be added at a later date.
-
-However, since each note is stored as an individual file on your device, you retain full control over them. You can synchronize your notes across your devices using any cloud storage service, such as Google Drive, Microsoft OneDrive, Dropbox, etc.
 
 # ✨ Translations
 
@@ -148,8 +146,6 @@ Versions follow the calendar: `YY.M.PATCH`. `26.12.0` is the first release in De
 The version is set in one place, `package.json`: `tauri.conf.json` reads it from there.
 
 The app finds updates through the newest GitHub release, so a release's tag must be its version, with or without a leading `v` (`v26.12.1`).
-
-A version number says when a release was made, not whether it can still read older workspaces. That is tracked separately by `formatVersion` in each workspace's `workspace.json` (see [Data format, app files](./docs/app_files.md#workspacejson-and-the-format-version)).
 
 ## Updates
 

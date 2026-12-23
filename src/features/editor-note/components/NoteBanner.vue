@@ -45,14 +45,14 @@ const src = ref('')
 let srcToken = 0
 
 watch(
-  () => [props.pageUuid, props.banner] as const,
-  async ([uuid, banner]) => {
+  () => props.banner,
+  async (banner) => {
     const token = ++srcToken
     if (!banner) {
       src.value = ''
       return
     }
-    const url = await resolveBannerSrc(uuid, banner.file)
+    const url = await resolveBannerSrc(banner.file)
     if (token === srcToken) src.value = url
   },
   { immediate: true },

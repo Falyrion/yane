@@ -6,21 +6,19 @@ import type { JSONContent } from '@tiptap/core'
 import NoteBanner from '@/features/editor-note/components/NoteBanner.vue'
 import NoteMenu from '@/features/editor-note/components/NoteMenu.vue'
 import TipTapEditor from '@/features/editor-note/tiptap/TipTapEditor.vue'
-import { PageError, PageIcon, TopBar, revealPageInExplorer, savePageExport, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner, type PageMeta } from '@/features/pages'
+import { PageError, PageIcon, TopBar, syncPageLinks, useContentFile, useDeletePage, useFilesStore, useTabsStore, type PageBanner } from '@/features/pages'
 import { EMPTY_DOC_JSON, isNoteDoc } from '@/features/editor-note/model/noteDoc'
 import type { NotePosition } from '@/features/editor-note/tiptap/notePosition'
 import { markdownFileName } from '@/features/editor-note/model/markdownExport'
 import LoadingSpinner from '@/shared/ui/LoadingSpinner.vue'
-import { BANNER_ACCEPT, cleanUpBannerFiles, isBannerFile, pruneHtml, pruneImages, prunePdfs, removeBanner, saveBanner } from '@/features/media'
+import { BANNER_ACCEPT, isBannerFile, saveBanner } from '@/features/media'
 import { isTauri } from '@/shared/platform'
-import { collectImageRefs } from '@/features/editor-note/tiptap/extensions/image/imageRefs'
-import { collectPdfRefs } from '@/features/editor-note/tiptap/extensions/pdf-block/pdfRefs'
-import { collectHtmlRefs } from '@/features/editor-note/tiptap/extensions/html-block/htmlRefs'
 import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-reference/pageLinks'
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { savePageAsTemplate } from '@/features/templates'
 import { downloadTextFile } from '@/shared/downloadFile'
+import { saveMarkdownExport } from '@/features/editor-note/exportMarkdown'
 import './notePrint.css'
 import { useI18n } from 'vue-i18n'
 
@@ -49,18 +47,16 @@ function openPage(uuid: string, inNewTab = false) {
 // -----------------------------------------------------------------------
 
 // useContentFile loads the page when the uuid changes and debounce-saves edits to
-// its content.json. Switching notes / leaving the view flushes pending saves. The
+// the workspace store. Switching notes / leaving the view flushes pending saves. The
 // content is the TipTap document as a JSON string.
-// Garbage-collect a page's on-disk assets (images, PDFs, HTML files and whiteboard-block boards) by
-// deleting any file the page no longer references. Runs on page load and on leave
-// (see useContentFile), never on the live edit, so undo can still restore a
-// just-deleted asset until you leave or reopen the page (its undo history is
-// cleared on switch anyway). An unparseable doc must never read as "references
-// nothing", so it skips the cleanup rather than falling back to an empty one.
-function pruneAssets(uuid: string, doc: JSONContent) {
-  void pruneImages(uuid, () => collectImageRefs(doc))
-  void prunePdfs(uuid, () => collectPdfRefs(doc))
-  void pruneHtml(uuid, () => collectHtmlRefs(doc))
+// Deletes the boards of whiteboard blocks the page no longer has. Runs on page load and
+// on leave (see useContentFile), never on the live edit, so undo can still restore a
+// just-deleted block until you leave or reopen the page (its undo history is cleared on
+// switch anyway). An unparseable doc must never read as "references nothing", so it
+// skips the cleanup rather than falling back to an empty one. Media files need nothing
+// here: the workspace store works out which ones the page uses, and collects the rest
+// after a grace period.
+function pruneBoards(uuid: string, doc: JSONContent) {
   void pruneUnreferencedBoards(uuid, doc)
 }
 
@@ -74,30 +70,20 @@ function parseNote(raw: string): JSONContent | null {
   }
 }
 
-// Opening a note also brings its entry in graph.json up to date, which adds a note
-// that was never recorded and repairs one left behind by a crash after a save.
-//
-// The banner is checked first, since it lives in meta.json rather than the body:
-// banner files meta.json doesn't name are left over from a crash and deleted, and an
-// index node whose banner copy went stale (e.g. index.json restored from its backup)
-// is brought in line, or the next title edit would write the stale copy back.
-function onNoteLoaded(uuid: string, raw: string, loaded: PageMeta) {
+// Opening a note also brings its links up to date, which records those of a note made
+// from a template (created without them). Links that are as recorded aren't saved again.
+function onNoteLoaded(uuid: string, raw: string) {
   void showPosition(uuid)
-  void cleanUpBannerFiles(uuid, loaded.banner?.file ?? null)
-  const node = filesStore.findPage(uuid)
-  if (node && JSON.stringify(node.banner) !== JSON.stringify(loaded.banner)) {
-    void filesStore.setPageMeta(uuid, { title: loaded.title, icon: loaded.icon, banner: loaded.banner })
-  }
 
   const doc = parseNote(raw)
   if (!doc) return
-  pruneAssets(uuid, doc)
+  pruneBoards(uuid, doc)
   void syncPageLinks(uuid, collectPageLinks(doc))
 }
 
 function onNoteLeft(uuid: string, raw: string) {
   const doc = parseNote(raw)
-  if (doc) pruneAssets(uuid, doc)
+  if (doc) pruneBoards(uuid, doc)
 }
 
 const { content, meta: loadedMeta, flush, loading, showSpinner, loadError, retryLoad } = useContentFile(() => props.uuid, {
@@ -114,11 +100,11 @@ const deletePage = useDeletePage()
 const node = computed(() => filesStore.findPage(props.uuid))
 
 // -----------------------------------------------------------------------
-// Title + icon: meta.json is the source of truth
+// Title + icon: the page tree is the source of truth
 // -----------------------------------------------------------------------
 
-// The live copy driving the header, taken from meta.json on load and on note
-// switch. Edits go through the store, which saves meta.json and updates the index
+// The live copy driving the header, taken from the loaded page on load and on note
+// switch. Edits go through the files store, which saves them and updates the tree
 // node (sidebar + reference blocks).
 const meta = reactive<{ title: string, icon?: string, banner?: PageBanner }>({ title: t('common.untitled'), icon: undefined, banner: undefined })
 
@@ -160,9 +146,9 @@ watch(titleEl, (el, _prev, onCleanup) => {
   onCleanup(() => observer.disconnect())
 })
 
-// Take the header from meta.json whenever a page is loaded. A note that was just
+// Take the header from the loaded page whenever one is loaded. A note that was just
 // created opens with an empty title field (its placeholder reads "Untitled") and
-// the caret in it, so the name can be typed straight away; meta.json already says
+// the caret in it, so the name can be typed straight away; its saved title already says
 // "Untitled", which commitTitle puts back if the field is left empty.
 watch(
   loadedMeta,
@@ -181,8 +167,8 @@ watch(
   { immediate: true },
 )
 
-// Commit the title edit: update the page meta (source of truth), persist the
-// file, and propagate to the index. A blank or unchanged title reverts, which is
+// Commit the title edit: update the header and save it through the files store,
+// which updates the tree too. A blank or unchanged title reverts, which is
 // how a new note's empty title becomes "Untitled".
 function commitTitle(uuid = props.uuid) {
   const name = title.value.trim()
@@ -312,8 +298,8 @@ function onEditorLeaveTop() {
 // Page icon (emoji)
 // -----------------------------------------------------------------------
 
-// The icon above the title edits the page's own meta (source of truth); applyMeta
-// then persists the file and propagates to the index. Clicking the icon toggles
+// The icon above the title edits the page's icon; applyMeta saves it through the
+// files store, which updates the tree too. Clicking the icon toggles
 // a popover with the shared EmojiPicker.
 
 const showIconPicker = ref(false)
@@ -356,7 +342,7 @@ function openIconPicker() {
 //
 // `bannerBusy` covers a save in progress. `bannerBroken` is set when the image file
 // failed to load (e.g. it was deleted by hand), so the page shows as having none
-// and offers "Add banner" again; meta.json is left alone, in case the file returns.
+// and offers "Add banner" again; the page keeps naming it, in case the file returns.
 const bannerBusy = ref(false)
 const bannerBroken = ref(false)
 const hasBanner = computed(() => !!meta.banner && !bannerBroken.value)
@@ -397,14 +383,10 @@ async function setBannerImage(file: File) {
   }
 
   const uuid = props.uuid
-  let saved: PageBanner | undefined
   bannerBusy.value = true
   try {
-    const name = await saveBanner(file, uuid, (name) => {
-      saved = { file: name, offsetY: 50 }
-      return filesStore.setPageMeta(uuid, { banner: saved })
-    })
-    if (!name) throw new Error('meta.json could not be written')
+    const saved: PageBanner = { file: await saveBanner(file), offsetY: 50 }
+    if (!(await filesStore.setPageMeta(uuid, { banner: saved }))) throw new Error('the banner could not be set')
     if (props.uuid === uuid) meta.banner = saved
   } catch (err) {
     console.error(`[banner] couldn't save the banner of ${uuid}:`, err)
@@ -414,10 +396,10 @@ async function setBannerImage(file: File) {
   }
 }
 
-// Removes the banner and deletes its file. There's no undo.
+// Removes the banner. Its file is collected once no page has used it for a while.
 async function removePageBanner() {
   const uuid = props.uuid
-  const removed = await removeBanner(uuid, () => filesStore.setPageMeta(uuid, { banner: undefined }))
+  const removed = await filesStore.setPageMeta(uuid, { banner: undefined })
   if (removed && props.uuid === uuid) meta.banner = undefined
 }
 
@@ -431,25 +413,26 @@ function repositionBanner(offsetY: number) {
 // Export
 // -----------------------------------------------------------------------
 
-// Saves the note as <title>.md in its page folder, next to its images/, and shows
-// it in the file explorer. Exporting again replaces the file. The browser build has no
-// page folder, so there it's downloaded instead (without the images).
+// Saves the note as a Markdown file where the user picks, with copies of the images and
+// PDFs it shows next to it, and shows it in the file explorer (see exportMarkdown.ts).
+// The browser build has no folders to write to, so there it's downloaded instead
+// (without the images).
 async function exportMarkdown() {
   const uuid = props.uuid
   const title = meta.title
-  const markdown = editorRef.value?.toMarkdown({
+  const exported = editorRef.value?.toMarkdown({
     title,
     pageTitle: (pageId: string) => filesStore.findPage(pageId)?.title ?? null,
   })
-  if (markdown == null) return
+  if (exported == null) return
 
   if (!isTauri()) {
-    downloadTextFile(markdownFileName(title), markdown, 'text/markdown')
+    downloadTextFile(markdownFileName(title), exported.text, 'text/markdown')
     return
   }
 
   try {
-    await savePageExport(uuid, markdownFileName(title), markdown)
+    await saveMarkdownExport(markdownFileName(title), exported)
   } catch (err) {
     console.error(`[export] couldn't export ${uuid} as Markdown:`, err)
     await notifyError(t('editorNote.errors.exportTitle'), t('editorNote.errors.exportMarkdown'))
@@ -585,7 +568,7 @@ onBeforeUnmount(() => {
 
     <!-- --------------------------------------------------------------------
     Loading overlay
-    -> Covers the editor pane while the page is read from disk and the
+    -> Covers the editor pane while the page is read from the store and the
        editor swaps in its document, so a slow (large) page shows a spinner
        instead of the previous page's stale content. Positioned against
        .main-content (the pane), so it fills the visible area and stays put
@@ -608,7 +591,6 @@ onBeforeUnmount(() => {
           @export-markdown="exportMarkdown"
           @export-pdf="printNote"
           @save-template="saveAsTemplate"
-          @reveal="revealPageInExplorer(props.uuid)"
           @delete="deletePage(props.uuid)"
           @close="close"
         />
@@ -753,12 +735,6 @@ onBeforeUnmount(() => {
      layout, so the editor's parts are still flex items of <main>. */
   .note-editor {
     display: contents;
-  }
-
-  .new-line-button {
-    height: 200px;
-    width: 100%;
-    /* background: red; */
   }
 
 /* --------------------------------------------------------------------------

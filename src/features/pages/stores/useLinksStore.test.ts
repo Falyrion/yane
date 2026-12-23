@@ -1,84 +1,89 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-
-vi.mock('@/features/pages/persistence', () => ({
-  readGraph: vi.fn(async () => null),
-  writeGraph: vi.fn(async () => true),
-}))
-
-import { readGraph, writeGraph } from '@/features/pages/persistence'
+import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import { useLinksStore } from './useLinksStore'
 
-beforeEach(() => {
+let db: MemoryWorkspaceStore
+
+async function addPages(...uuids: string[]) {
+  for (const uuid of uuids) {
+    await db.createPage({ uuid, type: 'note', title: uuid, parentUuid: null, sortKey: 'a0', content: '{}', contentVersion: 1, links: [] })
+  }
+}
+
+beforeEach(async () => {
   setActivePinia(createPinia())
-  vi.clearAllMocks()
+  db = new MemoryWorkspaceStore()
+  setActiveWorkspaceStore(db)
+  await addPages('a', 'b', 'c', 'd')
 })
 
 describe('loading', () => {
-  it('holds what graph.json has', async () => {
-    vi.mocked(readGraph).mockResolvedValueOnce({ a: ['b'] })
+  it('holds what the workspace store has', async () => {
+    await db.savePageLinks('a', ['b'])
     const store = useLinksStore()
     await store.load()
     expect(store.links).toEqual({ a: ['b'] })
   })
 
-  it('starts empty without a usable file, and writes nothing for it', async () => {
+  it('starts empty when the links cannot be read', async () => {
     const store = useLinksStore()
-    await store.setPageLinks('old', ['workspace'])
-    vi.mocked(writeGraph).mockClear()
+    store.recordPageLinks('old', ['workspace'])
+    vi.spyOn(db, 'loadLinks').mockRejectedValueOnce(new Error('disk I/O error'))
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
 
     await store.load()
     expect(store.links).toEqual({})
-    expect(writeGraph).not.toHaveBeenCalled()
+  })
+})
+
+describe('recordPageLinks', () => {
+  it('only updates what is held, as the save has stored them already', async () => {
+    const store = useLinksStore()
+    store.recordPageLinks('a', ['c', 'b'])
+    expect(store.links).toEqual({ a: ['b', 'c'] })
+    expect(await db.loadLinks()).toEqual({})
   })
 })
 
 describe('setPageLinks', () => {
-  it('updates the links and writes them', async () => {
+  it('saves the links to the store and holds them', async () => {
     const store = useLinksStore()
     await store.setPageLinks('a', ['b'])
     expect(store.links).toEqual({ a: ['b'] })
-    expect(writeGraph).toHaveBeenCalledWith({ a: ['b'] })
+    expect(await db.loadLinks()).toEqual({ a: ['b'] })
   })
 
-  it("doesn't write when the page's list is unchanged", async () => {
+  it("doesn't save when the page's list is unchanged", async () => {
     const store = useLinksStore()
     await store.setPageLinks('a', ['b', 'c'])
-    vi.mocked(writeGraph).mockClear()
+    const saving = vi.spyOn(db, 'savePageLinks')
 
     await store.setPageLinks('a', ['c', 'b'])
-    expect(writeGraph).not.toHaveBeenCalled()
+    expect(saving).not.toHaveBeenCalled()
   })
 
-  it('reports a failed write, and keeps the links for the next one', async () => {
+  it('rejects when the store fails, and keeps the links as they were', async () => {
     const store = useLinksStore()
-    vi.mocked(writeGraph).mockRejectedValueOnce(new Error('disk full'))
+    vi.spyOn(db, 'savePageLinks').mockRejectedValueOnce(new Error('disk full'))
     await expect(store.setPageLinks('a', ['b'])).rejects.toThrow('disk full')
-    expect(store.links).toEqual({ a: ['b'] })
+    expect(store.links).toEqual({})
+  })
 
-    await store.setPageLinks('c', ['d'])
-    expect(writeGraph).toHaveBeenLastCalledWith({ a: ['b'], c: ['d'] })
+  it("holds nothing for a page the store doesn't have", async () => {
+    const store = useLinksStore()
+    await store.setPageLinks('gone', ['a'])
+    expect(store.links).toEqual({})
   })
 })
 
 describe('removePages', () => {
-  it('removes the pages everywhere and writes once', async () => {
+  it('forgets the pages everywhere', () => {
     const store = useLinksStore()
-    await store.setPageLinks('a', ['b', 'c'])
-    await store.setPageLinks('b', ['a'])
-    vi.mocked(writeGraph).mockClear()
+    store.recordPageLinks('a', ['b', 'c'])
+    store.recordPageLinks('b', ['a'])
 
-    await store.removePages(['b'])
+    store.removePages(['b'])
     expect(store.links).toEqual({ a: ['c'] })
-    expect(writeGraph).toHaveBeenCalledOnce()
-  })
-
-  it("doesn't write when no link mentions them", async () => {
-    const store = useLinksStore()
-    await store.setPageLinks('a', ['b'])
-    vi.mocked(writeGraph).mockClear()
-
-    await store.removePages(['z'])
-    expect(writeGraph).not.toHaveBeenCalled()
   })
 })

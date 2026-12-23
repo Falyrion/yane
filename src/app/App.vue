@@ -3,7 +3,7 @@
   import { useRouter } from 'vue-router'
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore, useTabsStore } from '@/features/pages'
-  import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, DEFAULT_SETTINGS } from '@/features/settings'
+  import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore } from '@/features/settings'
   import { useRootPathStore } from '@/features/workspace'
   import { useUpdatesStore } from '@/features/updates'
   import { isTauri, isMacOS } from '@/shared/platform'
@@ -33,9 +33,8 @@
   const updatesStore = useUpdatesStore()
   const router = useRouter()
 
-  // Each workspace has its own settings.json. Every store reloads the shared settings
-  // snapshot, so after a switch nothing of the previous workspace's settings is left
-  // to be written into the new one's file.
+  // Each workspace has its own settings. Every store reloads the shared settings
+  // snapshot, so after a switch nothing of the previous workspace's settings is left.
   async function loadSettingsStores() {
     try {
       await themeStore.load()
@@ -43,12 +42,11 @@
       await graphPrefsStore.load()
       await sidebarPrefsStore.load()
     } catch (err) {
-      console.error('[settings.json] failed to load:', err)
+      console.error('[settings] failed to load:', err)
     }
   }
 
   rootPathStore.configure({
-    seedFiles: { 'settings.json': JSON.stringify(DEFAULT_SETTINGS, null, 2) },
     // The in-memory tree, "Recents" and "Favourites" lists, page links and settings
     // came from the previous workspace; reload them from the new one. load() re-collapses every
     // folder, so the new workspace opens fully collapsed.
@@ -156,7 +154,7 @@
     try {
       await filesStore.load()
     } catch (err) {
-      console.error('[index.json] failed to load:', err)
+      console.error('[page tree] failed to load:', err)
     }
 
     await recentsStore.load()

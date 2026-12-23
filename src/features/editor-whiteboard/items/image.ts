@@ -3,7 +3,7 @@ import { cornerRadius, roundedBoxPath } from '@/features/editor-whiteboard/items
 import { BOX_ANCHORS } from '@/features/editor-whiteboard/items/types'
 import type { BoardItem, CanvasContext, DrawContext, ItemType } from '@/features/editor-whiteboard/items/types'
 
-// An image from the page's images/ folder, by filename in `src`. It shows a plain
+// An image from media/images/, by file name in `src`. It shows a plain
 // placeholder until its file has loaded, and a crossed-out box if the file is gone.
 // A colour in `stroke` frames it with a border, and its corners are rounded like a
 // rounded rectangle's unless `corners` is 'square'.
@@ -90,8 +90,5 @@ export const imageType: ItemType = {
   },
   hitTest(item, x, y, tolerance) {
     return x >= item.x - tolerance && x <= item.x + item.w + tolerance && y >= item.y - tolerance && y <= item.y + item.h + tolerance
-  },
-  mediaRefs(item: BoardItem) {
-    return typeof item.src === 'string' ? [item.src] : []
   },
 }

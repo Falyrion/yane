@@ -9,7 +9,6 @@ import type { Board } from '@/features/editor-whiteboard/model/board'
 
 const props = defineProps<{
   board: Board
-  pageUuid: string
 }>()
 
 const emit = defineEmits<{
@@ -39,7 +38,7 @@ async function makeTestImages(): Promise<string[]> {
     ctx.font = '160px sans-serif'
     ctx.fillText(`Image ${i + 1}`, 200, 440)
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 })
-    srcs.push(await saveImage(new File([blob], `test-${i}.jpg`, { type: 'image/jpeg' }), props.pageUuid))
+    srcs.push(await saveImage(new File([blob], `test-${i}.jpg`, { type: 'image/jpeg' })))
   }
   return srcs
 }

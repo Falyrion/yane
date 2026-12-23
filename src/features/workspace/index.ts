@@ -1,5 +1,7 @@
 export { default as WorkspaceSwitcher } from './components/WorkspaceSwitcher.vue'
 export { default as Welcome } from './views/Welcome.vue'
+export { default as WorkspaceLocationToast } from './components/WorkspaceLocationToast.vue'
 export { useRootPathStore } from './stores/rootPathStore'
+export { locationRiskTitle } from './model/workspaceLocation'
 export { appFolderPath, openAppFolder, watchAppFolder } from './appFolder'
-export { getNotesRoot, currentNotesRoot, onBeforeRootChange, currentLanguage, saveLanguage, WORKSPACE_DIRNAME } from './notesRoot'
+export { getNotesRoot, currentNotesRoot, onBeforeRootChange, currentLanguage, saveLanguage } from './notesRoot'

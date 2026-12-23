@@ -109,16 +109,6 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-lg);
 }
 
-.toc-block__label {
-  margin: 0 0 6px 2px;
-  color: var(--note-table-of-contents-block-label-text-color);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  user-select: none;
-}
-
 .toc-block__list {
   display: flex;
   flex-direction: column;

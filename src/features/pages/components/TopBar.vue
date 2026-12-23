@@ -23,8 +23,8 @@ const { t } = useI18n()
 // the "more" action.
 //
 // With `editable`, the current page's crumb edits its title and icon. For editors
-// with no header of their own, and only once the page has loaded: a save writes
-// meta.json, which must not replace a file that couldn't be read.
+// with no header of their own, and only once the page has loaded: a page that
+// couldn't be opened isn't changed.
 //
 // A view that isn't a page passes a `title` to show instead of the breadcrumb, and no uuid.
 //

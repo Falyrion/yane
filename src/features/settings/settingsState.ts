@@ -1,35 +1,50 @@
-import { readSettings, writeSettings } from '@/features/settings/persistence'
+import { activeWorkspaceStore, writeInBackground, type JsonValue } from '@/features/storage'
 import { DEFAULT_SETTINGS, type AppSettings } from './model/types'
 
 // ---------------------------------------------------------------------------
 // Shared settings snapshot
 // ---------------------------------------------------------------------------
-// settings.json holds ONE object (AppSettings) for all preferences. Each
-// preference has its own store (theme, image prefs, etc.), but they must not each
-// write the file from only their own field, that would drop the others. So the
-// full object lives here in memory: every store hydrates from it and persists
-// through persistSettings(), which merges its patch into the snapshot and writes
-// the whole thing back. One file, many stores, no clobbering.
+// Settings are kept in the workspace store, one entry per setting (settings in the
+// workspace database). Each preference has its own store (theme, image prefs, etc.),
+// which loads the snapshot here and saves only its own settings through
+// persistSettings(). The full object stays in memory, so modules without a store can
+// read a preference at action time (currentSettings).
 
 // The current full settings. Seeded with defaults and replaced by loadSettings()
 // at startup; kept current by every persistSettings() call.
 let current: AppSettings = { ...DEFAULT_SETTINGS }
 
-// Hydrate the snapshot from disk and return it, so a store can initialise its
-// ref. Missing/unreadable settings (first run, or outside Tauri) leave the
-// defaults in place. Safe to call from more than one store at startup. Each
-// call re-reads the same file into the same merged snapshot.
+const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof AppSettings)[]
+
+// Reads the saved settings over the defaults and returns them, so a store can initialise
+// its ref. A setting never saved, or saved as another type than its default (by another
+// version, or damaged), keeps its default. Settings that can't be read at all leave
+// every default in place. Safe to call from more than one store at startup.
 export async function loadSettings(): Promise<AppSettings> {
-  const saved = await readSettings()
-  current = { ...DEFAULT_SETTINGS, ...(saved ?? {}) }
+  let saved: Record<string, JsonValue> = {}
+  try {
+    saved = await activeWorkspaceStore().loadSettings()
+  } catch (err) {
+    console.error('[settings] failed to load:', err)
+  }
+
+  const next: Record<string, unknown> = { ...DEFAULT_SETTINGS }
+  for (const key of SETTING_KEYS) {
+    if (typeof saved[key] === typeof DEFAULT_SETTINGS[key]) next[key] = saved[key]
+  }
+  current = next as unknown as AppSettings
   return current
 }
 
-// Merge a partial into the snapshot and persist the whole object. Stores call
-// this with just their own field(s); other preferences are preserved.
-export async function persistSettings(patch: Partial<AppSettings>): Promise<void> {
+// Changes the given settings and saves them without waiting. Stores call this with just
+// their own setting(s); the others are left as they are.
+export function persistSettings(patch: Partial<AppSettings>): void {
   current = { ...current, ...patch }
-  await writeSettings(current)
+  const values: Record<string, JsonValue> = {}
+  for (const [key, value] of Object.entries(patch)) {
+    if (value !== undefined) values[key] = value
+  }
+  writeInBackground('settings', (store) => store.saveSettings(values))
 }
 
 // The current in-memory settings. Used by non-store modules (e.g. the media feature)

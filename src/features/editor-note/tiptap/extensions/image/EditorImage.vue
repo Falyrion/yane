@@ -29,16 +29,11 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { resolveImageSrc } from '@/features/media'
-import { currentPageUuid } from '../page-context/PageContext'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
 const props = defineProps(nodeViewProps)
-
-// The image file lives in the owning page's images/ dir. A node view only ever
-// renders inside the page it belongs to, so the editor's current page is that page.
-const pageUuid = currentPageUuid(props.editor) ?? ''
 
 // Smallest width a drag can shrink an image to (px).
 const MIN_WIDTH = 60
@@ -69,7 +64,7 @@ async function resolve() {
     return
   }
   try {
-    displaySrc.value = await resolveImageSrc(src, pageUuid)
+    displaySrc.value = await resolveImageSrc(src)
   } catch {
     status.value = 'error'
   }

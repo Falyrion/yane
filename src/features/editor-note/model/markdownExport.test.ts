@@ -17,7 +17,7 @@ vi.mock('@/features/media', () => ({
   isStoredPdfRef: (src: string) => src.length > 0 && !/^(https?:|data:|blob:)/i.test(src),
 }))
 
-import { markdownFileName, noteToMarkdown, type MarkdownExportOptions } from './markdownExport'
+import { markdownFileName, noteToMarkdown, noteToMarkdownExport, type MarkdownExportOptions } from './markdownExport'
 
 // The editor's extensions, minus the Vue node views. The app's own block nodes are
 // stand-ins of the same name: the export rewrites them before serializing.
@@ -129,6 +129,25 @@ describe('noteToMarkdown', () => {
     )
     expect(md).toContain('![Cat](./images/abc.webp)')
     expect(md).toContain('![](https://example.com/dog.png)')
+  })
+
+  it('names the media files it links to, each once, in order', () => {
+    const img = '00000000-0000-4000-8000-00000000000a.webp'
+    const pdf = '00000000-0000-4000-8000-00000000000b.pdf'
+    const gif = '00000000-0000-4000-8000-00000000000c.gif'
+    const exported = noteToMarkdownExport(doc(
+      { type: 'image', attrs: { src: img } },
+      { type: 'pdfBlock', attrs: { src: pdf, name: 'Spec' } },
+      { type: 'callout', content: [{ type: 'image', attrs: { src: gif } }, { type: 'image', attrs: { src: img } }] },
+      { type: 'image', attrs: { src: 'https://example.com/dog.png' } },
+      { type: 'image', attrs: { src: 'not-a-media-name.png' } },
+      { type: 'whiteboardBlock', attrs: { src: 'board' } },
+      { type: 'htmlBlock', attrs: { src: '00000000-0000-4000-8000-00000000000d.html' } },
+    ), extensions, options)
+    expect(exported.files).toEqual([{ kind: 'image', name: img }, { kind: 'pdf', name: pdf }, { kind: 'image', name: gif }])
+    expect(exported.text).toContain(`![](./images/${img})`)
+    expect(exported.text, 'a link is written all the same').toContain('![](./images/not-a-media-name.png)')
+    expect(noteToMarkdown(doc({ type: 'image', attrs: { src: img } }), extensions, options)).toBe(`# My note\n\n![](./images/${img})\n`)
   })
 
   it('writes the table of contents as a nested list of the headings', () => {
@@ -340,9 +359,7 @@ describe('markdownFileName', () => {
     ['???', 'Untitled.md'],
     ['CON', '_CON.md'],
     ['nul.txt', '_nul.txt.md'],
-    ['banner', 'banner_.md'],
-    ['banner.old', 'banner_.old.md'],
-    ['Banner ideas', 'Banner ideas.md'],
+    ['banner', 'banner.md'],
     ['🦎 Lizards', '🦎 Lizards.md'],
   ])('%j → %j', (title, expected) => {
     expect(markdownFileName(title)).toBe(expected)

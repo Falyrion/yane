@@ -2,13 +2,14 @@
 // Built-in templates
 //
 // Pages the app can add with content already in them. Each template is a folder in
-// built-in/ laid out like a page on disk (notes/<uuid>/): meta.json and content.json,
-// copied as they are into a new page. Adding a folder there is all it takes to add a
-// template. They're content, not UI text, so they're English only and not translated.
+// built-in/ laid out like a page bundle without files (see pageBundle.ts in the pages
+// feature): meta.json and content.json, copied as they are into a new page. Adding a
+// folder there is all it takes to add a template. They're content, not UI text, so
+// they're English only and not translated.
 //
-// A built-in template can't bring files along, so it must not use a banner, images,
-// PDFs, HTML files, whiteboard blocks or page references (templateFiles.test.ts
-// checks).
+// A built-in template is bundled with the app, not read from a folder, so it can't bring
+// files along: it must not use a banner, images, PDFs, HTML files, whiteboard blocks or
+// page references (templateFiles.test.ts checks).
 // -----------------------------------------------------------------------
 
 import type { PageMeta } from '@/features/pages'

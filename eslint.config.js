@@ -10,12 +10,13 @@ import vueI18n from '@intlify/eslint-plugin-vue-i18n'
 // features are reached only through their index.ts, so their internals can change
 // freely.
 const FEATURE_DEPENDENCIES = {
-  workspace: [],
+  storage: [],
+  workspace: ['storage'],
   updates: ['workspace'],
-  settings: ['workspace', 'updates'],
-  pages: ['workspace'],
-  media: ['workspace', 'settings'],
-  'editor-note': ['workspace', 'settings', 'pages', 'media', 'templates'],
+  settings: ['workspace', 'updates', 'storage'],
+  pages: ['workspace', 'storage', 'media'],
+  media: ['workspace', 'settings', 'storage'],
+  'editor-note': ['workspace', 'storage', 'settings', 'pages', 'media', 'templates'],
   'editor-whiteboard': ['pages', 'media'],
   graph: ['workspace', 'settings', 'pages'],
   home: ['pages', 'media'],

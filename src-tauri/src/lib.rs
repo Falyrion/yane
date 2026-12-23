@@ -1,34 +1,31 @@
 use tauri::Manager;
 
+mod backup;
+mod content;
+mod db;
+mod export;
+mod location;
+mod media;
+mod pages;
+mod state;
+mod workspace;
+
 // Grant the WebView access to a user-chosen workspace folder at runtime. The app's
 // static capability scope (capabilities/default.json) only covers $APPCONFIG, and
 // the asset protocol's static scope (tauri.conf.json) is empty, since a workspace can
-// be any folder. So we extend both scopes here, letting the fs plugin and the asset
-// protocol (used to render stored images) accept the path and everything beneath it.
+// be any folder. So we extend both scopes here, to the workspace's files but not its
+// database (see workspace::grant_webview_access).
 //
 // The fs plugin checks `runtime_scope.is_allowed() || capability_scope.is_allowed()`
-// (see tauri-plugin-fs commands.rs), so this purely widens access, it never
-// revokes anything. Nothing is persisted here: the frontend re-invokes
-// this on every startup with the saved path (see src/features/workspace/notesRoot.ts).
+// after refusing any path either one forbids (see tauri-plugin-fs commands.rs).
+// Nothing is persisted here: the frontend re-invokes this on every startup with the
+// saved path (see src/features/workspace/notesRoot.ts).
 #[tauri::command]
 fn set_notes_root(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_fs::FsExt;
 
-    // On macOS/Linux the scope's glob patterns don't let `*` / `**` match a path
-    // component that starts with a dot (`require_literal_leading_dot`, true on Unix,
-    // and the runtime scope always uses that default), so `<root>/**` never covers
-    // `<root>/.yane`. Grant that folder by its literal name as well; on Windows
-    // this is redundant but harmless.
-    let app_dir = std::path::Path::new(&path).join(".yane");
-    for dir in [std::path::Path::new(&path), app_dir.as_path()] {
-        app.fs_scope()
-            .allow_directory(dir, true)
-            .map_err(|e| e.to_string())?;
-        app.asset_protocol_scope()
-            .allow_directory(dir, true)
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    let root = std::path::Path::new(&path);
+    workspace::grant_webview_access(&app.fs_scope(), &app.asset_protocol_scope(), root).map_err(|e| e.to_string())
 }
 
 // Open a PDF stored in the workspace with the system's default PDF viewer (the note
@@ -154,13 +151,13 @@ async fn read_import_asset(app: tauri::AppHandle, markdown_path: String, referen
     std::fs::read(found).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
 }
 
-// The folders in a workspace's `.yane` folder that users put their own files in.
+// The folders at a workspace's root that users put their own files in.
 const USER_APP_FOLDERS: [&str; 2] = ["themes", "templates"];
 
-// Open a workspace's themes or templates folder (<root>/.yane/themes) in Explorer /
-// Finder, creating it first if it doesn't exist yet. Here for the same reason as
-// open_pdf: the workspace can be any folder. Only a folder named in USER_APP_FOLDERS
-// inside a `.yane` folder within the fs scope is accepted.
+// Open a workspace's themes or templates folder (<root>/themes) in Explorer / Finder,
+// creating it first if it doesn't exist yet. Here for the same reason as open_pdf: the
+// workspace can be any folder. Only a folder named in USER_APP_FOLDERS, right inside a
+// workspace (a folder with a workspace database) within the fs scope, is accepted.
 #[tauri::command]
 fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
     use tauri_plugin_fs::FsExt;
@@ -172,8 +169,7 @@ fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
         .is_some_and(|name| USER_APP_FOLDERS.iter().any(|allowed| name == *allowed))
         && folder
             .parent()
-            .and_then(|parent| parent.file_name())
-            .is_some_and(|name| name == ".yane");
+            .is_some_and(|root| workspace::database_path(root).is_file());
     if !is_user_folder || !app.fs_scope().is_allowed(folder) {
         return Err("only a workspace's themes or templates folder can be opened".into());
     }
@@ -246,11 +242,68 @@ fn reveal_in_finder(path: &std::path::Path) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let mut builder = tauri::Builder::default();
+
+  // A second start of the app brings the running window to the front instead of opening
+  // another one. Two windows would each keep their own copy of the open workspace and
+  // overwrite each other's changes (the workspace lock would refuse the second anyway).
+  // Must be the first plugin.
+  #[cfg(desktop)]
+  {
+    builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+      if let Some(window) = app.webview_windows().into_values().next() {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+      }
+    }));
+  }
+
+  builder
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
-    .invoke_handler(tauri::generate_handler![set_notes_root, open_pdf, open_app_folder, reveal_path, read_import_asset])
+    .manage(workspace::WorkspaceState::default())
+    .invoke_handler(tauri::generate_handler![
+      set_notes_root,
+      open_pdf,
+      open_app_folder,
+      reveal_path,
+      read_import_asset,
+      workspace::is_workspace,
+      workspace::create_workspace,
+      workspace::open_workspace,
+      workspace::close_workspace,
+      workspace::rename_workspace,
+      location::check_workspace_location,
+      pages::commands::load_tree,
+      pages::commands::create_page,
+      pages::commands::update_page_meta,
+      pages::commands::move_page,
+      pages::commands::delete_page,
+      content::commands::load_page,
+      content::commands::save_page_content,
+      content::commands::save_page_links,
+      content::commands::load_links,
+      content::commands::load_board,
+      content::commands::save_board,
+      content::commands::delete_boards_except,
+      state::commands::load_favourites,
+      state::commands::add_favourite,
+      state::commands::remove_favourite,
+      state::commands::load_recents,
+      state::commands::record_open,
+      state::commands::load_page_view,
+      state::commands::save_page_view,
+      state::commands::load_local_state,
+      state::commands::save_local_state,
+      state::commands::load_settings,
+      state::commands::save_settings,
+      media::commands::register_media,
+      export::commands::export_markdown,
+      backup::commands::restore_backup,
+      backup::commands::backup_workspace,
+    ])
     .setup(|app| {
       // The main window is built here instead of from tauri.conf.json (it has
       // "create": false there) so we can turn on clipboard access: on Windows this
@@ -277,6 +330,14 @@ pub fn run() {
       }
       Ok(())
     })
-    .run(tauri::generate_context!())
-    .expect("error while running tauri application");
+    .build(tauri::generate_context!())
+    .expect("error while building tauri application")
+    .run(|app, event| {
+      // Close the open workspace as the app ends, so its database is left as one
+      // self-contained file. The window has already saved what was pending (see
+      // useContentFile's close handler).
+      if let tauri::RunEvent::Exit = event {
+        app.state::<workspace::WorkspaceState>().close();
+      }
+    });
 }

@@ -10,9 +10,9 @@
 //   - empty: no file yet (just inserted from the slash menu). Shows what the block is,
 //     a warning that the file's scripts will run, and a button that picks the file;
 //   - loading: the file is being read;
-//   - ready: the iframe, at the node's `height`, with a toolbar (reload) shown on
-//     hover or while the block is selected, and a handle on the bottom edge that
-//     drags the height;
+//   - ready: the iframe, at the node's `height`, with a toolbar (reload, reveal the file
+//     in the file explorer to edit it) shown on hover or while the block is selected,
+//     and a handle on the bottom edge that drags the height;
 //   - missing: the file couldn't be read. The same box as the empty state, saying so,
 //     with the button to pick a file again.
 //
@@ -29,9 +29,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { useI18n } from 'vue-i18n'
-import { HTML_ACCEPT, isHtmlFile, isStoredHtmlRef, readHtml, saveHtml } from '@/features/media'
-import { isTauri } from '@/shared/platform'
-import { currentPageUuid } from '../page-context/PageContext'
+import { HTML_ACCEPT, isHtmlFile, isStoredHtmlRef, readHtml, revealMediaFile, saveHtml } from '@/features/media'
+import { isMacOS, isTauri } from '@/shared/platform'
 import { HTML_BLOCK_MIN_HEIGHT, htmlBlockHeight } from './height'
 
 // Scripts, forms and alert/confirm/prompt work. No `allow-same-origin`: see above.
@@ -39,11 +38,10 @@ const SANDBOX = 'allow-scripts allow-forms allow-modals'
 
 const { t } = useI18n()
 
-const props = defineProps(nodeViewProps)
+// macOS calls its file manager Finder; elsewhere it's the file explorer.
+const revealLabel = t(isMacOS() ? 'editorNote.html.revealFinder' : 'editorNote.html.revealExplorer')
 
-// The file lives in the owning page's html/ dir. A node view only ever renders inside
-// the page it belongs to, so the editor's current page is that page.
-const pageUuid = currentPageUuid(props.editor) ?? ''
+const props = defineProps(nodeViewProps)
 
 const src = computed(() => {
   const value = props.node.attrs.src
@@ -82,7 +80,7 @@ async function load() {
   try {
     // A stored file is read from disk. In browser dev a picked file is only a blob
     // URL, which a reload of the app has already let go of (then it reads as missing).
-    const text = isStoredHtmlRef(current) ? await readHtml(current, pageUuid) : await (await fetch(current)).text()
+    const text = isStoredHtmlRef(current) ? await readHtml(current) : await (await fetch(current)).text()
     if (id !== loadId) return
     html.value = text
     frameKey.value++
@@ -96,12 +94,17 @@ async function load() {
 
 watch(src, () => void load(), { immediate: true })
 
+// Shows the block's file in media/html/, where it is edited (Reload reads it again).
+function reveal() {
+  const current = src.value
+  if (current && isStoredHtmlRef(current)) void revealMediaFile('html', current)
+}
+
 // ---------------------------------------------------------------------------
 // Picking a file
 // ---------------------------------------------------------------------------
 
 function pickFile() {
-  if (!pageUuid) return
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = HTML_ACCEPT
@@ -121,7 +124,7 @@ async function useFile(file: File) {
     return
   }
   try {
-    const name = await saveHtml(file, pageUuid)
+    const name = await saveHtml(file)
     if (unmounted || props.editor.isDestroyed) return
     props.updateAttributes({ src: name })
   } catch (error) {
@@ -255,6 +258,11 @@ onBeforeUnmount(() => {
         <!-- Button reload -->
         <button type="button" class="html-block__btn" :title="t('editorNote.html.reload')" :aria-label="t('editorNote.html.reload')" @mousedown.prevent @click="load">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12,20q-3.35,0-5.68-2.32T4,12T6.33,6.32T12,4q1.73,0 3.3,0.71Q16.88,5.43 18,6.75V4h2v7H13V9h4.2q-0.8-1.4-2.19-2.2T12,6Q9.5,6 7.75,7.75T6,12t1.75,4.25T12,18q1.93,0 3.48-1.1T17.65,14h2.1q-0.7,2.65-2.85,4.32T12,20Z" /></svg>
+        </button>
+
+        <!-- Button reveal in file explorer -->
+        <button type="button" class="html-block__btn" :title="revealLabel" :aria-label="revealLabel" @mousedown.prevent @click="reveal">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-800v241-1 400-640 200-200Zm0 720q-33 0-56.5-23.5T120-160v-640q0-33 23.5-56.5T200-880h320l240 240v100q-19-8-39-12.5t-41-6.5v-41H480v-200H200v640h241q16 24 36 44.5T521-80H200Zm531-149q29-29 29-71t-29-71q-29-29-71-29t-71 29q-29 29-29 71t29 71q29 29 71 29t71-29ZM864-40 756-148q-21 14-45.5 21t-50.5 7q-75 0-127.5-52.5T480-300q0-75 52.5-127.5T660-480q75 0 127.5 52.5T840-300q0 26-7 50.5T812-204L920-96l-56 56Z"/></svg>
         </button>
       </div>
 

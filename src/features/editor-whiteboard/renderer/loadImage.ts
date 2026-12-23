@@ -2,14 +2,14 @@ import { resolveImageSrc } from '@/features/media'
 import type { ImageLoader } from '@/features/editor-whiteboard/renderer/boardImages'
 import type { GifLoader } from '@/features/editor-whiteboard/renderer/gifPlayer'
 
-// Loads a page's images through the asset protocol. crossOrigin keeps the board's
+// Loads a board's images through the asset protocol. crossOrigin keeps the board's
 // canvases readable, which exporting them needs. The asset protocol allows it, but
 // without the attribute a single image would taint every tile it's drawn on.
-export function pageImageLoader(pageUuid: string): ImageLoader {
+export function imageLoader(): ImageLoader {
   return async (src, targetWidth) => {
     const image = new Image()
     image.crossOrigin = 'anonymous'
-    image.src = await resolveImageSrc(src, pageUuid)
+    image.src = await resolveImageSrc(src)
     await image.decode()
 
     const { naturalWidth, naturalHeight } = image
@@ -26,13 +26,13 @@ export function pageImageLoader(pageUuid: string): ImageLoader {
 }
 
 // Whether a stored image is a GIF, which may be animated. Saving keeps a GIF's own
-// bytes and extension, so the name says. A blob URL, as in browser dev, never plays.
+// bytes and extension, so the name says.
 export const isGifSrc = (src: string) => /\.gif$/i.test(src)
 
 // Loads a GIF's bytes, for playing it, through the same asset protocol as the stills.
-export function pageGifLoader(pageUuid: string): GifLoader {
+export function gifLoader(): GifLoader {
   return async (src) => {
-    const response = await fetch(await resolveImageSrc(src, pageUuid))
+    const response = await fetch(await resolveImageSrc(src))
     if (!response.ok) throw new Error(`could not load ${src}: ${response.status}`)
     return new Uint8Array(await response.arrayBuffer())
   }

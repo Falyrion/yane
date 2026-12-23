@@ -7,7 +7,7 @@
   import { useThemeStore } from '@/features/settings/stores/themeStore'
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
   import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
-  import { useRootPathStore } from '@/features/workspace'
+  import { locationRiskTitle, useRootPathStore } from '@/features/workspace'
   import { LATEST_RELEASE_URL, useUpdatesStore } from '@/features/updates'
   import { BUILT_IN_THEMES } from '@/features/settings/themes/builtInThemes'
   import { openThemesFolder } from '@/features/settings/themes/workspaceThemes'
@@ -96,7 +96,7 @@
 
 
   const rootPathStore = useRootPathStore()
-  const { path, activeName, checkForUpdates } = storeToRefs(rootPathStore)
+  const { path, activeName, checkForUpdates, locationRisk } = storeToRefs(rootPathStore)
 
   const updatesStore = useUpdatesStore()
   const { result: updateResult, checking: checkingForUpdates } = storeToRefs(updatesStore)
@@ -134,6 +134,31 @@
     nameError.value = null
     ;(event.target as HTMLInputElement).blur()
   }
+
+  // -----------------------------------------------------------------------
+  // Backup
+  // -----------------------------------------------------------------------
+  // A copy of the workspace in a folder the user picks. The daily copies need nothing
+  // from here.
+  const backupWithFiles = ref(true)
+  const backingUp = ref(false)
+  // Where the last backup went, or why it failed. Cleared when the workspace changes.
+  const backupResult = ref<{ kind: 'saved'; folder: string } | { kind: 'error'; message: string } | null>(null)
+
+  watch(path, () => {
+    backupResult.value = null
+  })
+
+  async function backUp() {
+    if (backingUp.value) return
+    backingUp.value = true
+    try {
+      const outcome = await rootPathStore.backUp(backupWithFiles.value)
+      if (outcome.kind !== 'cancelled') backupResult.value = outcome
+    } finally {
+      backingUp.value = false
+    }
+  }
 </script>
 
 <template>
@@ -165,7 +190,7 @@
       <section class="settings__section">
         <h2 class="settings__section-title">{{ t('settings.theme.title') }}</h2>
 
-        <!-- The built-in themes, then the workspace's own (from .yane/themes/), each
+        <!-- The built-in themes, then the workspace's own (from themes/), each
              drawn in its own colors and title font. Theme names are names (from each
              file's @name), so they aren't translated. -->
         <div class="theme-grid">
@@ -280,8 +305,41 @@
           <p class="settings__info-text">
             {{ t('settings.workspace.info', { path: path ?? t('settings.workspace.pathUnavailable') }) }}
           </p>
+
+          <!-- The workspace's folder is synced by a cloud service, or on a network drive -->
+          <p v-if="locationRisk" class="field__error" role="alert">
+            <strong>{{ locationRiskTitle(locationRisk) }}.</strong>
+            {{ t('workspace.location.why') }}
+            {{ t('workspace.location.moveAdvice', { option: t('workspace.open.submit') }) }}
+          </p>
         </div>
 
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Backup of the workspace into a folder the user picks. Desktop only: the browser
+      demo has nothing on disk to back up.
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.backup.title') }}</h2>
+
+        <Checkbox v-model="backupWithFiles" :disabled="!isTauri() || backingUp">
+          {{ t('settings.backup.withFiles') }}
+        </Checkbox>
+
+        <div class="theme-buttons">
+          <button type="button" class="theme-button" :disabled="!isTauri() || activeName === null || backingUp" @click="backUp">
+            {{ backingUp ? t('settings.backup.running') : t('settings.backup.now') }}
+          </button>
+        </div>
+
+        <p v-if="backupResult?.kind === 'saved'" class="settings__info-text" role="status">
+          {{ t('settings.backup.saved', { path: backupResult.folder }) }}
+        </p>
+        <p v-else-if="backupResult?.kind === 'error'" class="field__error" role="alert">{{ backupResult.message }}</p>
+
+        <p class="settings__info-text">{{ t('settings.backup.info') }}</p>
       </section>
 
       <!-- ------------------------------------------------------------------
@@ -566,6 +624,12 @@ Controls
 
 /* The bubble menu's hover (brighter text, its shadow), but lifted up instead of
    nudged sideways, and with the background left as it is. */
+.theme-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
 .theme-button:hover {
   color: var(--settings-theme-button-text-color-hover);
   box-shadow: var(--settings-theme-button-shadow-hover);
@@ -646,12 +710,6 @@ Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
   gap: 6px;
 }
 
-.field__label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--input-label-text-color);
-}
-
 .field__input {
   min-width: 0;
   height: 38px;
@@ -673,21 +731,6 @@ Fields (the same as the welcome page's, see CreateWorkspaceCard.vue)
   opacity: 0.5;
 }
 
-/* The location: looks like a field, but can't be clicked, focused or selected.
-   One line, cut off with "…" when the path is long. */
-.field__input--readonly {
-  line-height: 36px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  background: var(--input-background-disabled);
-  /* background: #2a2a2e; */
-  color: var(--input-text-color-disabled);
-  cursor: default;
-  user-select: none;
-}
-
-.field__hint,
 .field__error {
   /* margin: 4px 0 0; */
   margin-top: 2px;

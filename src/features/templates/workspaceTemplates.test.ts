@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const disk = vi.hoisted(() => ({ folders: null as Record<string, Record<string, string>> | null }))
 let tauri = true
 
-const ROOT = 'root/.yane/templates'
+const ROOT = 'root/templates'
 
 function fileAt(path: string): string | undefined {
   const [folder, ...file] = path.slice(ROOT.length + 1).split('/')
@@ -12,20 +12,19 @@ function fileAt(path: string): string | undefined {
 }
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => tauri }))
-vi.mock('@/features/workspace', () => ({ appFolderPath: async (name: string) => `root/.yane/${name}` }))
-// The pages feature exports Vue components, which the test runner doesn't load.
-vi.mock('@/features/pages', async () => ({
-  parseMeta: (await vi.importActual<typeof import('../pages/model/pageFile')>('../pages/model/pageFile')).parseMeta,
+vi.mock('@/features/workspace', () => ({ appFolderPath: async (name: string) => `root/${name}` }))
+// The pages feature exports Vue components, which the test runner doesn't load. Reading
+// a bundle is tested there: here it's whether the folder holds a meta.json.
+vi.mock('@/features/pages', () => ({
+  readBundle: async (dir: string) => {
+    const meta = fileAt(`${dir}/meta.json`)
+    if (meta === undefined) throw new Error('not a bundle')
+    return { meta: JSON.parse(meta), loadContent: async () => fileAt(`${dir}/content.json`) }
+  },
   useFilesStore: () => ({}),
 }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
-  exists: async (path: string) => fileAt(path) !== undefined,
-  readTextFile: async (path: string) => {
-    const text = fileAt(path)
-    if (text === undefined) throw new Error('not found')
-    return text
-  },
   readDir: async () => {
     if (!disk.folders) throw new Error('not found')
     return [
@@ -56,13 +55,13 @@ describe('readWorkspaceTemplates', () => {
     expect(await readWorkspaceTemplates()).toEqual([])
   })
 
-  it('lists each folder by title, with where its files are', async () => {
+  it('lists each bundle by title, with where it is', async () => {
     disk.folders = {
       a: { 'meta.json': meta('Weekly plan', { icon: '📅' }), 'content.json': NOTE },
       b: { 'meta.json': meta('Board', { type: 'whiteboard' }), 'content.json': BOARD },
     }
     const templates = await readWorkspaceTemplates()
-    expect(templates.map(({ id, filesFrom }) => [id, filesFrom])).toEqual([['b', `${ROOT}/b`], ['a', `${ROOT}/a`]])
+    expect(templates.map(({ id, bundle }) => [id, bundle])).toEqual([['b', `${ROOT}/b`], ['a', `${ROOT}/a`]])
     expect(templates[1].meta).toEqual({ version: 1, type: 'note', title: 'Weekly plan', icon: '📅' })
     expect(await templates[0].loadContent()).toBe(BOARD)
     expect(await templates[1].loadContent()).toBe(NOTE)
@@ -71,31 +70,9 @@ describe('readWorkspaceTemplates', () => {
   it("leaves out folders that aren't a template", async () => {
     disk.folders = {
       good: { 'meta.json': meta('Good'), 'content.json': NOTE },
-      damaged: { 'meta.json': '{ nope', 'content.json': NOTE },
       noMeta: { 'content.json': NOTE },
-      noContent: { 'meta.json': meta('No content') },
     }
     expect((await readWorkspaceTemplates()).map(({ id }) => id)).toEqual(['good'])
-  })
-
-  it('keeps a banner only when its image is there', async () => {
-    const banner = { file: 'banner.webp', offsetY: 50 }
-    disk.folders = {
-      a: { 'meta.json': meta('A', { banner }), 'content.json': NOTE, 'banner.webp': 'image' },
-      b: { 'meta.json': meta('B', { banner }), 'content.json': NOTE },
-    }
-    const [a, b] = await readWorkspaceTemplates()
-    expect(a.meta.banner).toEqual(banner)
-    expect(b.meta.banner).toBeUndefined()
-  })
-
-  it("refuses content that is damaged or another type's", async () => {
-    disk.folders = {
-      a: { 'meta.json': meta('A'), 'content.json': '{ nope' },
-      b: { 'meta.json': meta('B'), 'content.json': BOARD },
-    }
-    const [a, b] = await readWorkspaceTemplates()
-    await expect(a.loadContent()).rejects.toThrow()
-    await expect(b.loadContent()).rejects.toThrow('not a note')
+    expect(console.warn).toHaveBeenCalledOnce()
   })
 })

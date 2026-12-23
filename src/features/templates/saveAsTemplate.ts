@@ -1,22 +1,22 @@
 // -----------------------------------------------------------------------
 // Save a page as a template
 //
-// A workspace template is a copy of a page's folder in <root>/.yane/templates/ (see
-// workspaceTemplates.ts), so saving one copies the page there. The folder is named after
-// the page's title, so it's easy to find when browsing the folder by hand.
+// A workspace template is a page bundle in <root>/templates/ (see workspaceTemplates.ts),
+// so saving one writes the page there as a bundle. The folder is named after the page's
+// title, so it's easy to find when browsing the folder by hand.
 // -----------------------------------------------------------------------
 
 import { ref } from 'vue'
 import { exists, mkdir, remove } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
-import { copyPageToFolder } from '@/features/pages'
+import { useFilesStore, writePageBundle } from '@/features/pages'
 import { appFolderPath } from '@/features/workspace'
 import { i18n } from '@/shared/i18n'
 import { isTauri } from '@/shared/platform'
 import { showDesktopOnly } from '@/shared/desktopOnly'
 import { safeFileName } from '@/shared/fileName'
 
-// Copies page `uuid` into a new folder in the templates folder, which is created if
+// Writes page `uuid` as a bundle into a new folder in the templates folder, which is created if
 // needed. An existing template is never replaced: a taken name gets a number. Returns
 // the title of the new template, or null outside the desktop app, where there's no
 // templates folder: there it only says that this is a desktop app feature. Throws when
@@ -27,6 +27,9 @@ export async function savePageAsTemplate(uuid: string, title: string): Promise<s
     return null
   }
 
+  const page = useFilesStore().findPage(uuid)
+  if (!page) throw new Error(`page ${uuid} is not in the tree`)
+
   const root = await appFolderPath('templates')
   await mkdir(root, { recursive: true })
 
@@ -35,7 +38,7 @@ export async function savePageAsTemplate(uuid: string, title: string): Promise<s
   for (let n = 2; await exists(dir); n++) dir = await join(root, `${base} ${n}`)
 
   try {
-    const meta = await copyPageToFolder(uuid, dir)
+    const meta = await writePageBundle(uuid, page, dir)
     showSavedToast(meta.title || i18n.global.t('common.untitled'))
     return meta.title
   } catch (err) {

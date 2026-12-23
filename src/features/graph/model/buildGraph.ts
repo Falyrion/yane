@@ -47,7 +47,7 @@ export function buildGraph(pages: PageNode[], links: PageLinks): GraphData {
       const pair = `${first}|${second}`
       const existing = edges.get(pair)
       if (existing) {
-        // In a fixed order, as the order of graph.json doesn't mean anything.
+        // In a fixed order, as the order the links come in doesn't mean anything.
         if (existing.source !== from) edges.set(pair, { source: first, target: second, twoWay: true })
         continue
       }

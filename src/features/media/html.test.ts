@@ -3,23 +3,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const platform = vi.hoisted(() => ({ tauri: true }))
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => platform.tauri }))
-vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root' }))
-vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
-vi.mock('@tauri-apps/plugin-fs', () => ({ mkdir: vi.fn(), readTextFile: vi.fn(), writeFile: vi.fn() }))
-vi.mock('@/features/media/pruneFolder', () => ({ pruneFolder: vi.fn() }))
+vi.mock('@tauri-apps/plugin-fs', () => ({ readTextFile: vi.fn() }))
+vi.mock('@/features/media/mediaFiles', () => ({
+  mediaPath: async (kind: string, name: string) => `root/media/${kind}/${name}`,
+  mediaUrl: vi.fn(),
+  storeMedia: vi.fn(),
+}))
 
-import { mkdir, readTextFile, writeFile } from '@tauri-apps/plugin-fs'
-import { pruneFolder } from '@/features/media/pruneFolder'
-import { isHtmlFile, isStoredHtmlRef, pruneHtml, readHtml, saveHtml } from './html'
-
-const DIR = 'root/notes/page/html'
+import { readTextFile } from '@tauri-apps/plugin-fs'
+import { mediaUrl, storeMedia } from '@/features/media/mediaFiles'
+import { isHtmlFile, isStoredHtmlRef, readHtml, saveHtml } from './html'
 
 beforeEach(() => {
   platform.tauri = true
-  vi.mocked(mkdir).mockReset()
-  vi.mocked(writeFile).mockReset()
   vi.mocked(readTextFile).mockReset()
-  vi.mocked(pruneFolder).mockReset()
+  vi.mocked(mediaUrl).mockReset()
+  vi.mocked(storeMedia).mockReset().mockResolvedValue('stored.html')
 })
 
 describe('isHtmlFile', () => {
@@ -37,7 +36,7 @@ describe('isHtmlFile', () => {
 })
 
 describe('isStoredHtmlRef', () => {
-  it('accepts a page-local file name', () => {
+  it('accepts a stored file name', () => {
     expect(isStoredHtmlRef('0b6c.html')).toBe(true)
   })
 
@@ -49,54 +48,42 @@ describe('isStoredHtmlRef', () => {
 })
 
 describe('saveHtml', () => {
-  it('copies the bytes into the page html/ folder under a fresh uuid', async () => {
+  it('stores the bytes as they are, as an HTML media file', async () => {
     const bytes = new TextEncoder().encode('<p>hi</p>')
-    const name = await saveHtml(new File([bytes], 'Block.htm', { type: 'text/html' }), 'page')
-
-    expect(name).toMatch(/^[0-9a-f-]{36}\.html$/)
-    expect(mkdir).toHaveBeenCalledWith(DIR, { recursive: true })
-    expect(writeFile).toHaveBeenCalledWith(`${DIR}/${name}`, bytes)
-  })
-
-  it('gives each save its own name', async () => {
-    const file = new File(['<p>hi</p>'], 'a.html')
-    expect(await saveHtml(file, 'page')).not.toBe(await saveHtml(file, 'page'))
-  })
-
-  it('falls back to a blob URL outside Tauri, writing nothing', async () => {
-    platform.tauri = false
-    const createObjectURL = vi.fn(() => 'blob:http://localhost/x')
-    vi.stubGlobal('URL', { createObjectURL })
-
-    expect(await saveHtml(new File(['<p>hi</p>'], 'a.html'), 'page')).toBe('blob:http://localhost/x')
-    expect(writeFile).not.toHaveBeenCalled()
-
-    vi.unstubAllGlobals()
+    expect(await saveHtml(new File([bytes], 'Block.htm', { type: 'text/html' }))).toBe('stored.html')
+    expect(storeMedia).toHaveBeenCalledWith('html', bytes, 'html', 'text/html')
   })
 })
 
 describe('readHtml', () => {
-  it('reads the stored file of the page', async () => {
+  it('reads the stored file from media/html/', async () => {
     vi.mocked(readTextFile).mockResolvedValue('<p>hi</p>')
-    expect(await readHtml('a.html', 'page')).toBe('<p>hi</p>')
-    expect(readTextFile).toHaveBeenCalledWith(`${DIR}/a.html`)
+    expect(await readHtml('a.html')).toBe('<p>hi</p>')
+    expect(readTextFile).toHaveBeenCalledWith('root/media/html/a.html')
   })
 
   it('passes on a missing file as an error', async () => {
     vi.mocked(readTextFile).mockRejectedValue(new Error('not found'))
-    await expect(readHtml('a.html', 'page')).rejects.toThrow('not found')
+    await expect(readHtml('a.html')).rejects.toThrow('not found')
   })
 
   it('throws for a ref that is not a stored file', async () => {
-    await expect(readHtml('blob:http://localhost/x', 'page')).rejects.toThrow()
+    await expect(readHtml('blob:http://localhost/x')).rejects.toThrow()
     expect(readTextFile).not.toHaveBeenCalled()
   })
-})
 
-describe('pruneHtml', () => {
-  it('prunes the page html/ folder', async () => {
-    const keep = () => new Set(['a.html'])
-    await pruneHtml('page', keep)
-    expect(pruneFolder).toHaveBeenCalledWith('page', 'html', keep)
+  it('reads the session copy outside Tauri, and throws for one it does not have', async () => {
+    platform.tauri = false
+    const fetch = vi.fn(async () => new Response('<p>demo</p>'))
+    vi.stubGlobal('fetch', fetch)
+
+    vi.mocked(mediaUrl).mockResolvedValueOnce('blob:http://localhost/x')
+    expect(await readHtml('a.html')).toBe('<p>demo</p>')
+    expect(fetch).toHaveBeenCalledWith('blob:http://localhost/x')
+
+    vi.mocked(mediaUrl).mockResolvedValueOnce('')
+    await expect(readHtml('b.html')).rejects.toThrow()
+
+    vi.unstubAllGlobals()
   })
 })

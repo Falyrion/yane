@@ -10,7 +10,7 @@ function subtreeContains(node: PageNode, uuid: string): boolean {
 }
 
 // Deletes a page once the user confirms it in the dialog. This removes all of its
-// sub-pages too; affected files are removed from disk by the store. Tabs showing any
+// sub-pages too, from the tree and the workspace store. Tabs showing any
 // of them close, and if the page on screen is one, another tab or the home page takes
 // its place. Resolves whether it deleted.
 export function useDeletePage() {

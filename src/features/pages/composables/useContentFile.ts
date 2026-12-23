@@ -1,10 +1,12 @@
 import { ref, shallowRef, watch, onBeforeUnmount, nextTick } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { isTauri } from '@/shared/platform'
-import { loadPage, writePageContent } from '@/features/pages/persistence'
-import { syncPageLinks } from '@/features/pages/syncPageLinks'
+import { loadPage, savePageContent } from '@/features/pages/persistence'
+import { existingTargets } from '@/features/pages/syncPageLinks'
+import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useLinksStore } from '@/features/pages/stores/useLinksStore'
 import { currentNotesRoot, onBeforeRootChange } from '@/features/workspace'
-import type { PageLoadFailure, PageMeta } from '@/features/pages/model/pageFile'
+import { CONTENT_VERSION, type PageLoadFailure, type PageMeta } from '@/features/pages/model/pageFile'
 import type { PageType } from '@/features/pages/model/types'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 
@@ -13,8 +15,8 @@ const MAX_MS = 10000 // ...but never wait longer than this during continuous typ
 const SPINNER_DELAY_MS = 150 // only reveal the loading spinner if the load runs this long
 
 // Owns one page's content lifecycle for its editor:
-//  - loads notes/<uuid>/ through loadPage whenever the active uuid changes, and
-//  - autosaves edits back to content.json, debounced.
+//  - loads the page through loadPage whenever the active uuid changes, and
+//  - autosaves edits back to the workspace store, debounced, with the pages they link to.
 //
 // The content is carried as a serialized string so the dirty check stays a cheap
 // string comparison and this hook stays agnostic to the document shape,
@@ -22,7 +24,7 @@ const SPINNER_DELAY_MS = 150 // only reveal the loading spinner if the load runs
 // they are saved on their own (see setPageMeta in the files store).
 //
 // Switching pages or workspaces, unmounting, or the window losing focus flushes
-// any pending save first, so edits are never lost or written to the wrong file.
+// any pending save first, so edits are never lost or written to the wrong page.
 // Saves are dirty-checked (unchanged content is never written) and capture their
 // uuid at schedule time so a delayed write always targets the page it came from.
 export interface ContentFileOptions {
@@ -32,7 +34,7 @@ export interface ContentFileOptions {
   // A valid empty body: what `content` holds before and after a failed load.
   emptyContent: string
 
-  // Whether a parsed content.json has the shape this editor expects.
+  // Whether a parsed body has the shape this editor expects.
   isValidContent: (parsed: unknown) => boolean
 
   // `onLoad` fires with the page just loaded; `onLeave` with the page just saved
@@ -47,8 +49,8 @@ export interface ContentFileOptions {
   // `markDirty` instead of writing to `content`, and this builds the text at save time.
   serialize?: () => string
 
-  // The pages the content being saved references, for graph.json. It runs right
-  // before the write, so an editor with its content in memory can read that rather
+  // The pages the content being saved references, saved along with it. It runs right
+  // before the save, so an editor with its content in memory can read that rather
   // than parse the text again. Saves don't depend on it: if it throws, the page is
   // saved and its links stay as they were.
   collectLinks?: (content: string) => Iterable<string>
@@ -57,6 +59,8 @@ export interface ContentFileOptions {
 export function useContentFile(getUuid: () => string, options: ContentFileOptions) {
   const { type, emptyContent, isValidContent, onLoad, onLeave, serialize, collectLinks } = options
 
+  const filesStore = useFilesStore()
+  const linksStore = useLinksStore()
   const content = ref(emptyContent)
   const meta = shallowRef<PageMeta | null>(null)
 
@@ -74,7 +78,7 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
   let currentUuid = ''       // uuid that `content` currently belongs to
   let isLoaded = false       // `content` really is currentUuid's body, so it may be saved
   let noteRoot: string | null = null  // workspace that currentUuid was loaded from
-  let lastSaved = emptyContent  // content already on disk for currentUuid (dirty check)
+  let lastSaved = emptyContent  // content already saved for currentUuid (dirty check)
   let needsSerialize = false  // edits since `serialize` last ran
   let saving: Promise<void> | null = null  // the write in flight, if any
   let idleTimer: ReturnType<typeof setTimeout> | undefined
@@ -109,9 +113,9 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
   }
 
   // Persist the current content if it changed. The uuid + content are captured
-  // up front, so navigating away mid-write still targets the right file and
-  // won't corrupt another page's dirty state. Waits for a write in flight instead
-  // of skipping, so once this resolves the latest content is on disk.
+  // up front, so navigating away mid-save still targets the right page and
+  // won't corrupt another page's dirty state. Waits for a save in flight instead
+  // of skipping, so once this resolves the latest content is saved.
   async function flush() {
     cancelTimers()
     while (saving) await saving.catch(() => {})
@@ -125,13 +129,18 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
     const id = currentUuid
     const value = content.value
     const links = linksIn(value)
-    saving = writePageContent(id, value)
-      .then(async (ok) => {
+    saving = savePageContent(id, {
+      content: value,
+      contentVersion: CONTENT_VERSION,
+      // Links that couldn't be worked out stay as they were.
+      links: links ?? linksStore.links[id] ?? [],
+    })
+      .then((ok) => {
+        // False once the page is deleted: the store never brings it back.
+        if (!ok) return
         // Only update the baseline if we're still on the same page.
-        if (ok && currentUuid === id) lastSaved = value
-        // Part of the save: closing the window and switching workspace wait for this,
-        // so graph.json can't be left behind or get written into the next workspace.
-        if (links) await syncPageLinks(id, links)
+        if (currentUuid === id) lastSaved = value
+        if (links) linksStore.recordPageLinks(id, existingTargets(links))
       })
       .finally(() => {
         saving = null
@@ -188,7 +197,8 @@ export function useContentFile(getUuid: () => string, options: ContentFileOption
       currentUuid = id
       noteRoot = currentNotesRoot()
 
-      const result = await loadPage(id, type, { emptyContent, isValidContent })
+      // The tree tells whether the page exists and what type it is.
+      const result = await loadPage(id, filesStore.findPage(id), type, { isValidContent })
 
       // A newer load started while we were reading, it now owns the state, so
       // don't clobber its content or clear its spinner (handled in `finally`).

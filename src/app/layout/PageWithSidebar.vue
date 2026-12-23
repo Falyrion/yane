@@ -7,6 +7,7 @@
   import { useSidebarPrefsStore } from '@/features/settings';
   import { UpdateToast } from '@/features/updates';
   import { TemplateSavedToast } from '@/features/templates';
+  import { WorkspaceLocationToast } from '@/features/workspace';
   import { isMacOS, isTauri } from '@/shared/platform';
   import { DesktopOnlyToast } from '@/shared/ui/toast';
 
@@ -43,6 +44,7 @@
       <UpdateToast />
       <TemplateSavedToast />
       <DesktopOnlyToast />
+      <WorkspaceLocationToast />
 
     </main>
     

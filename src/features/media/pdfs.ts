@@ -1,19 +1,10 @@
-import { writeFile, mkdir } from '@tauri-apps/plugin-fs'
 import { invoke } from '@tauri-apps/api/core'
-import { join } from '@tauri-apps/api/path'
-import { getNotesRoot } from '@/features/workspace'
-import { pruneFolder } from '@/features/media/pruneFolder'
+import { mediaPath, mediaUrl, storeMedia } from '@/features/media/mediaFiles'
 import { isTauri } from '@/shared/platform'
 
-// Where PDFs added to a note live on disk, in a `pdf/` folder next to the page that
-// owns them, the same way images do (see ./images):
-//   <notesRoot>/notes/<pageUuid>/pdf/<pdfUuid>.pdf
-//
-// The file is always renamed to a fresh uuid, so two PDFs with the same name never
-// clash and the block's name can change without touching the file. A page stores only
-// that `<pdfUuid>.pdf` name; the path is rebuilt from the owning page when it's opened.
-const NOTES_SUBDIR = 'notes'
-const PDF_SUBDIR = 'pdf'
+// PDFs added to a note. They are media files (see mediaFiles.ts), always named by a fresh
+// uuid, so two PDFs with the same name never clash and the block's name can change without
+// touching the file. A page stores only the `<uuid>.pdf` name.
 
 export const PDF_MIME_TYPE = 'application/pdf'
 
@@ -27,38 +18,28 @@ export function pdfDisplayName(fileName: string): string {
   return fileName.replace(/\.pdf$/i, '').trim()
 }
 
-// True when `src` is one of our stored PDF refs, not the dev-mode blob fallback.
+// True when `src` is one of our stored PDF refs, not an external or blob URL.
 export function isStoredPdfRef(src: string): boolean {
   return src.length > 0 && !/^(https?:|data:|blob:)/i.test(src)
 }
 
-// Saves a PDF into its page's pdf/ folder and returns the `<uuid>.pdf` name to store.
-// Outside Tauri (browser dev) there is no filesystem, so it falls back to a blob URL:
-// the PDF still opens while developing, it just isn't kept.
-export async function savePdf(file: File, pageUuid: string): Promise<string> {
-  if (!isTauri()) return URL.createObjectURL(file)
-
-  const name = `${crypto.randomUUID()}.pdf`
-  const dir = await join(getNotesRoot(), NOTES_SUBDIR, pageUuid, PDF_SUBDIR)
-  await mkdir(dir, { recursive: true })
-  await writeFile(await join(dir, name), new Uint8Array(await file.arrayBuffer()))
-  return name
+// Saves a PDF as a media file and returns the `<uuid>.pdf` name to store.
+export async function savePdf(file: File): Promise<string> {
+  return storeMedia('pdf', new Uint8Array(await file.arrayBuffer()), 'pdf', PDF_MIME_TYPE)
 }
 
 // Opens a stored PDF in the system's PDF viewer. The `open_pdf` Rust command does the
 // opening, since the workspace can be any folder and the opener plugin's JS scope is
-// fixed at build time. Throws when the file is missing or can't be opened.
-export async function openPdf(src: string, pageUuid: string): Promise<void> {
-  if (!isTauri() || !isStoredPdfRef(src)) {
+// fixed at build time. The browser demo opens it in a new tab. Throws when the file is
+// missing or can't be opened.
+export async function openPdf(src: string): Promise<void> {
+  if (!isStoredPdfRef(src)) {
     window.open(src, '_blank', 'noopener')
     return
   }
-  const path = await join(getNotesRoot(), NOTES_SUBDIR, pageUuid, PDF_SUBDIR, src)
-  await invoke('open_pdf', { path })
-}
-
-// Deletes the page's PDF files that aren't in `keep`. See pruneFolder for when this
-// may run.
-export function prunePdfs(pageUuid: string, keep: () => Set<string>): Promise<void> {
-  return pruneFolder(pageUuid, PDF_SUBDIR, keep)
+  if (!isTauri()) {
+    window.open(await mediaUrl('pdf', src), '_blank', 'noopener')
+    return
+  }
+  await invoke('open_pdf', { path: await mediaPath('pdf', src) })
 }

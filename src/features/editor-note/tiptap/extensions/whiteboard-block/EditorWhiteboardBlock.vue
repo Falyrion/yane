@@ -4,17 +4,18 @@
 //
 // NodeView for the `whiteboardBlock` node. It's the thin TipTap adapter around
 // the editor-agnostic WhiteboardBlockCanvas (see canvas/): it loads the board's scene
-// from its own file on disk (referenced by the node's portable `src`) and saves
-// edits back to that file. The node attribute only ever holds the ref, so it
-// knows nothing about drawing, and drawing never writes back into the note JSON.
+// from the workspace store (referenced by the node's `src`) and saves edits back
+// there. The node attribute only ever holds the ref, so it knows nothing about
+// drawing, and drawing never writes back into the note JSON.
 //
-// This mirrors the image node (see extensions/image): the scene is a separate asset
-// (notes/<pageUuid>/boards/<id>.json), resolved async on mount, and GC'd at the
-// page level when no block references it any more (see whiteboardBlockStore /
-// EditFile's pruneAssets).
+// This mirrors the image node (see extensions/image): the scene is kept apart from the
+// note, resolved async on mount, and GC'd at the page level when no block references it
+// any more (see whiteboardBlockStore / EditFile's pruneAssets).
 //
 // The scene is loaded lazily, so while it resolves the canvas isn't mounted yet
-// (status 'loading'); a never-drawn board (no file yet) simply loads empty.
+// (status 'loading'); a never-drawn board (nothing saved yet) simply loads empty. A
+// block copied from another note gets its own copy of that note's board on its first
+// load, and its `src` is pointed at the copy (see loadScene).
 //
 // The wrapper is contenteditable=false and swallows mousedown so a press inside
 // the canvas draws instead of creating a ProseMirror node selection (which a
@@ -39,12 +40,11 @@ const SPINNER_DELAY_MS = 150
 
 const props = defineProps(nodeViewProps)
 
-// The board's scene file lives in the owning page's boards/ dir. A node view only
-// ever renders inside the page it belongs to, so the editor's current page is that
-// page.
+// The board belongs to the page the block is in. A node view only ever renders inside
+// the page it belongs to, so the editor's current page is that page.
 const pageUuid = currentPageUuid(props.editor) ?? ''
 
-// 'loading' until the scene file resolves, then 'ready'. The canvas mounts only
+// 'loading' until the scene resolves, then 'ready'. The canvas mounts only
 // once we have a scene, so it never starts from a stale empty one. While loading
 // we show a placeholder the exact size of the canvas (see template), so the page
 // below doesn't jump when the real canvas swaps in.
@@ -62,7 +62,11 @@ onMounted(async () => {
   }, SPINNER_DELAY_MS)
 
   const src = props.node.attrs.src
-  scene.value = src ? await loadScene(src, pageUuid) : createEmptyScene()
+  if (src) {
+    const loaded = await loadScene(src, pageUuid)
+    scene.value = loaded.scene
+    if (loaded.ref !== src) pointAt(loaded.ref)
+  }
   status.value = 'ready'
 
   if (spinnerTimer) {
@@ -72,8 +76,21 @@ onMounted(async () => {
   showSpinner.value = false
 })
 
+// Points the block at the board `ref`: its own copy of a board it was copied with. Kept
+// out of the undo history, so undo can't point it back at the other note's board.
+function pointAt(ref) {
+  const pos = props.getPos()
+  if (typeof pos !== 'number') return
+  const { tr } = props.editor.state
+  tr.setNodeMarkup(pos, undefined, { ...props.node.attrs, src: ref })
+  tr.setMeta('addToHistory', false)
+  props.editor.view.dispatch(tr)
+  stopTrackingSave()
+  stopTrackingSave = trackPendingSave(ref, flush)
+}
+
 // ---------------------------------------------------------------------------
-// Saving the scene to its file
+// Saving the scene
 // ---------------------------------------------------------------------------
 // The canvas emits update:scene only on discrete edits (stroke end / move /
 // delete / clear / settings), never mid-drag, so a short debounce is enough to
@@ -103,7 +120,7 @@ async function flush() {
 const stopWatchingRoot = onBeforeRootChange(flush)
 
 // And before this board is duplicated, so the copy has the latest edit too.
-const stopTrackingSave = props.node.attrs.src ? trackPendingSave(props.node.attrs.src, flush) : () => {}
+let stopTrackingSave = props.node.attrs.src ? trackPendingSave(props.node.attrs.src, flush) : () => {}
 
 function onScene(next) {
   scene.value = next
@@ -132,7 +149,7 @@ onBeforeUnmount(() => {
   >
     <WhiteboardBlockCanvas v-if="status === 'ready'" :scene="scene" @update:scene="onScene" />
 
-    <!-- While the scene file loads, hold a box the exact size of the canvas (stage
+    <!-- While the scene loads, hold a box the exact size of the canvas (stage
          height + the 1px top/bottom border, so it matches .wb in WhiteboardBlockCanvas)
          with a centered spinner, so the page content below doesn't shift when the
          real canvas swaps in. -->

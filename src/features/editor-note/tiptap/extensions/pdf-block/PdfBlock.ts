@@ -15,8 +15,8 @@ declare module '@tiptap/core' {
 /**
  * The `pdfBlock` node: a PDF icon and a name that opens a PDF in the system's viewer.
  *
- * The PDF itself lives next to the owning page (notes/<pageUuid>/pdf/<uuid>.pdf, see
- * the media feature). The node stores that file name as `src`, the same way an image
+ * The PDF itself lives in the workspace's media/pdf/ folder as <uuid>.pdf (see the
+ * media feature). The node stores that file name as `src`, the same way an image
  * does, plus a `name` to show. The name starts as the original file's name and can
  * be edited in the block without touching the file.
  *

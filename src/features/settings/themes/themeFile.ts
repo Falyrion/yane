@@ -14,7 +14,7 @@ import type { Theme } from '../model/types'
 //
 // Every field but @name is optional and only shown in Settings when set. A field's value
 // runs to the end of its line (or to the next field on the same line). The built-in themes
-// (shared/styles/themes/) and the ones in a workspace's .yane/themes/ folder use the
+// (shared/styles/themes/) and the ones in a workspace's themes/ folder use the
 // same format. docs/themes/README.md has the details.
 
 export interface ThemeDetails {
@@ -30,7 +30,7 @@ interface ThemeHeader extends ThemeDetails {
 
 const FIELDS = ['name', 'author', 'description', 'version', 'url'] as const
 
-// A workspace theme is saved in settings.json as this prefix and its file name.
+// A workspace theme is saved in the settings as this prefix and its file name.
 const CUSTOM_PREFIX = 'custom:'
 
 export function isThemeFileName(fileName: string): boolean {

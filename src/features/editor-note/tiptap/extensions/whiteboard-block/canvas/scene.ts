@@ -3,8 +3,8 @@
 //
 // A scene is the editor-agnostic data a whiteboard holds: a flat, ordered list
 // of shapes (later shapes paint on top). It is plain JSON (no Konva objects,
-// no class instances) so it round-trips through the TipTap document and (in a
-// later step) to a file on disk without any special serialization.
+// no class instances) so it round-trips through the TipTap document and the
+// workspace store without any special serialization.
 //
 // Every shape carries an `x`/`y` offset that the Konva node is positioned by,
 // so "move" is uniform across shape types: dragging bakes the node's final

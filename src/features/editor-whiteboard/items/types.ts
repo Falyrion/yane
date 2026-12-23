@@ -121,8 +121,6 @@ export interface ItemType {
   draw(dc: DrawContext, item: BoardItem): void
   // Whether a point in the item's unrotated frame touches it, within `tolerance`.
   hitTest(item: BoardItem, x: number, y: number, tolerance: number): boolean
-  // The media files this item needs, by filename. Cleanup must not delete these.
-  mediaRefs?(item: BoardItem): string[]
   // A copy moved by (dx, dy). Only for kinds that hold more than a box.
   moved?(item: BoardItem, dx: number, dy: number): BoardItem
   // A copy with a transform baked in, as after a resize or rotate. Only for kinds

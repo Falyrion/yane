@@ -22,16 +22,30 @@ src/
 │                                 #   as a list (TabList), their drags and shortcuts
 │
 ├─ features/                      # One folder per feature, public API in index.ts
+│  ├─ storage/                    # Where workspace data is kept
+│  │  ├─ index.ts
+│  │  ├─ workspaceStore.ts        # The WorkspaceStore interface and its rules, PAGE_TYPES
+│  │  ├─ memoryWorkspaceStore.ts  # The in-memory store (browser demo, unit tests)
+│  │  ├─ tauriWorkspaceStore.ts   # The desktop store: the workspace database, through Rust commands
+│  │  ├─ activeStore.ts           # The open workspace's store
+│  │  ├─ backgroundWrites.ts      # Writes nobody waits for, finished before a workspace switch
+│  │  ├─ mediaName.ts             # Media file names (<uuid>.<ext>)
+│  │  └─ sortKey.ts               # Sort keys (fractional indexes) that order siblings
+│  │
 │  ├─ workspace/                  # The notes root, creating, opening and switching workspaces
 │  │  ├─ index.ts
-│  │  ├─ notesRoot.ts             # Active root, workspace setup, config.json, workspace.json
-│  │  ├─ appFolder.ts             # The .yane/ folders users put files in: path, watch, open
+│  │  ├─ notesRoot.ts             # Active root, config.json, the workspace commands (create, open,
+│  │  │                           #   switch, rename), restoring and making backups
+│  │  ├─ appFolder.ts             # themes/ and templates/, the folders users put files in:
+│  │  │                           #   path, watch, open
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
-│  │  │                           #   WorkspaceAlert
-│  │  ├─ model/                   # workspaceConfig (config.json and workspace.json formats,
-│  │  │                           #   name checks)
+│  │  │                           #   WorkspaceAlert, WorkspaceLocationToast
+│  │  ├─ model/                   # workspaceConfig (config.json format, name checks),
+│  │  │                           #   workspaceProblem (why a workspace couldn't be opened, the
+│  │  │                           #   backup that can replace a damaged database),
+│  │  │                           #   workspaceLocation (cloud or network folder warning)
 │  │  ├─ stores/                  # rootPathStore
-│  │  └─ views/                   # Welcome (create or open a workspace)
+│  │  └─ views/                   # Welcome (create or open a workspace, restore a damaged one)
 │  │
 │  ├─ updates/                    # Tells the user when a newer release is on GitHub
 │  │  ├─ index.ts
@@ -41,8 +55,8 @@ src/
 │  │
 │  ├─ settings/                   # User preferences
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes settings.json
-│  │  ├─ settingsState.ts         # Shared in-memory settings
+│  │  ├─ settingsState.ts         # Shared in-memory settings, loaded from and saved to the
+│  │  │                           #   workspace store
 │  │  ├─ model/                   # types, DEFAULT_SETTINGS
 │  │  ├─ components/              # ThemeCard (a theme drawn in its own colors)
 │  │  ├─ stores/                  # themeStore, imagePrefsStore, graphPrefsStore, sidebarPrefsStore, languageStore
@@ -51,29 +65,38 @@ src/
 │  │  │                           #   the generated token reference (docs/themes/)
 │  │  └─ views/                   # Settings
 │  │
-│  ├─ pages/                      # Page tree, page files, links between pages, recents and favourites
+│  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Reads and writes index.json, recents.json, favourites.json,
-│  │  │                           #   tabs.json, graph.json and page files
-│  │  ├─ syncPageLinks.ts         # Records what a page's content references
+│  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
+│  │  │                           #   store)
+│  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
+│  │  │                           #   boards/, images/, pdf/, html/), for templates
+│  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
 │  │  │                           #   share), TopBar
 │  │  ├─ composables/             # useContentFile (load and autosave), useFileTreeCollapse,
 │  │  │                           #   useFileTreeContextMenu, useFileTreeDrag, useFileTreeTouchDrag
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
-│  │  │                           #   pageLinks (graph.json format)
-│  │  └─ stores/                  # useFileStore, useLinksStore, useRecentsStore,
+│  │  │                           #   pageLinks (links by page), boardRefs (refs in a body)
+│  │  └─ stores/                  # useFileStore (the page tree, kept in the workspace store),
+│  │                              #   useLinksStore (links, kept in the workspace store), useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore
 │  │
-│  ├─ media/                      # Image files for all editors: saving, asset URLs, cleanup
+│  ├─ media/                      # Media files for all editors: images, PDFs, HTML files, banners
 │  │  ├─ index.ts
+│  │  ├─ mediaFiles.ts            # The workspace's media/ folder: storing and registering files,
+│  │  │                           #   copying them in and out, their URLs
 │  │  ├─ images.ts
+│  │  ├─ pdfs.ts
 │  │  ├─ html.ts                  # Files of HTML embed blocks
-│  │  └─ pruneFolder.ts           # Deletes a page's unused files from one asset folder
+│  │  └─ banner.ts                # Note banners
 │  │
 │  ├─ editor-note/                # The note page editor
 │  │  ├─ index.ts
+│  │  ├─ importMarkdown.ts        # "Import Markdown": picked files become notes
+│  │  ├─ exportMarkdown.ts        # "Export as Markdown": saves where the user picks
+│  │  │                           #   (writing through the export_markdown command)
 │  │  ├─ model/                   # noteDoc (TipTap document helpers)
 │  │  ├─ views/                   # EditFile
 │  │  └─ tiptap/
@@ -92,7 +115,7 @@ src/
 │  │  ├─ components/              # BoardCanvas, BoardToolbar, ToolIcon
 │  │  ├─ dev/                     # Test board generator and panel, dev builds only
 │  │  ├─ items/                   # One file per kind of item, and their registry
-│  │  ├─ model/                   # scene (content.json format), board (edits, undo),
+│  │  ├─ model/                   # scene (the body's format), board (edits, undo),
 │  │  │                           #   camera, spatial index, compact pen points
 │  │  ├─ renderer/                # The renderer interface, the tiled Canvas2D renderer,
 │  │  │                           #   the overlay, the Konva selection handles and image loading
@@ -115,7 +138,7 @@ src/
 │     ├─ index.ts
 │     ├─ pageTemplate.ts          # What a template is, makes a page from one
 │     ├─ builtInTemplates.ts      # Lists the templates in built-in/
-│     ├─ workspaceTemplates.ts    # Reads the workspace's own templates (.yane/templates/)
+│     ├─ workspaceTemplates.ts    # Reads the workspace's own templates (templates/)
 │     ├─ built-in/                # One folder per template, with a page's meta.json and
 │     │                           #   content.json. A new folder is picked up by itself
 │     ├─ components/              # TemplateCards
@@ -128,7 +151,7 @@ src/
    ├─ openExternalUrl.ts          # Opens a link in the system's browser
    ├─ pageBar.ts                  # Where a page's bar goes on narrow screens: the title bar
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
-   ├─ platform.ts                 # isTauri, isMacOS, isWindows
+   ├─ platform.ts                 # isTauri, isMacOS
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
@@ -149,14 +172,15 @@ Allowed imports (as enforced by `npm run lint`):
 
 ```text
 main.ts, app       ──> every feature's index.ts, shared
-editor-note        ──> workspace, settings, pages, media, shared
+editor-note        ──> workspace, storage, settings, pages, media, templates, shared
 editor-whiteboard  ──> pages, media, shared
 graph              ──> workspace, settings, pages, shared
-settings           ──> workspace, updates, shared
+settings           ──> workspace, updates, storage, shared
 updates            ──> workspace, shared
-pages              ──> workspace, shared
-media              ──> workspace, settings, shared
-workspace          ──> shared
+pages              ──> workspace, storage, media, shared
+media              ──> workspace, settings, storage, shared
+workspace          ──> storage, shared
+storage            ──> shared
 home               ──> pages, media, shared
 templates          ──> workspace, pages, shared
 shared             ──> no app or feature code

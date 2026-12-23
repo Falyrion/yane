@@ -8,15 +8,19 @@ import {
   switchWorkspace,
   renameWorkspace,
   forgetWorkspace,
+  restoreWorkspaceBackup,
+  backupWorkspace,
   defaultWorkspaceParent,
+  workspaceLocationRisk,
   currentNotesRoot,
   currentWorkspaces,
   currentCheckForUpdates,
   isFirstStart,
   saveCheckForUpdates,
-  setSeedFiles,
 } from '@/features/workspace/notesRoot'
 import { folderName, type WorkspaceEntry } from '@/features/workspace/model/workspaceConfig'
+import type { WorkspaceProblem } from '@/features/workspace/model/workspaceProblem'
+import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 import { isTauri } from '@/shared/platform'
 import { i18n } from '@/shared/i18n'
 
@@ -26,14 +30,12 @@ const DEMO_WORKSPACE_NAME = 'Demo Workspace'
 
 // What the app provides so this store needn't know about other features.
 export interface WorkspaceConfig {
-  // Files a new workspace starts with, as { fileName: contents }.
-  seedFiles: Record<string, string>
   // Runs after the active workspace changes, before create()/openExisting()/
   // switchTo() return, so data loaded from the previous workspace (or none, on the
   // welcome page) can be loaded first.
   onRootChanged: () => Promise<void>
   // Runs once a new workspace is created and loaded (after onRootChanged), to add
-  // what it starts with beyond the seed files. Returns the route to open, or null
+  // what it starts with, such as a first page. Returns the route to open, or null
   // for the home page.
   onCreated: () => Promise<string | null>
   // The route to show once an existing workspace is opened or switched to (after
@@ -46,11 +48,34 @@ export type CreateOutcome =
   | { kind: 'created'; route: string }
   | { kind: 'error'; message: string }
 
-// How "Open existing workspace folder" ended.
+// How "Open existing workspace folder" ended. 'damaged': its database is damaged, which
+// the welcome page's notice about it shows, with the backup that can be restored.
 export type OpenOutcome =
   | { kind: 'opened' }
   | { kind: 'cancelled' }
   | { kind: 'not-a-workspace'; folder: string }
+  | { kind: 'damaged' }
+  | { kind: 'unavailable'; folder: string; problem: WorkspaceProblem }
+
+// How "Restore backup" on the notice for a damaged workspace ended. 'not-opened': the
+// backup took the database's place, but the workspace still couldn't be opened, which the
+// notice then shows.
+export type RestoreOutcome =
+  | { kind: 'opened' }
+  | { kind: 'not-opened' }
+  | { kind: 'error'; message: string }
+
+// How "Back up workspace" in Settings ended: the backup's folder, or what went wrong.
+export type BackupOutcome =
+  | { kind: 'saved'; folder: string }
+  | { kind: 'cancelled' }
+  | { kind: 'error'; message: string }
+
+// A remembered workspace that is there but couldn't be opened, and why.
+export interface UnavailableWorkspace {
+  workspace: WorkspaceEntry
+  problem: WorkspaceProblem
+}
 
 // Reactive mirror of the workspaces. The source of truth is the notesRoot module;
 // this store exposes it to the UI and runs the folder pickers. load() once at
@@ -67,6 +92,22 @@ export const useRootPathStore = defineStore('rootPath', () => {
   // to it. The welcome page shows a notice for it until it's found, removed or
   // another workspace is opened.
   const missing = ref<WorkspaceEntry | null>(null)
+
+  // A remembered workspace that couldn't be opened at startup or when switching to it,
+  // though its folder is there (another app instance has it open, say), or a picked one
+  // whose database is damaged. The welcome page shows a notice for it, like for a missing
+  // one.
+  const unavailable = ref<UnavailableWorkspace | null>(null)
+
+  // Whether the active workspace's folder is a risky place for it (synced by a cloud
+  // service, or on a network drive), for the warning in Settings. Null when it looks
+  // fine or no workspace is active.
+  const locationRisk = ref<LocationRisk | null>(null)
+
+  // Whether to show the toast about that risk: after the user opened or switched to such
+  // a workspace, until they close it. Not at startup, where it would come up every time,
+  // and not for a new workspace, which was warned about before it was created.
+  const locationNotice = ref(false)
 
   // Whether the app looks for updates when it starts. Here because it's saved in
   // config.json with the workspaces; the updates feature does the checking.
@@ -90,7 +131,6 @@ export const useRootPathStore = defineStore('rootPath', () => {
 
   // Must run before load() (App.vue calls this during setup).
   function configure(config: WorkspaceConfig) {
-    setSeedFiles(config.seedFiles)
     onRootChanged = config.onRootChanged
     onCreated = config.onCreated
     configuredStartRoute = config.startRoute
@@ -121,14 +161,42 @@ export const useRootPathStore = defineStore('rootPath', () => {
     sync()
     firstStart.value = isFirstStart()
     missing.value = result.kind === 'missing' ? result.workspace : null
+    unavailable.value = result.kind === 'unavailable' ? { workspace: result.workspace, problem: result.problem } : null
+    void checkLocation(false)
     return result.kind === 'ready'
   }
 
-  // After the active workspace changed: mirror it and reload the app's data.
-  async function activated() {
+  // Check where the active workspace is, and with `notice` show the toast when it's a
+  // risky place. Runs in the background: the answer may come after a switch, so it's only
+  // used for the workspace it was asked about.
+  async function checkLocation(notice: boolean) {
+    const root = path.value
+    const risk = root === null ? null : await workspaceLocationRisk(root)
+    if (path.value !== root) return
+    locationRisk.value = risk
+    locationNotice.value = notice && risk !== null
+  }
+
+  function closeLocationNotice() {
+    locationNotice.value = false
+  }
+
+  // After the active workspace changed: mirror it and reload the app's data. `notice`:
+  // whether to show the toast if it's in a risky place (see locationNotice).
+  async function activated(notice: boolean) {
     sync()
     missing.value = null
+    unavailable.value = null
+    locationRisk.value = null
+    locationNotice.value = false
+    void checkLocation(notice)
     await onRootChanged()
+  }
+
+  // Whether `folder` is a risky place for a workspace, for the warning before one is
+  // created there. Null when it looks fine.
+  function folderRisk(folder: string): Promise<LocationRisk | null> {
+    return workspaceLocationRisk(folder)
   }
 
   // The folder the welcome page suggests for a new workspace (Documents).
@@ -150,7 +218,7 @@ export const useRootPathStore = defineStore('rootPath', () => {
   async function create(parent: string, name: string): Promise<CreateOutcome> {
     const result = await createWorkspace(parent, name)
     if (result.kind === 'error') return { kind: 'error', message: result.message }
-    await activated()
+    await activated(false)
 
     let route: string | null = null
     try {
@@ -162,15 +230,23 @@ export const useRootPathStore = defineStore('rootPath', () => {
   }
 
   // Pick a folder and open the workspace in it. A folder that isn't a workspace
-  // changes nothing; the caller shows why.
+  // changes nothing; the caller shows why. A damaged one is named in `unavailable`, so the
+  // welcome page offers to restore its backup.
   async function openExisting(): Promise<OpenOutcome> {
     const selected = await pickFolder(i18n.global.t('workspace.open.pickerTitle'))
     if (selected === null) return { kind: 'cancelled' }
 
     const result = await openWorkspace(selected)
     if (result.kind === 'not-a-workspace') return { kind: 'not-a-workspace', folder: folderName(selected) }
+    if (result.kind === 'unavailable' && result.problem.code === 'damaged') {
+      const workspace = workspaces.value.find((w) => w.path === selected) ?? { path: selected, name: folderName(selected) }
+      missing.value = null
+      unavailable.value = { workspace, problem: result.problem }
+      return { kind: 'damaged' }
+    }
+    if (result.kind === 'unavailable') return { kind: 'unavailable', folder: folderName(selected), problem: result.problem }
 
-    await activated()
+    await activated(true)
     return { kind: 'opened' }
   }
 
@@ -186,19 +262,46 @@ export const useRootPathStore = defineStore('rootPath', () => {
     return outcome
   }
 
-  // Switch to a remembered workspace. Returns false when its folder is gone: the
-  // active workspace stays, and `missing` names the lost one for the welcome page.
+  // Switch to a remembered workspace. Returns false when its folder is gone or it
+  // couldn't be opened: the active workspace stays, and `missing` or `unavailable` names
+  // it for the welcome page.
   async function switchTo(root: string): Promise<boolean> {
     if (root === path.value) return true
     if (!isTauri()) return false
 
-    if (!(await switchWorkspace(root))) {
-      missing.value = workspaces.value.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
+    const result = await switchWorkspace(root)
+    if (result.kind !== 'switched') {
+      const workspace = workspaces.value.find((w) => w.path === root) ?? { path: root, name: folderName(root) }
+      missing.value = result.kind === 'missing' ? workspace : null
+      unavailable.value = result.kind === 'unavailable' ? { workspace, problem: result.problem } : null
       return false
     }
 
-    await activated()
+    await activated(true)
     return true
+  }
+
+  // "Restore backup" on the notice for a damaged workspace: put the backup it names in
+  // place of the database, then open the workspace.
+  async function restoreBackup(): Promise<RestoreOutcome> {
+    const current = unavailable.value
+    if (current?.problem.code !== 'damaged' || current.problem.backup === null) return { kind: 'not-opened' }
+    const error = await restoreWorkspaceBackup(current.workspace.path, current.problem.backup.name)
+    if (error !== null) return { kind: 'error', message: i18n.global.t('workspace.restoreFailed', { error }) }
+    return (await switchTo(current.workspace.path)) ? { kind: 'opened' } : { kind: 'not-opened' }
+  }
+
+  // "Back up workspace" (Settings): pick a folder and back the active workspace up into a
+  // new folder in it, with its media files, themes and templates when `withFiles`.
+  async function backUp(withFiles: boolean): Promise<BackupOutcome> {
+    const parent = await pickFolder(i18n.global.t('settings.backup.pickerTitle'))
+    if (parent === null) return { kind: 'cancelled' }
+    try {
+      return { kind: 'saved', folder: await backupWorkspace(parent, withFiles) }
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err)
+      return { kind: 'error', message: i18n.global.t('settings.backup.failed', { error }) }
+    }
   }
 
   // Rename the active workspace (Settings). Returns what's wrong with the name, or
@@ -232,12 +335,18 @@ export const useRootPathStore = defineStore('rootPath', () => {
     await forgetWorkspace(root)
     sync()
     if (missing.value?.path === root) missing.value = null
+    if (unavailable.value?.workspace.path === root) unavailable.value = null
   }
 
   return {
     path,
     workspaces,
     missing,
+    unavailable,
+    locationRisk,
+    locationNotice,
+    closeLocationNotice,
+    folderRisk,
     checkForUpdates,
     firstStart,
     activeName,
@@ -250,6 +359,8 @@ export const useRootPathStore = defineStore('rootPath', () => {
     openExisting,
     findMissing,
     switchTo,
+    restoreBackup,
+    backUp,
     rename,
     setCheckForUpdates,
     clearMissing,

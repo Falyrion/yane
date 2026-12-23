@@ -7,7 +7,7 @@ import { wrapBlockPageReferences } from '@/features/editor-note/tiptap/extension
 export const EMPTY_DOC_JSON = NOTE_INITIAL_CONTENT
 const EMPTY_DOC = JSON.parse(EMPTY_DOC_JSON) as JSONContent
 
-// Whether a parsed content.json is a TipTap document.
+// Whether a parsed page body is a TipTap document.
 export function isNoteDoc(value: unknown): boolean {
   return !!value && typeof value === 'object' && (value as JSONContent).type === 'doc'
 }

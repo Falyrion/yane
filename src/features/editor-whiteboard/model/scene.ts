@@ -11,7 +11,7 @@ export interface BoardSettings {
   snapToGrid?: boolean // moving and resizing snap to the grid, shown or not
 }
 
-// A board's content.json. Anything this build doesn't know about, on the scene or
+// A board's body. Anything this build doesn't know about, on the scene or
 // on its items, stays on these objects and so gets written back on save.
 export interface Scene {
   version: 1
@@ -19,7 +19,7 @@ export interface Scene {
   items: BoardItem[]
 }
 
-// Whether a parsed content.json is a whiteboard scene of a version this build
+// Whether a parsed page body is a whiteboard scene of a version this build
 // understands.
 export function isScene(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false
@@ -27,7 +27,7 @@ export function isScene(value: unknown): boolean {
   return scene.version === 1 && Array.isArray(scene.items)
 }
 
-// Reads content.json text that isScene has already accepted.
+// Reads a body that isScene has already accepted.
 export function parseScene(text: string): Scene {
   const scene = JSON.parse(text) as Scene
   if (!scene.settings || typeof scene.settings !== 'object') scene.settings = {}

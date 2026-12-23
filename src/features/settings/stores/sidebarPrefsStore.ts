@@ -5,15 +5,16 @@ import { DEFAULT_SETTINGS } from '../model/types'
 
 // Sidebar preferences: whether the sidebar is folded into the narrow rail (see
 // Sidebar.vue), and whether its "Favourites", "Recents" and "Pages" sections are
-// collapsed to their titles. Persisted in settings.json through the shared settings snapshot
-// (see settingsState), so they are kept per workspace and survive a restart.
+// collapsed to their titles. Saved in the workspace's settings through the shared settings
+// snapshot (see settingsState), so they are kept per workspace and survive a restart.
 export const useSidebarPrefsStore = defineStore('sidebarPrefs', () => {
   const collapsed = ref<boolean>(DEFAULT_SETTINGS.sidebarCollapsed)
   const favouritesCollapsed = ref<boolean>(DEFAULT_SETTINGS.sidebarFavouritesCollapsed)
   const recentsCollapsed = ref<boolean>(DEFAULT_SETTINGS.sidebarRecentsCollapsed)
   const pagesCollapsed = ref<boolean>(DEFAULT_SETTINGS.sidebarPagesCollapsed)
 
-  // Hydrate from disk at startup (App.vue). Missing/unreadable settings leave the default.
+  // Loaded at startup and on every workspace switch (App.vue). An unsaved or unreadable
+  // setting leaves the default.
   async function load() {
     const settings = await loadSettings()
     collapsed.value = settings.sidebarCollapsed
@@ -24,7 +25,7 @@ export const useSidebarPrefsStore = defineStore('sidebarPrefs', () => {
 
   function setCollapsed(value: boolean) {
     collapsed.value = value
-    void persistSettings({ sidebarCollapsed: value })
+    persistSettings({ sidebarCollapsed: value })
   }
 
   function toggleCollapsed() {
@@ -33,17 +34,17 @@ export const useSidebarPrefsStore = defineStore('sidebarPrefs', () => {
 
   function toggleFavouritesCollapsed() {
     favouritesCollapsed.value = !favouritesCollapsed.value
-    void persistSettings({ sidebarFavouritesCollapsed: favouritesCollapsed.value })
+    persistSettings({ sidebarFavouritesCollapsed: favouritesCollapsed.value })
   }
 
   function toggleRecentsCollapsed() {
     recentsCollapsed.value = !recentsCollapsed.value
-    void persistSettings({ sidebarRecentsCollapsed: recentsCollapsed.value })
+    persistSettings({ sidebarRecentsCollapsed: recentsCollapsed.value })
   }
 
   function togglePagesCollapsed() {
     pagesCollapsed.value = !pagesCollapsed.value
-    void persistSettings({ sidebarPagesCollapsed: pagesCollapsed.value })
+    persistSettings({ sidebarPagesCollapsed: pagesCollapsed.value })
   }
 
   return {

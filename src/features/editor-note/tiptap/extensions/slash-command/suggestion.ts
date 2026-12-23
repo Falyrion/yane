@@ -56,8 +56,8 @@ async function createChildPage(editor: Editor, range: Range, type: PageType) {
   nextTick(() => openPage(editor, child.uuid))
 }
 
-// Open a native file picker for `accept` (images or PDFs), save each chosen file
-// into the open page's directory, and insert a block image or PDF block referencing
+// Open a native file picker for `accept` (images or PDFs), store each chosen file
+// in media/, and insert a block image or PDF block referencing
 // its stored file, the same way a drop does (see insertFiles). Kept out of the item
 // list so the command entries stay one-liners.
 function pickAndInsertFiles(editor: Editor, accept: string) {
@@ -500,7 +500,7 @@ const items: SlashCommandItem[] = [
     keywords: ['pdf', 'media', 'file', 'document'],
     command: ({ editor, range }) => {
       // Drop the "/query", then open the file picker; each chosen PDF is saved to
-      // the page's pdf/ folder and inserted as a PDF block (see pickAndInsertFiles).
+      // media/pdf/ and inserted as a PDF block (see pickAndInsertFiles).
       editor.chain().focus().deleteRange(range).run()
       pickAndInsertFiles(editor, 'application/pdf,.pdf')
     },

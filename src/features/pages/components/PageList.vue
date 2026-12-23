@@ -14,7 +14,7 @@ FavouritePages each pass in their own list.
   const { t } = useI18n();
   const menu = useFileTreeContextMenu()
 
-  // The collapsed state is owned by the Sidebar (it saves it in settings.json), so
+  // The collapsed state is owned by the Sidebar (it saves it in the settings), so
   // the title only asks for the change.
   defineProps<{ title: string; list: MenuList; pages: PageNode[]; sectionCollapsed: boolean }>()
   const emit = defineEmits<{ 'toggle-section': [] }>()

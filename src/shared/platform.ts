@@ -28,7 +28,3 @@ function userAgent(): string {
 export function isMacOS(): boolean {
   return /Macintosh/i.test(userAgent())
 }
-
-export function isWindows(): boolean {
-  return /Windows/i.test(userAgent())
-}

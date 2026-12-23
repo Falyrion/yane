@@ -27,25 +27,26 @@
       .slice(0, RECENTS_SHOWN),
   )
 
-  // Banner URLs by page uuid, for the recent pages that have one. Resolving a URL
-  // is async, so a card shows its icon until its banner URL is ready.
-  const bannerSrcs = ref<Record<string, string>>({})
+  // The banners of the recent pages that have one, by page uuid: the URL to show and
+  // the crop position. Resolving the URL is async, so a card shows its icon until its
+  // banner is ready.
+  const banners = ref<Record<string, { src: string, offsetY: number }>>({})
 
   watch(recentPages, async (pages) => {
     const entries = await Promise.all(
-      pages
-        .filter((page) => page.banner)
-        .map(async (page) => {
-          try {
-            return [page.uuid, await resolveBannerSrc(page.uuid, page.banner!.file)] as const
-          } catch (err) {
-            console.error('Failed to resolve banner for', page.uuid, err)
-            return [page.uuid, ''] as const
-          }
-        }),
+      pages.map(async (page) => {
+        const banner = page.banner
+        if (!banner) return null
+        try {
+          return [page.uuid, { src: await resolveBannerSrc(banner.file), offsetY: banner.offsetY }] as const
+        } catch (err) {
+          console.error('Failed to resolve banner for', page.uuid, err)
+          return null
+        }
+      }),
     )
-    bannerSrcs.value = Object.fromEntries(entries)
-  }, { immediate: true })
+    banners.value = Object.fromEntries(entries.filter((entry) => entry !== null))
+  }, { immediate: true, deep: true })
 
   // -----------------------------------------------------------------------
   // New page / new canvas
@@ -139,12 +140,12 @@
           >
             <!-- The banner when the note has one, else the page's icon (on a dot grid
                  for a canvas). -->
-            <span v-if="bannerSrcs[page.uuid]" class="home-card__preview" aria-hidden="true">
+            <span v-if="banners[page.uuid]?.src" class="home-card__preview" aria-hidden="true">
               <img
                 class="home-card__banner"
-                :src="bannerSrcs[page.uuid]"
+                :src="banners[page.uuid].src"
                 alt=""
-                :style="{ objectPosition: `center ${page.banner?.offsetY ?? 50}%` }"
+                :style="{ objectPosition: `center ${banners[page.uuid].offsetY}%` }"
               />
             </span>
             <span
@@ -226,21 +227,6 @@
     flex-direction: column;
     gap: 12px;
 
-  }
-
-  .home__section-title {
-    margin: 0 0 4px;
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    color: var(--app-text-color);
-  }
-
-  .home__section-text {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: 400;
-    line-height: 1.6;
-    color: var(--app-hint-text-color);
   }
 
   /* ------------------------------------------------------------------------------------
