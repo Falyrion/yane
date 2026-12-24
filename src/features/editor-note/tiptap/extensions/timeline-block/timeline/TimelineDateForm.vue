@@ -3,15 +3,15 @@
 // TimelineDateForm
 //
 // "Edit dates" in the item menu: the start and end of an item, each as an era
-// (AD, BC, or years ago) and then either a year with an optional month and day,
-// or an amount of years ago. The browser's own date picker can't go before
+// (CE, BCE, or years ago; the first two are the calendar's) and then either a year
+// with an optional month and day, or an amount of years ago. The browser's own date picker can't go before
 // year 1, hence the separate fields (see dates.ts, The date form).
 //
 // Enter saves, Esc cancels. Leaving the month or day empty keeps the date
 // year-only or month-only.
 // -----------------------------------------------------------------------
 
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import {
   AGO_UNITS,
   dateToFields,
@@ -19,12 +19,15 @@ import {
   fieldsToDate,
   firstDay,
   formatDate,
+  gregorianHint,
   monthName,
   parseDate,
   switchEra,
+  typedYear,
   type DateFields,
-  type Era,
+  type FormEra,
 } from './dates'
+import { eraMarker } from '@/shared/calendar'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -34,19 +37,18 @@ const emit = defineEmits<{ save: [start: string, end: string]; cancel: [] }>()
 
 function fieldsFor(text: string): DateFields {
   const date = parseDate(text)
-  return date ? dateToFields(date) : { era: 'ad', year: '', month: '', day: '', amount: '', unit: 'years' }
+  return date ? dateToFields(date) : { era: 'after', year: '', month: '', day: '', amount: '', unit: 'years' }
 }
 
 const dates = reactive({ start: fieldsFor(props.start), end: fieldsFor(props.end) })
 const error = ref('')
 const form = ref<HTMLFormElement | null>(null)
 
-// Each era with the translation key of its name.
-const ERAS: { id: Era; label: string }[] = [
-  { id: 'ad', label: 'editorNote.timeline.form.ad' },
-  { id: 'bc', label: 'editorNote.timeline.form.bc' },
-  { id: 'ago', label: 'editorNote.timeline.form.ago' },
-]
+const eras = computed<{ id: FormEra; label: string }[]>(() => [
+  { id: 'after', label: eraMarker('after') },
+  { id: 'before', label: eraMarker('before') },
+  { id: 'ago', label: t('editorNote.timeline.form.ago') },
+])
 
 const parts = [
   { key: 'start', label: 'editorNote.timeline.form.start' },
@@ -56,12 +58,12 @@ const parts = [
 // Days in the picked month, for the day list (31 until a month and year are known).
 function dayCount(fields: DateFields): number {
   const month = Number(fields.month)
-  const typed = Number(fields.year.replace(/[,\s]/g, ''))
-  if (!month || !Number.isInteger(typed) || typed < 1) return 31
-  return daysInMonth(fields.era === 'bc' ? 1 - typed : typed, month)
+  const year = typedYear(fields)
+  if (!month || year === null) return 31
+  return daysInMonth(year, month)
 }
 
-function setEra(key: 'start' | 'end', era: Era) {
+function setEra(key: 'start' | 'end', era: FormEra) {
   dates[key] = switchEra(dates[key], era)
   error.value = ''
 }
@@ -104,9 +106,9 @@ onMounted(() => form.value?.querySelector('select')?.focus())
         class="timeline-dates__field timeline-dates__era"
         :value="dates[part.key].era"
         :aria-label="t('editorNote.timeline.form.eraLabel', { part: t(part.label) })"
-        @change="setEra(part.key, ($event.target as HTMLSelectElement).value as Era)"
+        @change="setEra(part.key, ($event.target as HTMLSelectElement).value as FormEra)"
       >
-        <option v-for="era in ERAS" :key="era.id" :value="era.id">{{ t(era.label) }}</option>
+        <option v-for="era in eras" :key="era.id" :value="era.id">{{ era.label }}</option>
       </select>
 
       <div v-if="dates[part.key].era !== 'ago'" class="timeline-dates__row">
@@ -157,6 +159,8 @@ onMounted(() => form.value?.querySelector('select')?.focus())
           <option v-for="unit in AGO_UNITS" :key="unit.id" :value="unit.id">{{ t(unit.label) }}</option>
         </select>
       </div>
+
+      <div v-if="gregorianHint(dates[part.key])" class="timeline-dates__hint">{{ `= ${gregorianHint(dates[part.key])}` }}</div>
     </fieldset>
 
     <p v-if="error" class="timeline-dates__error" role="alert">{{ error }}</p>
@@ -244,6 +248,12 @@ onMounted(() => form.value?.querySelector('select')?.focus())
 
 .timeline-dates__unit {
   width: 120px;
+}
+
+.timeline-dates__hint {
+  padding: 0 2px;
+  color: var(--note-timeline-muted-text-color);
+  font-size: var(--font-size-xs);
 }
 
 .timeline-dates__error {

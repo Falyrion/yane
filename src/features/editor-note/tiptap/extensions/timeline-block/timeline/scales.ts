@@ -6,9 +6,11 @@
 // bottom row's (one column) and the top row's, which groups columns.
 //
 //   - Calendar years (`year`): boundaries fall where the year people write is a
-//     multiple of the unit, and at AD 1, since there's no year 0 to write. So 100-year
-//     columns run 200 BC, 100 BC, AD 1, 100, 200, etc. The column from 100 BC to AD 1
-//     is a year longer than the rest, which no one can see at that scale.
+//     multiple of the unit, and at 1 CE, since there's no year 0 to write. So 100-year
+//     columns run 200 BCE, 100 BCE, 1 CE, 100, 200, etc. The column from 100 BCE to 1 CE
+//     is a year longer than the rest, which no one can see at that scale. The years are
+//     the picked calendar's (see shared/calendar): in the Human Era the same columns run
+//     9800 HE, 9900 HE, 10,000 HE, 10,100 HE, and the year 1 is 1 HE.
 //   - Deep time (`ago`): boundaries every so many years counted back from PRESENT,
 //     so they read as round "years ago".
 // -----------------------------------------------------------------------------
@@ -20,9 +22,11 @@ import {
   monthName,
   PRESENT,
   yearLabel,
+  yearNumber,
   yearStart,
   type DatePrecision,
 } from './dates'
+import { fromCalendarYear, toCalendarYear, withEra } from '@/shared/calendar'
 import { i18n } from '@/shared/i18n'
 
 export type Unit =
@@ -110,6 +114,8 @@ function mod(a: number, n: number): number {
   return ((a % n) + n) % n
 }
 
+// These three count in the calendar's years, with a year 0 (see toCalendarYear).
+
 // Calendar year boundary at or before `year`.
 function calendarFloor(year: number, size: number): number {
   if (year >= 1) return Math.max(1, year - mod(year, size))
@@ -149,7 +155,7 @@ export function floorDay(dayNumberValue: number, unit: Unit): number {
     case 'month':
       return dayNumber(date.year, date.month, 1)
     case 'year':
-      return yearStart(calendarFloor(date.year, unit.size))
+      return yearStart(fromCalendarYear(calendarFloor(toCalendarYear(date.year), unit.size)))
     case 'ago':
       return yearStart(PRESENT - Math.ceil((PRESENT - date.year) / unit.size) * unit.size)
   }
@@ -163,7 +169,7 @@ export function nextBoundary(boundary: number, unit: Unit): number {
     case 'month':
       return date.month === 12 ? yearStart(date.year + 1) : dayNumber(date.year, date.month + 1, 1)
     case 'year':
-      return yearStart(calendarNext(date.year, unit.size))
+      return yearStart(fromCalendarYear(calendarNext(toCalendarYear(date.year), unit.size)))
     case 'ago':
       return yearStart(date.year + unit.size)
   }
@@ -177,7 +183,7 @@ export function prevBoundary(boundary: number, unit: Unit): number {
     case 'month':
       return date.month === 1 ? dayNumber(date.year - 1, 12, 1) : dayNumber(date.year, date.month - 1, 1)
     case 'year':
-      return yearStart(calendarPrev(date.year, unit.size))
+      return yearStart(fromCalendarYear(calendarPrev(toCalendarYear(date.year), unit.size)))
     case 'ago':
       return yearStart(date.year - unit.size)
   }
@@ -292,10 +298,6 @@ function bottomLabel(start: number, unit: Unit): string {
   }
 }
 
-function plainYear(year: number): string {
-  return year >= 10_000 ? new Intl.NumberFormat(i18n.global.locale.value).format(year) : String(year)
-}
-
 function topLabel(start: number, end: number, unit: Unit, width: number): string {
   if (width < 44) return ''
   const date = civilDate(start)
@@ -308,11 +310,14 @@ function topLabel(start: number, end: number, unit: Unit, width: number): string
         : monthName(date.month)
     case 'year': {
       if (unit.size === 1 || width < 110) return yearLabel(date.year)
-      const first = date.year
-      const last = civilDate(end - 1).year
-      if (unit.size === 10 && first >= 1 && first % 10 === 0) return i18n.global.t('editorNote.timeline.dates.decade', { year: first })
-      if (last <= 0) return i18n.global.t('editorNote.timeline.dates.bcRange', { from: plainYear(1 - first), to: plainYear(1 - last) })
-      return `${plainYear(first)}–${plainYear(last)}`
+      // No group reaches over the calendar's year 1, so both ends are in one era.
+      const first = toCalendarYear(date.year)
+      const last = toCalendarYear(civilDate(end - 1).year)
+      if (unit.size === 10 && first >= 1 && first % 10 === 0) {
+        return withEra(i18n.global.t('editorNote.timeline.dates.decade', { year: yearNumber(first) }), 'after')
+      }
+      if (last <= 0) return withEra(`${yearNumber(1 - first)}–${yearNumber(1 - last)}`, 'before')
+      return withEra(`${yearNumber(first)}–${yearNumber(last)}`, 'after')
     }
     case 'ago':
       return agoLabel(date.year, width < 150)

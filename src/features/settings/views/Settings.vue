@@ -5,6 +5,7 @@
   import { useI18n } from 'vue-i18n'
   import { SUPPORTED_LOCALES } from '@/shared/i18n'
   import { DATE_FORMATS, TIME_FORMATS, formatDate, formatTime } from '@/shared/dateTime'
+  import { CALENDARS } from '@/shared/calendar'
   import { useThemeStore } from '@/features/settings/stores/themeStore'
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
   import { useDateTimePrefsStore } from '@/features/settings/stores/dateTimePrefsStore'
@@ -98,13 +99,19 @@
   })
 
   // Each format shown by an example. Its day can't be a month and its hour is past noon,
-  // so the formats can't be mixed up.
+  // so the formats can't be mixed up. The dates are in the picked calendar.
   const EXAMPLE_TIME = new Date(2026, 11, 24, 15, 30)
-  const dateFormats = DATE_FORMATS.map((format) => ({ value: format, label: formatDate(EXAMPLE_TIME, format) }))
+  const dateFormats = computed(() => DATE_FORMATS.map((format) => ({ value: format, label: formatDate(EXAMPLE_TIME, format) })))
   const timeFormats = TIME_FORMATS.map((format) => ({ value: format, label: formatTime(EXAMPLE_TIME, format) }))
+
+  const calendars = computed(() => CALENDARS.map((id) => ({ value: id, label: t(`shared.calendar.names.${id}`) })))
 
   const dateTimePrefsStore = useDateTimePrefsStore()
 
+  const activeCalendar = computed({
+    get: () => dateTimePrefsStore.calendar,
+    set: (id) => void dateTimePrefsStore.setCalendar(id),
+  })
   const activeDateFormat = computed({
     get: () => dateTimePrefsStore.dateFormat,
     set: (format) => void dateTimePrefsStore.setDateFormat(format),
@@ -192,7 +199,7 @@
     <!-- Switches between the parts. Stays at the top while the page scrolls. -->
     <div class="settings__tabs">
       <div class="settings__tabs-inner">
-        <RubberSegment v-model="activeTab" :items="tabs" :label="t('settings.tabs.label')" block />
+        <RubberSegment v-model="activeTab" :items="tabs" :label="t('settings.tabs.label')" block wrap />
       </div>
     </div>
 
@@ -280,7 +287,7 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-      Date format (saved in config.json for the whole app, see dateTimePrefsStore)
+      Date format (saved like the calendar)
       ------------------------------------------------------------------- -->
 
       <section class="settings__section">
@@ -295,7 +302,7 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-      Time format (saved like the date format)
+      Time format (saved like the calendar)
       ------------------------------------------------------------------- -->
 
       <section class="settings__section">
@@ -306,6 +313,22 @@
           class="settings__segment"
           :items="timeFormats"
           :label="t('settings.time.title')"
+        />
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Calendar (saved in config.json for the whole app, see dateTimePrefsStore)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.calendar.title') }}</h2>
+
+        <RubberSegment
+          v-model="activeCalendar"
+          class="settings__segment"
+          :items="calendars"
+          :label="t('settings.calendar.title')"
+          wrap
         />
       </section>
 

@@ -71,13 +71,14 @@ let language: string | null = null
 // for the same reason as the language; the updates feature does the checking.
 let checkForUpdates = true
 
-// How the app writes dates and times, as saved in config.json: null when none was picked
+// How the app writes dates and times (the calendar included), as saved in config.json: null when none was picked
 // yet. Kept here for the same reason as the language, which the settings feature checks too.
 export interface DateTimeFormats {
   dateFormat: string | null
   timeFormat: string | null
+  calendar: string | null
 }
-let dateTimeFormats: DateTimeFormats = { dateFormat: null, timeFormat: null }
+let dateTimeFormats: DateTimeFormats = { dateFormat: null, timeFormat: null, calendar: null }
 
 // Whether this is the app's first start: there was no config.json yet when it started.
 // Stays as it is for the session, also once the file is written.
@@ -154,6 +155,7 @@ async function writeConfigFile(config: Omit<AppConfig, 'appVersion'>): Promise<v
     checkForUpdates: config.checkForUpdates,
     dateFormat: config.dateFormat,
     timeFormat: config.timeFormat,
+    calendar: config.calendar,
   }
   const dir = await appConfigDir()
   await mkdir(dir, { recursive: true })
@@ -409,7 +411,7 @@ export async function initNotesRoot(): Promise<StartupResult> {
   workspaces = config.workspaces
   language = config.language
   checkForUpdates = config.checkForUpdates
-  dateTimeFormats = { dateFormat: config.dateFormat, timeFormat: config.timeFormat }
+  dateTimeFormats = { dateFormat: config.dateFormat, timeFormat: config.timeFormat, calendar: config.calendar }
 
   const active = config.activePath
   if (active === null) return { kind: 'none' }

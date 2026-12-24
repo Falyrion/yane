@@ -33,11 +33,11 @@ beforeEach(() => files.clear())
 describe('date and time formats', () => {
   it('are none until picked, and kept for the next start', async () => {
     await initNotesRoot()
-    expect(currentDateTimeFormats()).toEqual({ dateFormat: null, timeFormat: null })
+    expect(currentDateTimeFormats()).toEqual({ dateFormat: null, timeFormat: null, calendar: null })
 
-    await saveDateTimeFormats({ dateFormat: 'mdy', timeFormat: '12h' })
+    await saveDateTimeFormats({ dateFormat: 'mdy', timeFormat: '12h', calendar: 'human-era' })
     await initNotesRoot()
-    expect(currentDateTimeFormats()).toEqual({ dateFormat: 'mdy', timeFormat: '12h' })
+    expect(currentDateTimeFormats()).toEqual({ dateFormat: 'mdy', timeFormat: '12h', calendar: 'human-era' })
   })
 
   it('leave the rest of config.json as it is, and stay when that changes', async () => {
@@ -45,8 +45,8 @@ describe('date and time formats', () => {
     files.set(CONFIG, JSON.stringify(rest))
     await initNotesRoot()
 
-    await saveDateTimeFormats({ dateFormat: 'mdy', timeFormat: '24h' })
+    await saveDateTimeFormats({ dateFormat: 'mdy', timeFormat: '24h', calendar: 'human-era' })
     await saveLanguage('de')
-    expect(JSON.parse(files.get(CONFIG)!)).toMatchObject({ ...rest, language: 'de', dateFormat: 'mdy', timeFormat: '24h' })
+    expect(JSON.parse(files.get(CONFIG)!)).toMatchObject({ ...rest, language: 'de', dateFormat: 'mdy', timeFormat: '24h', calendar: 'human-era' })
   })
 })

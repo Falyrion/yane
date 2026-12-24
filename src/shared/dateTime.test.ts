@@ -3,6 +3,7 @@ import {
   DEFAULT_DATE_FORMAT, DEFAULT_TIME_FORMAT, dateFormat, formatDate, formatDateTime, formatTime,
   isDateFormat, isTimeFormat, timeFormat,
 } from './dateTime'
+import { DEFAULT_CALENDAR, calendar } from './calendar'
 
 const morning = new Date(2026, 0, 5, 7, 3)
 const evening = new Date(2026, 11, 31, 23, 59)
@@ -12,9 +13,23 @@ const noon = new Date(2026, 0, 5, 12, 0)
 afterEach(() => {
   dateFormat.value = DEFAULT_DATE_FORMAT
   timeFormat.value = DEFAULT_TIME_FORMAT
+  calendar.value = DEFAULT_CALENDAR
 })
 
 describe('formatDate', () => {
+  it('reads the same in both Gregorian calendars', () => {
+    calendar.value = 'gregorian-traditional'
+    expect(formatDate(evening, 'dmy')).toBe('31.12.2026')
+  })
+
+  it('marks every date in the Human Era', () => {
+    calendar.value = 'human-era'
+    expect(formatDate(evening, 'dmy')).toBe('31.12.12026 HE')
+    expect(formatDate(evening, 'mdy')).toBe('12/31/12026 HE')
+    expect(formatDate(evening, 'ymd')).toBe('12026-12-31 HE')
+    expect(formatDateTime(evening)).toBe('31.12.12026 HE, 23:59')
+  })
+
   it('writes the day first, with dots', () => {
     expect(formatDate(morning, 'dmy')).toBe('05.01.2026')
     expect(formatDate(evening, 'dmy')).toBe('31.12.2026')

@@ -53,6 +53,9 @@
       "title": "Language",
       "info": "The language of the app's menus, buttons and messages. Your notes aren't changed."
     },
+    "calendar": {
+      "title": "Calendar system"
+    },
     "date": {
       "title": "Date format"
     },
@@ -325,6 +328,22 @@
     }
   },
   "shared": {
+    "calendar": {
+      "names": {
+        "gregorian-academic": "Gregorian (BCE/CE)",
+        "gregorian-traditional": "Gregorian (BC/AD)",
+        "human-era": "Human Era (HE)"
+      },
+      "markers": {
+        "bce": "BCE",
+        "ce": "CE",
+        "bc": "BC",
+        "ad": "AD",
+        "bhe": "BHE",
+        "he": "HE"
+      },
+      "marked": "{date} {marker}"
+    },
     "spinner": {
       "label": "Loading"
     },
@@ -738,8 +757,6 @@
     },
     "timeline": {
       "form": {
-        "ad": "AD",
-        "bc": "BC",
         "ago": "Years ago",
         "start": "Start",
         "end": "End",
@@ -788,7 +805,6 @@
       "addItem": "Add item",
       "empty": "No items yet",
       "dates": {
-        "bc": "{year} BC",
         "present": "Present",
         "ago": {
           "billion": "{n} billion years ago | {n} billion years ago",
@@ -810,8 +826,7 @@
         "dayMonthYear": "{month} {day}, {year}",
         "monthDay": "{month} {day}",
         "sameYearRange": "{from} – {to}, {year}",
-        "decade": "{year}s",
-        "bcRange": "{from}–{to} BC"
+        "decade": "{year}s"
       },
       "errors": {
         "agoAmount": "Enter how many years ago.",

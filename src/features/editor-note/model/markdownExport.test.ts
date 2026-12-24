@@ -225,8 +225,8 @@ describe('noteToMarkdown', () => {
     expect(md).toBe(
       '# My note\n\n**History**\n\n' +
         '- Dinosaurs die out: 66 million years ago\n' +
-        '- Bronze Age: 3300 BC – 1200 BC\n' +
-        '- Rome founded: 753 BC\n' +
+        '- Bronze Age: 3300 BCE – 1200 BCE\n' +
+        '- Rome founded: 753 BCE\n' +
         '- Untitled: Oct 26 – Nov 24, 2026 (Other page)\n' +
         '- Gone: Dec 1, 2026\n',
     )

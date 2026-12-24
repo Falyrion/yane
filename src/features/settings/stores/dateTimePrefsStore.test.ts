@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 // The formats in config.json (see notesRoot in the workspace feature).
-const config = vi.hoisted(() => ({ dateFormat: null as string | null, timeFormat: null as string | null }))
+const config = vi.hoisted(() => ({
+  dateFormat: null as string | null,
+  timeFormat: null as string | null,
+  calendar: null as string | null,
+}))
 
 vi.mock('@/features/workspace', () => ({
   currentDateTimeFormats: () => ({ ...config }),
@@ -24,13 +28,13 @@ function start() {
 }
 
 beforeEach(() => {
-  Object.assign(config, { dateFormat: null, timeFormat: null })
+  Object.assign(config, { dateFormat: null, timeFormat: null, calendar: null })
 })
 
 describe('dateTimePrefsStore', () => {
-  it('starts with the day first and 24 hours', () => {
+  it('starts with the day first, 24 hours and BCE/CE', () => {
     const store = start()
-    expect([store.dateFormat, store.timeFormat]).toEqual(['dmy', '24h'])
+    expect([store.dateFormat, store.timeFormat, store.calendar]).toEqual(['dmy', '24h', 'gregorian-academic'])
     expect(formatDateTime(TIME)).toBe('24.12.2026, 15:04')
   })
 
@@ -40,15 +44,17 @@ describe('dateTimePrefsStore', () => {
     expect(formatDateTime(TIME)).toBe('12/24/2026, 15:04')
     await store.setTimeFormat('12h')
     expect(formatDateTime(TIME)).toBe('12/24/2026, 3:04 PM')
+    await store.setCalendar('human-era')
+    expect(formatDateTime(TIME)).toBe('12/24/12026 HE, 3:04 PM')
 
     const next = start()
-    expect([next.dateFormat, next.timeFormat]).toEqual(['mdy', '12h'])
+    expect([next.dateFormat, next.timeFormat, next.calendar]).toEqual(['mdy', '12h', 'human-era'])
   })
 
-  it('falls back to the default for a format it does not know', () => {
-    Object.assign(config, { dateFormat: 'ydm', timeFormat: '12h' })
+  it('falls back to the default for a format or calendar it does not know', () => {
+    Object.assign(config, { dateFormat: 'ydm', timeFormat: '12h', calendar: 'hebrew' })
     const store = start()
-    expect([store.dateFormat, store.timeFormat]).toEqual(['dmy', '12h'])
+    expect([store.dateFormat, store.timeFormat, store.calendar]).toEqual(['dmy', '12h', 'gregorian-academic'])
   })
 
   it('keeps a pick for the session when it cannot be saved', async () => {

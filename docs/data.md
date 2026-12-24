@@ -175,7 +175,8 @@ The config file has the following structure:
   "language": "de",
   "checkForUpdates": true,
   "dateFormat": "dmy",
-  "timeFormat": "24h"
+  "timeFormat": "24h",
+  "calendar": "gregorian-academic"
 }
 ```
 
@@ -186,3 +187,4 @@ The config file has the following structure:
 - `checkForUpdates` defines whether the app looks for a newer release on GitHub when it starts. It counts as on when it's missing. On the first start, when this file doesn't exist yet, the app doesn't check.
 - `dateFormat` is how the app writes dates: `dmy` (24.12.2026), `mdy` (12/24/2026) or `ymd` (2026-12-24). It counts as `dmy` until one is picked in Settings.
 - `timeFormat` is how the app writes times: `24h` (15:30) or `12h` (3:30 PM). It counts as `24h` until one is picked in Settings.
+- `calendar` is how the app counts and marks years: `gregorian-academic` (BCE/CE), `gregorian-traditional` (BC/AD) or `human-era` (BHE/HE, following the holocene calendar system).

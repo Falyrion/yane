@@ -16,8 +16,8 @@
   option.
 
   Changed for yane: plain scoped CSS in place of the Tailwind classes, motion.ts in
-  place of the motion-v package, v-model, icons through a slot, the `iconOnly` and
-  `block` props, colors from the theme (the segment tokens) instead of props, the
+  place of the motion-v package, v-model, icons through a slot, the `iconOnly`,
+  `block` and `wrap` props, colors from the theme (the segment tokens) instead of props, the
   settings for the movement as constants below, no gap between the track and the thumb,
   the items' `lang`, and clicks without a pointer (screen readers).
 -->
@@ -44,6 +44,8 @@ const props = withDefaults(defineProps<{
   block?: boolean
   // Give every option the same width.
   equalSlots?: boolean
+  // Break long labels onto more lines where they don't fit on one.
+  wrap?: boolean
   size?: 'sm' | 'md' | 'lg'
   draggable?: boolean
   disabled?: boolean
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<{
   iconOnly: false,
   block: false,
   equalSlots: true,
+  wrap: false,
   size: 'md',
   draggable: true,
   disabled: false,
@@ -371,6 +374,7 @@ function onKeydown(event: KeyboardEvent) {
     :class="[`segment--${size}`, {
       'segment--block': block,
       'segment--equal': equalSlots,
+      'segment--wrap': wrap,
       'segment--draggable': draggable,
       'segment--disabled': disabled,
       'is-held': held,
@@ -486,6 +490,21 @@ function onKeydown(event: KeyboardEvent) {
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
+  }
+
+  .segment--wrap .segment__cell {
+    height: auto;
+    min-height: var(--_segment-height);
+    padding-block: 6px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: normal;
+  }
+
+  @media (max-width: 719.98px) {
+    .segment--wrap .segment__cell {
+      padding-inline: 6px;
+    }
   }
 
   .segment__cell :slotted(svg) {

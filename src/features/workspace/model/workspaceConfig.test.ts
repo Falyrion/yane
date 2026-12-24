@@ -28,6 +28,7 @@ describe('parseAppConfig', () => {
       checkForUpdates: true,
       dateFormat: null,
       timeFormat: null,
+      calendar: null,
     })
   })
 
@@ -38,6 +39,12 @@ describe('parseAppConfig', () => {
   it('reads the date and time formats, which are none when empty or not a string', () => {
     expect(parseAppConfig('{"dateFormat": "mdy", "timeFormat": "12h"}')).toEqual({ ...emptyAppConfig(), dateFormat: 'mdy', timeFormat: '12h' })
     expect(parseAppConfig('{"dateFormat": "", "timeFormat": 12}')).toEqual(emptyAppConfig())
+  })
+
+  it('reads the calendar, which is none when empty or not a string', () => {
+    expect(parseAppConfig('{"calendar": "human-era"}')).toEqual({ ...emptyAppConfig(), calendar: 'human-era' })
+    expect(parseAppConfig('{"calendar": ""}')).toEqual(emptyAppConfig())
+    expect(parseAppConfig('{"calendar": 1}')).toEqual(emptyAppConfig())
   })
 
   it('reads the version that last wrote the file', () => {
@@ -62,7 +69,7 @@ describe('parseAppConfig', () => {
   })
 
   it('treats text that is not a config object as no config', () => {
-    const empty = { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true, dateFormat: null, timeFormat: null }
+    const empty = { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true, dateFormat: null, timeFormat: null, calendar: null }
     expect(parseAppConfig('not json')).toEqual(empty)
     expect(parseAppConfig('[]')).toEqual(empty)
     expect(parseAppConfig('null')).toEqual(empty)

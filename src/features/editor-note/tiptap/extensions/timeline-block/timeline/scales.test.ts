@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { CALENDARS, DEFAULT_CALENDAR, calendar } from '@/shared/calendar'
 import { civilDate, dayNumber, PRESENT, yearStart } from './dates'
 import {
   fitScale,
@@ -16,6 +17,10 @@ import {
 
 const today = dayNumber(2026, 11, 7)
 
+afterEach(() => {
+  calendar.value = DEFAULT_CALENDAR
+})
+
 function yearsFrom(startYear: number, unit: Unit, count: number): number[] {
   const out: number[] = []
   let boundary = floorDay(yearStart(startYear), unit)
@@ -27,8 +32,9 @@ function yearsFrom(startYear: number, unit: Unit, count: number): number[] {
 }
 
 describe('unit boundaries', () => {
-  it('step forward and back to the same boundary on every scale', () => {
-    const days = [today, dayNumber(-43, 3, 15), yearStart(-3299), yearStart(PRESENT - 66_000_000) + 100]
+  it.each(CALENDARS)('step forward and back to the same boundary on every scale (%s)', (id) => {
+    calendar.value = id
+    const days = [today, dayNumber(-43, 3, 15), yearStart(-3299), yearStart(-9990), yearStart(-10_500), yearStart(PRESENT - 66_000_000) + 100]
     for (const scale of SCALES) {
       for (const unit of [scale.bottom, scale.top]) {
         for (const value of days) {
@@ -42,12 +48,20 @@ describe('unit boundaries', () => {
     }
   })
 
-  it('puts calendar boundaries on round years, with AD 1 after 1 BC', () => {
-    // 200 BC, 100 BC, AD 1, 100, 200 in astronomical years
+  it('puts calendar boundaries on round years, with 1 CE after 1 BCE', () => {
+    // 200 BCE, 100 BCE, 1 CE, 100, 200 in astronomical years
     expect(yearsFrom(-150, { kind: 'year', size: 100 }, 5)).toEqual([-199, -99, 1, 100, 200])
-    // 20 BC, 10 BC, AD 1, 10, 20
+    // 20 BCE, 10 BCE, 1 CE, 10, 20
     expect(yearsFrom(-15, { kind: 'year', size: 10 }, 5)).toEqual([-19, -9, 1, 10, 20])
     expect(yearsFrom(-2, { kind: 'year', size: 1 }, 4)).toEqual([-2, -1, 0, 1])
+  })
+
+  it('puts them on round years of the Human Era, with 1 HE after 1 BHE', () => {
+    calendar.value = 'human-era'
+    // 9900 HE, 10,000 HE, 10,100 HE
+    expect(yearsFrom(-50, { kind: 'year', size: 100 }, 3)).toEqual([-100, 0, 100])
+    // 1000 BHE, 1 HE, 1000 HE, 2000 HE
+    expect(yearsFrom(-10_500, { kind: 'year', size: 1000 }, 4)).toEqual([-10_999, -9999, -9000, -8000])
   })
 
   it('puts deep-time boundaries on round years ago', () => {
@@ -110,7 +124,7 @@ describe('the stretch of time on screen', () => {
     expect(fitScale(14, 800).id).toBe('days') // two weeks at 40 px a day
     expect(fitScale(180, 800).id).toBe('months') // six months at 120 px a month
     expect(fitScale(365, 800).id).toBe('years')
-    expect(fitScale(365.2425 * 2100, 800).id).toBe('1000y') // 3300 BC to today
+    expect(fitScale(365.2425 * 2100, 800).id).toBe('1000y') // 3300 BCE to today
     expect(fitScale(365.2425 * 66e6, 800).id).toBe('10my')
     expect(fitScale(365.2425 * 50e9, 800).id).toBe('100my') // more than fits anywhere
   })
@@ -132,7 +146,8 @@ describe('date bar', () => {
     expect(groups.map((group) => group.label)).toContain('November 2026')
   })
 
-  it('fills the timeline exactly', () => {
+  it.each(CALENDARS)('fills the timeline exactly (%s)', (id) => {
+    calendar.value = id
     for (const scale of SCALES) {
       const range = timelineRange(scale, today, [])
       const { cells, groups } = timelineCells(scale, range, today)
@@ -143,14 +158,23 @@ describe('date bar', () => {
     }
   })
 
-  it('labels decades, BC spans and deep time', () => {
+  it('labels decades, BCE spans and deep time', () => {
     const years = scaleById('years')
     const recent = timelineCells(years, timelineRange(years, today, []), today)
     expect(recent.groups.map((group) => group.label)).toContain('2020s')
 
     const bc = timelineCells(years, timelineRange(years, today, [{ startDay: yearStart(-49), endDay: yearStart(-30) }]), today)
-    expect(bc.groups.map((group) => group.label)).toContain('50–41 BC')
-    expect(bc.cells.map((cell) => cell.label)).toContain('44 BC')
+    expect(bc.groups.map((group) => group.label)).toContain('50–41 BCE')
+    expect(bc.cells.map((cell) => cell.label)).toContain('44 BCE')
+
+    calendar.value = 'human-era'
+    const human = timelineCells(years, timelineRange(years, today, []), today)
+    expect(human.groups.map((group) => group.label)).toContain('12,020s HE')
+    expect(human.cells.map((cell) => cell.label)).toContain('12,026 HE')
+    const centuries = scaleById('100y')
+    const long = timelineCells(centuries, timelineRange(centuries, today, []), today)
+    expect(long.cells.map((cell) => cell.label)).toEqual(expect.arrayContaining(['11,900 HE', '12,000 HE']))
+    expect(long.groups.map((group) => group.label)).toContain('11,000–11,999 HE')
 
     const deep = scaleById('1my')
     const { cells } = timelineCells(deep, timelineRange(deep, today, []), today)

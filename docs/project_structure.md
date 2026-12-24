@@ -152,6 +152,7 @@ src/
 │     └─ views/                   # Templates
 │
 └─ shared/                        # Code that knows nothing about notes
+   ├─ calendar.ts                 # The calendars years can be shown in, and their era markers
    ├─ dateTime.ts                 # Writes dates and times in the format picked in Settings
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language

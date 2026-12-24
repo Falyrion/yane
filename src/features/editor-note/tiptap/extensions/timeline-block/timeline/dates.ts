@@ -5,8 +5,9 @@
 // uses JavaScript's Date for its items (Date stops about 271,000 years back and
 // brings time zones along). Instead:
 //
-//   - Years are astronomical: year 0 is 1 BC, -1 is 2 BC, -43 is 44 BC. With a
-//     year 0 the arithmetic is plain subtraction; "BC" only appears in labels.
+//   - Years are astronomical: year 0 is 1 BCE, -1 is 2 BCE, -43 is 44 BCE. With a
+//     year 0 the arithmetic is plain subtraction. Eras ("BCE") only appear in labels
+//     and the date form, in the calendar picked in Settings (see shared/calendar).
 //   - Dates are stored as text, as precise as they're known: "-3299" (a year),
 //     "-0043-03" (a month), "2026-11-24" (a day). A year-only date covers that
 //     whole year, a month-only date the whole month.
@@ -14,15 +15,16 @@
 //     Gregorian calendar, negative before. They stay exact far beyond the Big
 //     Bang (JavaScript numbers are exact up to 2^53).
 //
-// Dates older than 10,000 BC read as "years ago", counted from the year 2000
+// Dates older than 10,000 BCE read as "years ago", counted from the year 2000
 // (PRESENT). At those distances the few decades between 2000 and today don't
 // show, and a round count makes round labels.
 // -----------------------------------------------------------------------------
 
+import { eraYear, toCalendarYear, withEra, withMarker, yearOfEra, type Era } from '@/shared/calendar'
 import { i18n } from '@/shared/i18n'
 
 export interface TimelineDate {
-  // Astronomical year: 0 is 1 BC.
+  // Astronomical year: 0 is 1 BCE.
   year: number
   // 1–12, when known.
   month?: number
@@ -36,7 +38,7 @@ export const PRESENT = 2000
 export const MIN_YEAR = PRESENT - 14_000_000_000
 // The latest date a timeline accepts.
 export const MAX_YEAR = 100_000_000
-// Years before this one read as "years ago" instead of BC: 10,000 BC.
+// Years before this one read as "years ago" instead of BCE: 10,000 BCE, or 1 HE.
 export const DEEP_TIME_YEAR = -9999
 
 
@@ -192,8 +194,8 @@ export function shiftDate(date: TimelineDate, unit: DatePrecision, count: number
 
 // Labels are in the app's language: the words and their order come from the
 // translations (editorNote.timeline.dates), month names and number formats from the
-// browser (Intl). A computed that builds labels follows a language switch, as the
-// language is reactive.
+// browser (Intl). Years and their eras are the calendar's. A computed that builds labels
+// follows a switch of either, as both are reactive.
 
 const DATES = 'editorNote.timeline.dates'
 const locale = (): string => i18n.global.locale.value
@@ -219,11 +221,15 @@ function grouped(value: number): string {
   return formatter(`grouped:${lang}`, () => new Intl.NumberFormat(lang)).format(value)
 }
 
-// A year as people write it: "2026", "44 BC", "12,000 BC".
+// The number of a year, with separators only from five digits up: "2026", "12,026".
+export function yearNumber(year: number): string {
+  return year >= 10_000 ? grouped(year) : String(year)
+}
+
+// A year as people write it: "2026", "44 BCE", "12,000 BCE", "12,026 HE".
 export function yearLabel(year: number): string {
-  if (year >= 1) return year >= 10_000 ? grouped(year) : String(year)
-  const bc = 1 - year
-  return i18n.global.t(`${DATES}.bc`, { year: bc >= 10_000 ? grouped(bc) : String(bc) })
+  const written = eraYear(year)
+  return withEra(yearNumber(written.year), written.era)
 }
 
 // A count of years without trailing zeros after the point: 4.5, 66, 1.25. For the
@@ -276,8 +282,8 @@ export function agoLabel(year: number, short = false): string {
   return spanText(ago < 0 ? 'in' : 'ago', unit, value, count)
 }
 
-// A date as people write it, as precise as it's known: "Mar 15, 44 BC",
-// "Mar 44 BC", "3300 BC", "66 million years ago".
+// A date as people write it, as precise as it's known: "Mar 15, 44 BCE",
+// "Mar 44 BCE", "3300 BCE", "66 million years ago".
 export function dateLabel(date: TimelineDate): string {
   if (date.year < DEEP_TIME_YEAR) return agoLabel(date.year)
   const year = yearLabel(date.year)
@@ -296,7 +302,7 @@ function agoParts(year: number): { value: string; unit: SpanUnit; count: number 
   return spanUnit(ago)
 }
 
-// A span from one date to another: "Oct 26 – Nov 24, 2026", "3300 BC – 1200 BC",
+// A span from one date to another: "Oct 26 – Nov 24, 2026", "3300 BCE – 1200 BCE",
 // "230–66 million years ago", or a single date when both read the same.
 export function rangeLabel(start: TimelineDate, end: TimelineDate): string {
   const { t } = i18n.global
@@ -325,10 +331,11 @@ export function rangeLabel(start: TimelineDate, end: TimelineDate): string {
 // The date form ("Edit dates")
 // -----------------------------------------------------------------------------
 // The browser's own date picker can't go before year 1, so the form has its own
-// fields: an era (AD, BC, or years ago), then a year with an optional month and
-// day, or for "years ago" an amount and a unit. Fields are kept as typed text.
+// fields: an era (the calendar's two, such as CE and BCE, or years ago), then a year with
+// an optional month and day, or for "years ago" an amount and a unit. Fields are kept as
+// typed text.
 
-export type Era = 'ad' | 'bc' | 'ago'
+export type FormEra = Era | 'ago'
 
 // The units "years ago" can be given in, each with the translation key of its name.
 export const AGO_UNITS = [
@@ -341,8 +348,8 @@ export const AGO_UNITS = [
 export type AgoUnit = (typeof AGO_UNITS)[number]['id']
 
 export interface DateFields {
-  era: Era
-  // AD and BC: the year as people write it ("44"), and the month and day as
+  era: FormEra
+  // In one of the calendar's eras: the year as people write it ("44"), and the month and day as
   // numbers, or '' when not given.
   year: string
   month: string
@@ -360,8 +367,9 @@ function agoUnitFor(years: number): (typeof AGO_UNITS)[number] {
 }
 
 // The form's fields for a date, in `era`, or in the era its label uses.
-export function dateToFields(date: TimelineDate, era?: Era): DateFields {
-  const shown: Era = era ?? (date.year < DEEP_TIME_YEAR ? 'ago' : date.year >= 1 ? 'ad' : 'bc')
+export function dateToFields(date: TimelineDate, era?: FormEra): DateFields {
+  const written = eraYear(date.year)
+  const shown = era ?? (date.year < DEEP_TIME_YEAR ? 'ago' : written.era)
   const fields: DateFields = { era: shown, year: '', month: '', day: '', amount: '', unit: 'years' }
   if (shown === 'ago') {
     const years = Math.max(0, PRESENT - date.year)
@@ -370,7 +378,7 @@ export function dateToFields(date: TimelineDate, era?: Era): DateFields {
     fields.unit = unit.id
     return fields
   }
-  fields.year = String(date.year >= 1 ? date.year : 1 - date.year)
+  fields.year = String(written.year)
   if (date.month !== undefined) fields.month = String(date.month)
   if (date.day !== undefined) fields.day = String(date.day)
   return fields
@@ -380,6 +388,25 @@ export function dateToFields(date: TimelineDate, era?: Era): DateFields {
 function typedNumber(text: string): number {
   const cleaned = text.replace(/[,\s_']/g, '')
   return cleaned === '' ? NaN : Number(cleaned)
+}
+
+// The astronomical year of a typed one ("44", "12,026", or "12.026" as German writes it),
+// or null while the fields have none.
+export function typedYear(fields: DateFields): number | null {
+  if (fields.era === 'ago') return null
+  const text = fields.year.trim()
+  const typed = typedNumber(/^\d{1,3}(\.\d{3})+$/.test(text) ? text.replaceAll('.', '') : text)
+  return Number.isInteger(typed) && typed >= 1 ? yearOfEra(fields.era, typed) : null
+}
+
+// The typed year in the academic Gregorian calendar ("2026 CE"), for a calendar that counts
+// years differently: a year typed in the wrong one (2026 for 12,026 HE) stands out. ''
+// when there's nothing to compare.
+export function gregorianHint(fields: DateFields): string {
+  const year = typedYear(fields)
+  if (year === null || toCalendarYear(year) === year) return ''
+  const written = eraYear(year, 'gregorian-academic')
+  return withMarker(yearNumber(written.year), written.era, 'gregorian-academic')
 }
 
 // The date the form's fields describe, or what's wrong with them.
@@ -393,9 +420,8 @@ export function fieldsToDate(fields: DateFields): { date: TimelineDate } | { err
     if (year < MIN_YEAR) return error('beforeBigBang')
     return { date: { year } }
   }
-  const typed = typedNumber(fields.year)
-  if (!Number.isInteger(typed) || typed < 1) return error('yearFrom1')
-  const year = fields.era === 'ad' ? typed : 1 - typed
+  const year = typedYear(fields)
+  if (year === null) return error('yearFrom1')
   if (year < MIN_YEAR || year > MAX_YEAR) return error('yearOutOfRange')
   if (fields.month === '') return { date: { year } }
   const month = Number(fields.month)
@@ -408,14 +434,14 @@ export function fieldsToDate(fields: DateFields): { date: TimelineDate } | { err
   return { date: { year, month, day } }
 }
 
-// The fields after switching era. Between AD and BC the typed year stays (it was
+// The fields after switching era. Between the calendar's own two the typed year stays (it was
 // most likely just the wrong era); to and from "years ago" the date is converted.
-export function switchEra(fields: DateFields, era: Era): DateFields {
+export function switchEra(fields: DateFields, era: FormEra): DateFields {
   if (era === fields.era) return fields
   if (era !== 'ago' && fields.era !== 'ago') return { ...fields, era }
   const read = fieldsToDate(fields)
   if ('error' in read) return { ...fields, era }
   if (era === 'ago') return dateToFields(read.date, 'ago')
-  // From years ago, the year's own sign says whether it's AD or BC.
-  return dateToFields(read.date, read.date.year >= 1 ? 'ad' : 'bc')
+  // From years ago, the year itself says which era it's in.
+  return dateToFields(read.date, eraYear(read.date.year).era)
 }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_CALENDAR, calendar } from '@/shared/calendar'
 import {
   agoLabel,
   civilDate,
@@ -21,9 +22,14 @@ import {
   MIN_YEAR,
   dateToFields,
   fieldsToDate,
+  gregorianHint,
   switchEra,
   type DateFields,
 } from './dates'
+
+afterEach(() => {
+  calendar.value = DEFAULT_CALENDAR
+})
 
 describe('day numbers', () => {
   it('counts from 1970-01-01', () => {
@@ -40,7 +46,7 @@ describe('day numbers', () => {
     }
   })
 
-  it('runs straight through year 0 (1 BC)', () => {
+  it('runs straight through year 0 (1 BCE)', () => {
     expect(dayNumber(0, 12, 31) + 1).toBe(dayNumber(1, 1, 1))
     expect(civilDate(dayNumber(1, 1, 1) - 1)).toEqual({ year: 0, month: 12, day: 31 })
     expect(yearStart(1) - yearStart(0)).toBe(366) // year 0 is a leap year
@@ -113,37 +119,75 @@ describe('shifting dates', () => {
 
 describe('the date form', () => {
   it('shows a date in the era its label uses', () => {
-    expect(dateToFields({ year: -43, month: 3, day: 15 })).toMatchObject({ era: 'bc', year: '44', month: '3', day: '15' })
-    expect(dateToFields({ year: 2026 })).toMatchObject({ era: 'ad', year: '2026', month: '', day: '' })
+    expect(dateToFields({ year: -43, month: 3, day: 15 })).toMatchObject({ era: 'before', year: '44', month: '3', day: '15' })
+    expect(dateToFields({ year: 2026 })).toMatchObject({ era: 'after', year: '2026', month: '', day: '' })
     expect(dateToFields({ year: PRESENT - 66_000_000 })).toMatchObject({ era: 'ago', amount: '66', unit: 'million' })
     expect(dateToFields({ year: PRESENT - 12_000 })).toMatchObject({ era: 'ago', amount: '12', unit: 'thousand' })
   })
 
   it('reads the fields back', () => {
-    const fields = (patch: Partial<DateFields>): DateFields => ({ era: 'ad', year: '', month: '', day: '', amount: '', unit: 'years', ...patch })
-    expect(fieldsToDate(fields({ era: 'bc', year: '44', month: '3', day: '15' }))).toEqual({ date: { year: -43, month: 3, day: 15 } })
+    const fields = (patch: Partial<DateFields>): DateFields => ({ era: 'after', year: '', month: '', day: '', amount: '', unit: 'years', ...patch })
+    expect(fieldsToDate(fields({ era: 'before', year: '44', month: '3', day: '15' }))).toEqual({ date: { year: -43, month: 3, day: 15 } })
     expect(fieldsToDate(fields({ year: '12,000' }))).toEqual({ date: { year: 12_000 } })
+    expect(fieldsToDate(fields({ year: '12.000' }))).toEqual({ date: { year: 12_000 } })
+    expect(fieldsToDate(fields({ year: '12.5' }))).toHaveProperty('error')
     expect(fieldsToDate(fields({ era: 'ago', amount: '4.5', unit: 'billion' }))).toEqual({ date: { year: PRESENT - 4_500_000_000 } })
     expect(fieldsToDate(fields({ year: '2026', month: '2', day: '30' }))).toEqual({ error: 'February 2026 has 28 days.' })
     expect(fieldsToDate(fields({ year: '0' }))).toHaveProperty('error')
     expect(fieldsToDate(fields({ era: 'ago', amount: '20', unit: 'billion' }))).toEqual({ error: 'That is before the Big Bang.' })
   })
 
-  it('converts when switching to and from years ago, and keeps the year between AD and BC', () => {
+  it('converts when switching to and from years ago, and keeps the year between CE and BCE', () => {
     const bc = dateToFields({ year: -3299 })
-    expect(switchEra(bc, 'ad')).toMatchObject({ era: 'ad', year: '3300' })
+    expect(switchEra(bc, 'after')).toMatchObject({ era: 'after', year: '3300' })
     expect(switchEra(bc, 'ago')).toMatchObject({ era: 'ago', amount: '5299', unit: 'years' })
-    expect(switchEra(dateToFields({ year: PRESENT - 100 }, 'ago'), 'bc')).toMatchObject({ era: 'ad', year: '1900' })
+    expect(switchEra(dateToFields({ year: PRESENT - 100 }, 'ago'), 'before')).toMatchObject({ era: 'after', year: '1900' })
+  })
+
+  it('reads and writes years of the Human Era', () => {
+    calendar.value = 'human-era'
+    for (const year of [2026, 0, -43, -9999]) {
+      const fields = dateToFields({ year, month: 2 })
+      expect(fields).toMatchObject({ era: 'after', year: String(year + 10_000) })
+      expect(fieldsToDate(fields)).toEqual({ date: { year, month: 2 } })
+    }
+    expect(fieldsToDate({ ...dateToFields({ year: 2026 }), era: 'before', year: '1' })).toEqual({ date: { year: -10_000 } })
+    expect(switchEra(dateToFields({ year: PRESENT - 12_000 }), 'after')).toMatchObject({ era: 'before', year: '1' })
+  })
+
+  it('names the Gregorian year only for a calendar that counts differently', () => {
+    expect(gregorianHint(dateToFields({ year: 2026 }))).toBe('')
+    calendar.value = 'human-era'
+    const fields = dateToFields({ year: 2026 })
+    expect(gregorianHint(fields)).toBe('2026 CE')
+    expect(gregorianHint({ ...fields, year: '2026' })).toBe('7975 BCE')
+    expect(gregorianHint({ ...fields, year: '' })).toBe('')
+    expect(gregorianHint(dateToFields({ year: PRESENT - 66e6 }))).toBe('')
   })
 })
 
 describe('labels', () => {
-  it('writes BC years without a year 0', () => {
+  it('writes BCE years without a year 0', () => {
     expect(yearLabel(2026)).toBe('2026')
     expect(yearLabel(1)).toBe('1')
-    expect(yearLabel(0)).toBe('1 BC')
-    expect(yearLabel(-43)).toBe('44 BC')
-    expect(yearLabel(-11_999)).toBe('12,000 BC')
+    expect(yearLabel(0)).toBe('1 BCE')
+    expect(yearLabel(-43)).toBe('44 BCE')
+    expect(yearLabel(-11_999)).toBe('12,000 BCE')
+  })
+
+  it("writes the picked calendar's eras", () => {
+    calendar.value = 'gregorian-traditional'
+    expect(yearLabel(2026)).toBe('2026')
+    expect(dateLabel({ year: -43, month: 3, day: 15 })).toBe('Mar 15, 44 BC')
+
+    calendar.value = 'human-era'
+    expect(yearLabel(2026)).toBe('12,026 HE')
+    expect(yearLabel(-43)).toBe('9957 HE')
+    expect(yearLabel(-10_000)).toBe('1 BHE')
+    expect(dateLabel({ year: 2026, month: 11, day: 24 })).toBe('Nov 24, 12,026 HE')
+    expect(rangeLabel({ year: 2026, month: 10, day: 26 }, { year: 2026, month: 11, day: 24 })).toBe('Oct 26 – Nov 24, 12,026 HE')
+    expect(rangeLabel({ year: -3299 }, { year: -1199 })).toBe('6701 HE – 8801 HE')
+    expect(dateLabel({ year: PRESENT - 66_000_000 })).toBe('66 million years ago')
   })
 
   it('writes deep time as years ago', () => {
@@ -159,17 +203,17 @@ describe('labels', () => {
   })
 
   it('writes a date as precisely as it is known', () => {
-    expect(dateLabel({ year: -43, month: 3, day: 15 })).toBe('Mar 15, 44 BC')
-    expect(dateLabel({ year: -43, month: 3 })).toBe('Mar 44 BC')
-    expect(dateLabel({ year: -3299 })).toBe('3300 BC')
-    expect(dateLabel({ year: -9999 })).toBe('10,000 BC')
+    expect(dateLabel({ year: -43, month: 3, day: 15 })).toBe('Mar 15, 44 BCE')
+    expect(dateLabel({ year: -43, month: 3 })).toBe('Mar 44 BCE')
+    expect(dateLabel({ year: -3299 })).toBe('3300 BCE')
+    expect(dateLabel({ year: -9999 })).toBe('10,000 BCE')
     expect(dateLabel({ year: PRESENT - 66_000_000, month: 5 })).toBe('66 million years ago')
   })
 
   it('writes ranges', () => {
     expect(rangeLabel({ year: 2026, month: 10, day: 26 }, { year: 2026, month: 11, day: 24 })).toBe('Oct 26 – Nov 24, 2026')
     expect(rangeLabel({ year: 2026, month: 11, day: 7 }, { year: 2026, month: 11, day: 7 })).toBe('Nov 7, 2026')
-    expect(rangeLabel({ year: -3299 }, { year: -1199 })).toBe('3300 BC – 1200 BC')
+    expect(rangeLabel({ year: -3299 }, { year: -1199 })).toBe('3300 BCE – 1200 BCE')
     expect(rangeLabel({ year: 2026, month: 12, day: 17 }, { year: 2027, month: 1, day: 2 })).toBe('Dec 17, 2026 – Jan 2, 2027')
     expect(rangeLabel({ year: PRESENT - 66e6 }, { year: PRESENT - 66e6 })).toBe('66 million years ago')
     expect(rangeLabel({ year: PRESENT - 230e6 }, { year: PRESENT - 66e6 })).toBe('230–66 million years ago')

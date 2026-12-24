@@ -53,6 +53,9 @@
             "title": "Sprache",
             "info": "Die Sprache der Menüs, Schaltflächen und Meldungen der App. Deine Notizen bleiben unverändert."
         },
+        "calendar": {
+            "title": "Kalendersystem"
+        },
         "date": {
             "title": "Datumsformat"
         },
@@ -325,6 +328,22 @@
         }
     },
     "shared": {
+        "calendar": {
+            "names": {
+                "gregorian-academic": "Gregorianisch (v. u. Z./u. Z.)",
+                "gregorian-traditional": "Gregorianisch (v. Chr./n. Chr.)",
+                "human-era": "Human Era (HE)"
+            },
+            "markers": {
+                "bce": "v. u. Z.",
+                "ce": "u. Z.",
+                "bc": "v. Chr.",
+                "ad": "n. Chr.",
+                "bhe": "BHE",
+                "he": "HE"
+            },
+            "marked": "{date} {marker}"
+        },
         "spinner": {
             "label": "Wird geladen"
         },
@@ -738,8 +757,6 @@
         },
         "timeline": {
             "form": {
-                "ad": "n. Chr.",
-                "bc": "v. Chr.",
                 "ago": "Jahre vor heute",
                 "start": "Beginn",
                 "end": "Ende",
@@ -788,7 +805,6 @@
             "addItem": "Eintrag hinzufügen",
             "empty": "Noch keine Einträge",
             "dates": {
-                "bc": "{year} v. Chr.",
                 "present": "Heute",
                 "ago": {
                     "billion": "vor {n} Milliarde Jahren | vor {n} Milliarden Jahren",
@@ -810,8 +826,7 @@
                 "dayMonthYear": "{day}. {month} {year}",
                 "monthDay": "{day}. {month}",
                 "sameYearRange": "{from} – {to} {year}",
-                "decade": "{year}er",
-                "bcRange": "{from}–{to} v. Chr."
+                "decade": "{year}er"
             },
             "errors": {
                 "agoAmount": "Gib ein, wie viele Jahre es her ist.",
