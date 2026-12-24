@@ -17,7 +17,7 @@ import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-
 import { pruneUnreferencedBoards } from '@/features/editor-note/tiptap/extensions/whiteboard-block/whiteboardBlockStore'
 import { EmojiPicker } from '@/shared/ui/emoji-picker'
 import { savePageAsTemplate } from '@/features/templates'
-import { downloadTextFile } from '@/shared/downloadFile'
+import { downloadTextFile } from '@/shared/platform/downloadFile'
 import { saveMarkdownExport } from '@/features/editor-note/exportMarkdown'
 import './notePrint.css'
 import { useI18n } from 'vue-i18n'

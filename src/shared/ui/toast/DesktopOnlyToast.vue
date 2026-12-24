@@ -1,13 +1,13 @@
 <!--
   The message that an action only works in the desktop app, shown in the browser build
-  when such an action is picked (see shared/desktopOnly.ts). Mounted in the page area
+  when such an action is picked (see shared/platform/desktopOnly.ts). Mounted in the page area
   (PageWithSidebar.vue). It closes by itself after a few seconds, and its button opens
   the newest release on GitHub, where the app can be downloaded.
 -->
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { closeDesktopOnly, desktopOnlyToastOpen } from '@/shared/desktopOnly'
-import { openExternalUrl } from '@/shared/openExternalUrl'
+import { closeDesktopOnly, desktopOnlyToastOpen } from '@/shared/platform/desktopOnly'
+import { openExternalUrl } from '@/shared/platform/openExternalUrl'
 import { DESKTOP_APP_URL } from '@/shared/repository'
 import Toast from './Toast.vue'
 

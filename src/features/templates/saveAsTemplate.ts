@@ -13,7 +13,7 @@ import { useFilesStore, writePageBundle } from '@/features/pages'
 import { appFolderPath } from '@/features/workspace'
 import { i18n } from '@/shared/i18n'
 import { isTauri } from '@/shared/platform'
-import { showDesktopOnly } from '@/shared/desktopOnly'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
 import { safeFileName } from '@/shared/fileName'
 
 // Writes page `uuid` as a bundle into a new folder in the templates folder, which is created if

@@ -5,7 +5,7 @@
   import { useRootPathStore } from '@/features/workspace/stores/rootPathStore';
   import { useI18n } from 'vue-i18n';
   import { isTauri } from '@/shared/platform';
-  import { showDesktopOnly } from '@/shared/desktopOnly';
+  import { showDesktopOnly } from '@/shared/platform/desktopOnly';
 
   const { t } = useI18n();
 

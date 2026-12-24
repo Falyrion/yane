@@ -30,8 +30,8 @@ import { CODE_BLOCK_LANGUAGES } from './lowlight'
 import { useCodeBlockLanguageStore } from './codeBlockLanguageStore'
 import { codeExportExtension, codeExportFileName, codeExportText } from './codeExport'
 import { isTauri } from '@/shared/platform'
-import { revealInExplorer } from '@/shared/reveal'
-import { downloadTextFile } from '@/shared/downloadFile'
+import { revealInExplorer } from '@/shared/platform/reveal'
+import { downloadTextFile } from '@/shared/platform/downloadFile'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()

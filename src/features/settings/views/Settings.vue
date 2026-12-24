@@ -17,7 +17,7 @@
   import { useThemePreviews } from '@/features/settings/themes/themePreviews'
   import ThemeCard from '@/features/settings/components/ThemeCard.vue'
   import { isTauri } from '@/shared/platform'
-  import { openExternalUrl } from '@/shared/openExternalUrl'
+  import { openExternalUrl } from '@/shared/platform/openExternalUrl'
   import { REPOSITORY_URL } from '@/shared/repository'
   import { RubberSegment } from '@/shared/ui/rubber-segment'
   import { Checkbox } from '@/shared/ui/checkbox'

@@ -9,7 +9,7 @@
   import { useSidebarPrefsStore } from '@/features/settings';
   import { useSidebarDrawer } from '@/app/layout/useSidebarDrawer';
   import { isTauri } from '@/shared/platform';
-  import { openExternalUrl } from '@/shared/openExternalUrl';
+  import { openExternalUrl } from '@/shared/platform/openExternalUrl';
   import { DESKTOP_APP_URL } from '@/shared/repository';
 
   // The browser demo keeps its pages in memory only (see the notice above the footer).

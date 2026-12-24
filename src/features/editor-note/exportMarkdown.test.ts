@@ -6,12 +6,12 @@ vi.mock('@tauri-apps/api/path', () => ({
   downloadDir: vi.fn(),
   join: async (...parts: string[]) => parts.join('/'),
 }))
-vi.mock('@/shared/reveal', () => ({ revealInExplorer: vi.fn() }))
+vi.mock('@/shared/platform/reveal', () => ({ revealInExplorer: vi.fn() }))
 
 import { save } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { downloadDir } from '@tauri-apps/api/path'
-import { revealInExplorer } from '@/shared/reveal'
+import { revealInExplorer } from '@/shared/platform/reveal'
 import { saveMarkdownExport } from './exportMarkdown'
 import type { MarkdownExport } from './model/markdownExport'
 

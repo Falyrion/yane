@@ -155,10 +155,11 @@ src/
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
-   ├─ openExternalUrl.ts          # Opens a link in the system's browser
    ├─ pageBar.ts                  # Where a page's bar goes on narrow screens: the title bar
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
-   ├─ platform.ts                 # isTauri, isMacOS
+   ├─ platform/                   # Desktop app or browser: isTauri and isMacOS (index.ts), the
+   │                              #   notice for desktop-only actions, opening links, showing a
+   │                              #   file in the file explorer, downloads in the browser
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
    ├─ searchWords.ts              # Finds words in a text the way search does

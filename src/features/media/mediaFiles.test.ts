@@ -6,8 +6,8 @@ vi.mock('@/shared/platform', () => ({ isTauri: () => platform.tauri }))
 vi.mock('@/features/workspace', () => ({ getNotesRoot: () => 'root' }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
 vi.mock('@tauri-apps/api/core', () => ({ convertFileSrc: (path: string) => `asset://${path}` }))
-vi.mock('@/shared/reveal', () => ({ revealInExplorer: vi.fn() }))
-vi.mock('@/shared/desktopOnly', () => ({ showDesktopOnly: vi.fn() }))
+vi.mock('@/shared/platform/reveal', () => ({ revealInExplorer: vi.fn() }))
+vi.mock('@/shared/platform/desktopOnly', () => ({ showDesktopOnly: vi.fn() }))
 vi.mock('@tauri-apps/plugin-fs', () => ({
   copyFile: vi.fn(),
   exists: vi.fn(),
@@ -19,8 +19,8 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 
 import { copyFile, exists, mkdir, remove, rename, writeFile } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, splitMediaName } from '@/features/storage'
-import { revealInExplorer } from '@/shared/reveal'
-import { showDesktopOnly } from '@/shared/desktopOnly'
+import { revealInExplorer } from '@/shared/platform/reveal'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
 import { exportMediaFile, importMediaFile, mediaUrl, revealMediaFile, storeMedia } from './mediaFiles'
 
 const IMG = '00000000-0000-4000-8000-000000000001'

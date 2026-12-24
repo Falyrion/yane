@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useRootPathStore } from '@/features/workspace'
 import { checkLatestRelease, type UpdateResult } from '@/features/updates/model/release'
 import { isTauri } from '@/shared/platform'
-import { showDesktopOnly } from '@/shared/desktopOnly'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
 // The app's version, set in package.json (see Settings.vue).
 import { version as appVersion } from '../../../../package.json'
 

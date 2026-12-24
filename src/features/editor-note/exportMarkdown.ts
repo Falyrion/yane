@@ -3,7 +3,7 @@ import { save } from '@tauri-apps/plugin-dialog'
 import { downloadDir, join } from '@tauri-apps/api/path'
 import type { MarkdownExport } from '@/features/editor-note/model/markdownExport'
 import { i18n } from '@/shared/i18n'
-import { revealInExplorer } from '@/shared/reveal'
+import { revealInExplorer } from '@/shared/platform/reveal'
 
 // "Export as Markdown" in the desktop app: asks where to save the note, starting in
 // Downloads with its title as the file name, then writes it there with the images and

@@ -2,7 +2,7 @@ import { exists, watch } from '@tauri-apps/plugin-fs'
 import { join } from '@tauri-apps/api/path'
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/shared/platform'
-import { showDesktopOnly } from '@/shared/desktopOnly'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
 import { getNotesRoot } from './notesRoot'
 
 // The folders at the workspace's root that users put their own files in. Either may not
@@ -65,7 +65,7 @@ export async function watchAppFolder(name: AppFolder, callback: () => void): Pro
 }
 
 // Opens the folder in Explorer / Finder, creating it first if needed. Outside Tauri it
-// only says that this is a desktop app feature (see shared/desktopOnly.ts).
+// only says that this is a desktop app feature (see shared/platform/desktopOnly.ts).
 export async function openAppFolder(name: AppFolder): Promise<void> {
   if (!isTauri()) {
     showDesktopOnly()

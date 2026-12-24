@@ -4,8 +4,8 @@ import { join } from '@tauri-apps/api/path'
 import { activeWorkspaceStore, splitMediaName, type MediaKind } from '@/features/storage'
 import { getNotesRoot } from '@/features/workspace'
 import { isTauri } from '@/shared/platform'
-import { showDesktopOnly } from '@/shared/desktopOnly'
-import { revealInExplorer } from '@/shared/reveal'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
+import { revealInExplorer } from '@/shared/platform/reveal'
 
 // Where media files live: in the workspace's media/ folder, one folder per kind,
 //   <root>/media/images/<uuid>.<ext>   images of notes and whiteboards, and banners

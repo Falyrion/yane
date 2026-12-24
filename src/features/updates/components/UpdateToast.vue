@@ -6,7 +6,7 @@
 import { useI18n } from 'vue-i18n'
 import { useUpdatesStore } from '@/features/updates/stores/updatesStore'
 import { LATEST_RELEASE_URL } from '@/features/updates/model/release'
-import { openExternalUrl } from '@/shared/openExternalUrl'
+import { openExternalUrl } from '@/shared/platform/openExternalUrl'
 import { Toast } from '@/shared/ui/toast'
 
 const { t } = useI18n()

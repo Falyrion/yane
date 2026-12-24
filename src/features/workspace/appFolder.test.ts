@@ -10,7 +10,7 @@ interface Watcher {
 const fs = vi.hoisted(() => ({ dirs: new Set<string>(), watchers: [] as Watcher[] }))
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => true }))
-vi.mock('@/shared/desktopOnly', () => ({ showDesktopOnly: () => {} }))
+vi.mock('@/shared/platform/desktopOnly', () => ({ showDesktopOnly: () => {} }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }))
 vi.mock('@tauri-apps/api/path', () => ({ join: async (...parts: string[]) => parts.join('/') }))
 vi.mock('./notesRoot', () => ({ getNotesRoot: () => '/root' }))

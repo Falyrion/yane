@@ -16,7 +16,7 @@ import { collectPageLinks } from '@/features/editor-note/tiptap/extensions/page-
 import { serializeDoc } from '@/features/editor-note/model/noteDoc'
 import { i18n } from '@/shared/i18n'
 import { isTauri } from '@/shared/platform'
-import { showDesktopOnly } from '@/shared/desktopOnly'
+import { showDesktopOnly } from '@/shared/platform/desktopOnly'
 
 // "Import Markdown": picks Markdown files and makes a note page of each (see
 // model/markdownImport for what becomes what). Each file's images and PDFs are
