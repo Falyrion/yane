@@ -9,7 +9,7 @@ import {
 } from '@/features/editor-note/tiptap/extensions/timeline-block/timeline/items'
 import { rangeLabel } from '@/features/editor-note/tiptap/extensions/timeline-block/timeline/dates'
 import { i18n } from '@/shared/i18n'
-import { safeFileName } from '@/shared/fileName'
+import { safeFileName } from '@/shared/platform/fileName'
 
 // Turns a note into the Markdown file "Export as Markdown" writes (see
 // exportMarkdown.ts), and names the media files it links to, which are copied next to

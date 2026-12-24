@@ -159,7 +159,8 @@ src/
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
    ├─ platform/                   # Desktop app or browser: isTauri and isMacOS (index.ts), the
    │                              #   notice for desktop-only actions, opening links, showing a
-   │                              #   file in the file explorer, downloads in the browser
+   │                              #   file in the file explorer, downloads in the browser, file
+   │                              #   names every platform accepts
    ├─ randomUUID.ts               # crypto.randomUUID for pages without it (plain http)
    ├─ screen.ts                   # Whether the screen is narrow (phones) or used by touch
    ├─ searchWords.ts              # Finds words in a text the way search does
