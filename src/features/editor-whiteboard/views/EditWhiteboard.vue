@@ -174,6 +174,7 @@ onBeforeUnmount(() => {
     <TopBar :uuid="props.uuid" :editable="!loading && !loadError">
       <template v-if="canvas" #more-menu="{ close, openIconPicker, hasIcon, focusTitle }">
         <BoardMenu
+          :page-uuid="props.uuid"
           :has-icon="hasIcon"
           :show-grid="canvas.toolbarState.showGrid"
           :snap-to-grid="canvas.toolbarState.snapToGrid"

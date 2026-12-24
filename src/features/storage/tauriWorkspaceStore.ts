@@ -52,6 +52,10 @@ export class TauriWorkspaceStore implements WorkspaceStore {
     return call('load_tree')
   }
 
+  loadPageRow(uuid: string): Promise<PageRow | null> {
+    return call('load_page_row', { uuid })
+  }
+
   createPage(page: NewPage): Promise<PageRow | null> {
     return call('create_page', { page })
   }

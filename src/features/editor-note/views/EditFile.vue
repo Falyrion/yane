@@ -595,6 +595,7 @@ onBeforeUnmount(() => {
     <TopBar v-if="node" :uuid="props.uuid">
       <template #more-menu="{ close }">
         <NoteMenu
+          :page-uuid="props.uuid"
           :has-icon="!!meta.icon"
           :has-banner="hasBanner"
           :block-count="editorRef?.blockCount() ?? null"

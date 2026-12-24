@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
 import { useI18n } from 'vue-i18n'
+import { PageDates } from '@/features/pages'
 
 const { t } = useI18n()
 
@@ -8,6 +9,7 @@ const { t } = useI18n()
 // state: the view passes the current values in and reacts to what's emitted.
 
 const props = defineProps<{
+  pageUuid: string
   // Whether the page has an emoji icon: the first item reads "Change icon" then.
   hasIcon?: boolean
   showGrid: boolean
@@ -140,7 +142,7 @@ const emit = defineEmits<{
     </button>
 
     <!-- ------------------------------------------------------------------
-    Info "element / image count"
+    Info "element / image count" and the page's dates
     Read-only metadata about the board, not a menu item. One line per entry.
     ------------------------------------------------------------------- -->
 
@@ -149,6 +151,7 @@ const emit = defineEmits<{
     <div class="board-menu__info">
       <div>{{ t('editorWhiteboard.menu.elementCount', elementCount) }}</div>
       <div>{{ t('editorWhiteboard.menu.imageCount', imageCount) }}</div>
+      <PageDates :uuid="props.pageUuid" />
     </div>
 
   </div>

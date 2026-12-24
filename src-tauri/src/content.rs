@@ -183,8 +183,8 @@ pub fn load_board(conn: &Connection, uuid: &str) -> Result<Option<LoadedBoard>, 
 }
 
 // Saves a board of the note `page`, creating it on its first save: a new block has no row
-// until it is drawn on. False when the note doesn't exist, or when the board belongs to
-// another page, whose board this must not take over.
+// until it is drawn on. Counts as a change to the note. False when the note doesn't exist,
+// or when the board belongs to another page, whose board this must not take over.
 pub fn save_board(conn: &Connection, page: &str, uuid: &str, board: &StoredBoard, now: i64) -> Result<bool, WorkspaceError> {
     let tx = immediate(conn)?;
     if !page_exists(&tx, page)? {
@@ -199,6 +199,7 @@ pub fn save_board(conn: &Connection, page: &str, uuid: &str, board: &StoredBoard
         params![uuid, page, board.scene, board.content_version, now],
     )?;
     if changed > 0 {
+        tx.execute("UPDATE pages SET updated_at = ?2 WHERE uuid = ?1", params![page, now])?;
         refresh_derived(&tx, page, now)?;
     }
     tx.commit()?;

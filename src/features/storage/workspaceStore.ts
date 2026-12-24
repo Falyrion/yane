@@ -58,7 +58,8 @@ export interface PageRow {
   parentUuid: string | null
   sortKey: string
   createdAt: number
-  // Last change to the content or the metadata. Moving a page doesn't count.
+  // Last change to the content (its embedded boards included) or the metadata. Moving a
+  // page doesn't count.
   updatedAt: number
 }
 
@@ -154,6 +155,9 @@ export interface WorkspaceStore {
   // and `sortKey`.
   loadTree(): Promise<PageRow[]>
 
+  // One page as it is now, without its content. Null when it doesn't exist.
+  loadPageRow(uuid: string): Promise<PageRow | null>
+
   // Creates a page with its content, boards and links, all at once. Null
   // when its parent doesn't exist (anymore). Rejects when the uuid is taken.
   createPage(page: NewPage): Promise<PageRow | null>
@@ -194,8 +198,8 @@ export interface WorkspaceStore {
   // workspace, so a block pasted from another note finds that note's board (see pageUuid).
   loadBoard(uuid: string): Promise<LoadedBoard | null>
 
-  // Saves a board of the note `pageUuid`, creating it on its first save. False when the
-  // note doesn't exist, or the board belongs to another page.
+  // Saves a board of the note `pageUuid`, creating it on its first save. Counts as a change
+  // to the note. False when the note doesn't exist, or the board belongs to another page.
   saveBoard(pageUuid: string, uuid: string, board: StoredBoard): Promise<boolean>
 
   // Deletes the boards of `pageUuid` that aren't in `keep`.

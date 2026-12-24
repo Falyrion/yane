@@ -83,6 +83,11 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
     return [...this.pages.values()].map((page) => copyRow(page.row))
   }
 
+  async loadPageRow(uuid: string): Promise<PageRow | null> {
+    const page = this.pages.get(uuid)
+    return page ? copyRow(page.row) : null
+  }
+
   async createPage(page: NewPage): Promise<PageRow | null> {
     if (this.pages.has(page.uuid)) throw new Error(`page ${page.uuid} already exists`)
     if (page.parentUuid !== null && !this.pages.has(page.parentUuid)) return null
@@ -210,11 +215,13 @@ export class MemoryWorkspaceStore implements WorkspaceStore {
   }
 
   async saveBoard(pageUuid: string, uuid: string, board: StoredBoard): Promise<boolean> {
-    if (!this.pages.has(pageUuid)) return false
+    const page = this.pages.get(pageUuid)
+    if (!page) return false
     const existing = this.boards.get(uuid)
     if (existing && existing.pageUuid !== pageUuid) return false
 
     this.boards.set(uuid, { pageUuid, scene: board.scene, contentVersion: board.contentVersion })
+    page.row.updatedAt = this.now()
     return true
   }
 

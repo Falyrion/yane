@@ -53,7 +53,7 @@ Content besides media files is stored in a SQLite database `.yane/workspace.db`.
 | Table | Purpose |
 | -- | -- |
 | `workspace_meta` | Workspace metadata, like the workspace's name and when it was created |
-| `pages` | The page tree: each page's type, title, icon, banner, parent page and place among its siblings |
+| `pages` | The page tree: each page's type, title, icon, banner, parent page, place among its siblings, and when it was created and last edited |
 | `page_contents` | The content of each individual page and the format version it was written in |
 | `embedded_boards` | The whiteboards embedded in notes |
 | `page_links` | Which pages link to which. This is shown in the graph view |

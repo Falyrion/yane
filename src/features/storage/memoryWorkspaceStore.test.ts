@@ -246,6 +246,17 @@ describe('embedded boards', () => {
     expect(await store.loadBoard('b1')).toEqual({ scene: '1', contentVersion: 1, pageUuid: 'note' })
   })
 
+  it('counts a save as a change to its note', async () => {
+    clock = 2000
+    await store.saveBoard('note', 'b1', { scene: '1', contentVersion: 1 })
+    clock = 3000
+    await store.saveBoard('other', 'b1', { scene: 'stolen', contentVersion: 1 })
+
+    expect(await store.loadPageRow('note')).toMatchObject({ createdAt: 1000, updatedAt: 2000 })
+    expect(await store.loadPageRow('other')).toMatchObject({ createdAt: 1000, updatedAt: 1000 })
+    expect(await store.loadPageRow('gone')).toBeNull()
+  })
+
   it('deletes only the boards of that page that are not kept', async () => {
     await store.saveBoard('note', 'keep', { scene: '', contentVersion: 1 })
     await store.saveBoard('note', 'drop', { scene: '', contentVersion: 1 })

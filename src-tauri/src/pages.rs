@@ -393,6 +393,11 @@ pub mod commands {
     }
 
     #[tauri::command]
+    pub async fn load_page_row(app: tauri::AppHandle, uuid: String) -> Result<Option<PageRow>, WorkspaceError> {
+        with_open_workspace(app, move |w| Ok(super::page_row(&w.conn, &uuid)?)).await
+    }
+
+    #[tauri::command]
     pub async fn update_page_meta(
         app: tauri::AppHandle,
         uuid: String,

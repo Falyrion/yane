@@ -270,6 +270,10 @@
       "title": "Page title",
       "more": "More options",
       "removeEmoji": "Remove emoji"
+    },
+    "pageDates": {
+      "created": "Created: {date}",
+      "updated": "Last edited: {date}"
     }
   },
   "home": {

@@ -278,6 +278,7 @@ pub fn run() {
       workspace::rename_workspace,
       location::check_workspace_location,
       pages::commands::load_tree,
+      pages::commands::load_page_row,
       pages::commands::create_page,
       pages::commands::update_page_meta,
       pages::commands::move_page,

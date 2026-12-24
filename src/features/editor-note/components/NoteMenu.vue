@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
+  import { PageDates } from '@/features/pages'
 
   const { t } = useI18n()
 
@@ -7,10 +8,11 @@
 // state: the view reacts to what's emitted.
 
 const props = defineProps<{
+  pageUuid: string
   hasIcon?: boolean
   hasBanner?: boolean
   // Top-level blocks in the note, counted when the menu opens. Null hides the info
-  // line (before the editor exists).
+  // section (before the editor exists).
   blockCount?: number | null
 }>()
 
@@ -110,7 +112,7 @@ const emit = defineEmits<{
     </button>
 
     <!-- ------------------------------------------------------------------
-    Info "block count"
+    Info "block count" and the page's dates
     Read-only metadata about the note, not a menu item. One line per entry.
     ------------------------------------------------------------------- -->
 
@@ -119,6 +121,7 @@ const emit = defineEmits<{
 
       <div class="note-menu__info">
         <div>{{ t('editorNote.menu.blockCount', props.blockCount) }}</div>
+        <PageDates :uuid="props.pageUuid" />
       </div>
     </template>
 

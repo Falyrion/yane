@@ -217,6 +217,20 @@ fn a_board_is_created_on_its_first_save_and_replaced_after() {
 }
 
 #[test]
+fn a_board_save_counts_as_a_change_to_its_note() {
+    let conn = db::open_in_memory();
+    add_pages(&conn, &["note", "other"]);
+    save_board(&conn, "note", "b1", &board("1"), 2000).unwrap();
+    // Refused, so it changes neither note.
+    save_board(&conn, "other", "b1", &board("stolen"), 3000).unwrap();
+
+    let times = |uuid| page_row(&conn, uuid).unwrap().map(|page| (page.created_at, page.updated_at));
+    assert_eq!(times("note"), Some((T0, 2000)));
+    assert_eq!(times("other"), Some((T0, T0)));
+    assert_eq!(times("gone"), None);
+}
+
+#[test]
 fn a_board_save_refuses_a_missing_page_or_a_board_of_another_page() {
     let conn = db::open_in_memory();
     add_pages(&conn, &["note", "other"]);
