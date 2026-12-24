@@ -24,7 +24,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 
 import { invoke } from '@tauri-apps/api/core'
-import { appFolderPath, openAppFolder, watchAppFolder } from './appFolder'
+import { appFolderPath, openAppFolder, openWorkspaceFolder, watchAppFolder } from './appFolder'
 
 // The running watchers, as "path (recursive|flat)".
 const running = () => fs.watchers.filter((w) => !w.stopped).map((w) => `${w.path} (${w.recursive ? 'recursive' : 'flat'})`)
@@ -47,6 +47,13 @@ describe('openAppFolder', () => {
   it('asks Rust to open the folder at the root', async () => {
     await openAppFolder('templates')
     expect(invoke).toHaveBeenCalledWith('open_app_folder', { path: '/root/templates' })
+  })
+})
+
+describe('openWorkspaceFolder', () => {
+  it('asks Rust to open the root', async () => {
+    await openWorkspaceFolder()
+    expect(invoke).toHaveBeenCalledWith('open_workspace_folder', { path: '/root' })
   })
 })
 

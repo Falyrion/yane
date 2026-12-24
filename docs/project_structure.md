@@ -38,7 +38,7 @@ src/
 │  │  ├─ notesRoot.ts             # Active root, config.json, the workspace commands (create, open,
 │  │  │                           #   switch, rename), restoring and making backups
 │  │  ├─ appFolder.ts             # themes/ and templates/, the folders users put files in:
-│  │  │                           #   path, watch, open
+│  │  │                           #   path, watch, open; opening the workspace's own folder
 │  │  ├─ components/              # WorkspaceSwitcher, CreateWorkspaceCard, OpenWorkspaceCard,
 │  │  │                           #   WorkspaceAlert, WorkspaceLocationToast
 │  │  ├─ model/                   # workspaceConfig (config.json format, name checks),

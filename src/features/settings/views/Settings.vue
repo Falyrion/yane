@@ -10,13 +10,13 @@
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
   import { useDateTimePrefsStore } from '@/features/settings/stores/dateTimePrefsStore'
   import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
-  import { locationRiskTitle, useRootPathStore } from '@/features/workspace'
+  import { locationRiskTitle, openWorkspaceFolder, useRootPathStore } from '@/features/workspace'
   import { LATEST_RELEASE_URL, useUpdatesStore } from '@/features/updates'
   import { BUILT_IN_THEMES } from '@/features/settings/themes/builtInThemes'
   import { openThemesFolder } from '@/features/settings/themes/workspaceThemes'
   import { useThemePreviews } from '@/features/settings/themes/themePreviews'
   import ThemeCard from '@/features/settings/components/ThemeCard.vue'
-  import { isTauri } from '@/shared/platform'
+  import { isMacOS, isTauri } from '@/shared/platform'
   import { openExternalUrl } from '@/shared/platform/openExternalUrl'
   import { REPOSITORY_URL } from '@/shared/repository'
   import { RubberSegment } from '@/shared/ui/rubber-segment'
@@ -163,6 +163,27 @@
     nameDraft.value = activeName.value ?? ''
     nameError.value = null
     ;(event.target as HTMLInputElement).blur()
+  }
+
+  // -----------------------------------------------------------------------
+  // Workspace folder
+  // -----------------------------------------------------------------------
+  // macOS calls its file manager Finder; elsewhere it's the file explorer.
+  const revealLabel = computed(() => t(isMacOS() ? 'settings.workspace.revealFinder' : 'settings.workspace.revealExplorer'))
+  const workspaceFolderError = ref<string | null>(null)
+
+  watch(path, () => {
+    workspaceFolderError.value = null
+  })
+
+  async function revealWorkspace() {
+    workspaceFolderError.value = null
+    try {
+      await openWorkspaceFolder()
+    } catch (err) {
+      console.error('[workspace] failed to open the workspace folder:', err)
+      workspaceFolderError.value = t('settings.workspace.revealFailed', { error: String(err) })
+    }
   }
 
   // -----------------------------------------------------------------------
@@ -407,6 +428,14 @@
           </p>
         </div>
 
+        <div class="theme-buttons">
+          <!-- Outside the desktop app there's no folder to open: it says so instead. -->
+          <button type="button" class="theme-button" :disabled="activeName === null" @click="revealWorkspace">
+            {{ revealLabel }}
+          </button>
+        </div>
+
+        <p v-if="workspaceFolderError" class="field__error" role="alert">{{ workspaceFolderError }}</p>
       </section>
 
       <!-- ------------------------------------------------------------------

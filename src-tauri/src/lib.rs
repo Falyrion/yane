@@ -180,6 +180,24 @@ fn open_app_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// Open a workspace's root folder in Explorer / Finder. Here for the same reason as
+// open_pdf. Only a workspace (a folder with a workspace database) within the fs scope is
+// accepted. Unlike reveal_path, this shows what's in the folder, not the folder selected
+// in its parent.
+#[tauri::command]
+fn open_workspace_folder(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    use tauri_plugin_fs::FsExt;
+    use tauri_plugin_opener::OpenerExt;
+
+    let root = std::path::Path::new(&path);
+    if !app.fs_scope().is_allowed(root) || !workspace::database_path(root).is_file() {
+        return Err("only a workspace's folder can be opened".into());
+    }
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 // Show a file or folder in Explorer / Finder, selected ("Reveal in file explorer" and
 // the exports). Only paths inside the fs scope (the workspace, or a file the user just
 // picked in a save dialog) are accepted. On Windows / Linux the opener plugin's reveal
@@ -269,6 +287,7 @@ pub fn run() {
       set_notes_root,
       open_pdf,
       open_app_folder,
+      open_workspace_folder,
       reveal_path,
       read_import_asset,
       workspace::is_workspace,

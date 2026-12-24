@@ -71,6 +71,9 @@
       "title": "Workspace name",
       "info": "This will not rename the folder on disk. This workspace is saved at \"{path}\".",
       "pathUnavailable": "Not available",
+      "revealExplorer": "Reveal in file explorer",
+      "revealFinder": "Reveal in Finder",
+      "revealFailed": "The workspace folder couldn't be opened: {error}",
       "saveFailed": "The name couldn't be saved: {error}"
     },
     "backup": {

@@ -73,3 +73,12 @@ export async function openAppFolder(name: AppFolder): Promise<void> {
   }
   await invoke('open_app_folder', { path: await appFolderPath(name) })
 }
+
+// Opens the workspace's root folder in Explorer / Finder. Outside Tauri like openAppFolder.
+export async function openWorkspaceFolder(): Promise<void> {
+  if (!isTauri()) {
+    showDesktopOnly()
+    return
+  }
+  await invoke('open_workspace_folder', { path: getNotesRoot() })
+}

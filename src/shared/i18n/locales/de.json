@@ -71,6 +71,9 @@
             "title": "Name des Arbeitsbereichs",
             "info": "Der Ordner auf der Festplatte wird dabei nicht umbenannt. Dieser Arbeitsbereich ist unter „{path}“ gespeichert.",
             "pathUnavailable": "Nicht verfügbar",
+            "revealExplorer": "Im Datei-Explorer anzeigen",
+            "revealFinder": "Im Finder anzeigen",
+            "revealFailed": "Der Ordner des Arbeitsbereichs konnte nicht geöffnet werden: {error}",
             "saveFailed": "Der Name konnte nicht gespeichert werden: {error}"
         },
         "backup": {
