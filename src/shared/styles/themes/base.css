@@ -451,6 +451,8 @@ theme is active.
     --note-inline-code-background: #292927;
     --note-inline-code-text-color: #d27b2b;
     --note-inline-code-font-family: var(--font-family-mono);
+    --note-text-marker-strength: 42%;       /* How strongly a text's background color shows (mixed with transparent) */
+    --note-text-marker-end-strength: 60%;   /* The same at the two ends of the marker stroke, which are darker */
     --note-spoiler-background: #2a2a2a;               /* The bar over hidden text */
     --note-spoiler-background-hover: #2a2a2a;         /* The bar under the pointer */
     --note-spoiler-revealed-background: #2a2a2a;  /* Behind spoiler text once it is shown */

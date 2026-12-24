@@ -2,12 +2,13 @@ import type { AnyExtension } from '@tiptap/core'
 import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
-import { TextStyle, Color, BackgroundColor } from '@tiptap/extension-text-style'
+import { TextStyle, Color } from '@tiptap/extension-text-style'
 import { TaskList } from '@tiptap/extension-list'
 import TextAlign from '@tiptap/extension-text-align'
 
 // Lists that also join a matching list right below when typed (see list-join).
 import { BulletList, OrderedList, TaskItem } from './extensions/list-join/ListJoin'
+import { BackgroundColor } from './extensions/background-color/BackgroundColor'
 import { Callout } from './extensions/callout/Callout'
 import { CodeBlock } from './extensions/code-block/CodeBlock'
 import { Emoji } from './extensions/emoji/Emoji'
@@ -52,7 +53,7 @@ export function noteExtensions(options: { dropcursor?: StarterKitOptions['dropcu
     Superscript,  // Extension for superscript
     TextStyle,  // Extension for textcolor and background color
     Color,
-    BackgroundColor,
+    BackgroundColor,  // Drawn as a text marker's stroke (see extensions/background-color)
     // Text hidden behind a bar until clicked, set from the bubble menu (see extensions/spoiler).
     Spoiler,
 

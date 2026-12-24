@@ -673,6 +673,36 @@ Inline code
 }
 
 /* --------------------------------------------------------------------------
+Text background color
+
+Drawn as the stroke of a text marker: see-through, with slanted, darker ends where
+the pen is put down and lifted, and uneven corners. The color arrives as
+--_marker-color (see extensions/background-color). The span also has it as an
+inline `background-color`, for other apps to read when it is copied; !important is
+what replaces that here.
+-------------------------------------------------------------------------- */
+
+.ProseMirror .text-marker {
+  --_stroke: color-mix(in srgb, var(--_marker-color) var(--note-text-marker-strength), transparent);
+  --_stroke-end: color-mix(in srgb, var(--_marker-color) var(--note-text-marker-end-strength), transparent);
+
+  padding: 1px 5px;
+  margin: 0 -2px;  /* Keeps the gap to unmarked text small, and lets the ends of touching strokes blend */
+  border-radius: 10px 4px 12px 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;  /* Each line of a wrapped text gets its own stroke */
+  background: linear-gradient(
+    100deg,
+    transparent 1px,
+    var(--_stroke-end) 4px,
+    var(--_stroke) 14px,
+    var(--_stroke) calc(100% - 14px),
+    var(--_stroke-end) calc(100% - 4px),
+    transparent calc(100% - 1px)
+  ) !important;
+}
+
+/* --------------------------------------------------------------------------
 Spoiler
 
 Hidden text under a bar, until the reveal plugin puts .spoiler--revealed on the

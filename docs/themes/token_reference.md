@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 507 of them, with the value the Dark theme gives them
+Every token a theme can set: 509 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -532,6 +532,8 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-inline-code-background` | `#292927` |  |
 | `--note-inline-code-text-color` | `#d27b2b` |  |
 | `--note-inline-code-font-family` | `var(--font-family-mono)` |  |
+| `--note-text-marker-strength` | `42%` | How strongly a text's background color shows (mixed with transparent) |
+| `--note-text-marker-end-strength` | `60%` | The same at the two ends of the marker stroke, which are darker |
 | `--note-spoiler-background` | `#2a2a2a` | The bar over hidden text |
 | `--note-spoiler-background-hover` | `#2a2a2a` | The bar under the pointer |
 | `--note-spoiler-revealed-background` | `#2a2a2a` | Behind spoiler text once it is shown |

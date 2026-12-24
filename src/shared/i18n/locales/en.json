@@ -581,7 +581,7 @@
       "removeLink": "Remove link",
       "color": "Text color",
       "removeColor": "Remove color",
-      "background": "Background"
+      "background": "Highlighter"
     },
     "callout": {
       "changeEmoji": "Change callout emoji ({emoji})"

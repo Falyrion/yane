@@ -581,7 +581,7 @@
             "removeLink": "Link entfernen",
             "color": "Textfarbe",
             "removeColor": "Farbe entfernen",
-            "background": "Hintergrund"
+            "background": "Text-Marker"
         },
         "callout": {
             "changeEmoji": "Emoji des Hinweises ändern ({emoji})"
