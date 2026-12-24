@@ -9,7 +9,7 @@
 //     multiple of the unit, and at 1 CE, since there's no year 0 to write. So 100-year
 //     columns run 200 BCE, 100 BCE, 1 CE, 100, 200, etc. The column from 100 BCE to 1 CE
 //     is a year longer than the rest, which no one can see at that scale. The years are
-//     the picked calendar's (see shared/calendar): in the Human Era the same columns run
+//     the picked calendar's (see shared/time/calendar): in the Human Era the same columns run
 //     9800 HE, 9900 HE, 10,000 HE, 10,100 HE, and the year 1 is 1 HE.
 //   - Deep time (`ago`): boundaries every so many years counted back from PRESENT,
 //     so they read as round "years ago".
@@ -26,7 +26,7 @@ import {
   yearStart,
   type DatePrecision,
 } from './dates'
-import { fromCalendarYear, toCalendarYear, withEra } from '@/shared/calendar'
+import { fromCalendarYear, toCalendarYear, withEra } from '@/shared/time/calendar'
 import { i18n } from '@/shared/i18n'
 
 export type Unit =

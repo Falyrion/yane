@@ -3,10 +3,10 @@ import { currentDateTimeFormats, saveDateTimeFormats } from '@/features/workspac
 import {
   DEFAULT_DATE_FORMAT, DEFAULT_TIME_FORMAT, dateFormat, isDateFormat, isTimeFormat, timeFormat,
   type DateFormat, type TimeFormat,
-} from '@/shared/dateTime'
-import { DEFAULT_CALENDAR, calendar, isCalendar, type Calendar } from '@/shared/calendar'
+} from '@/shared/time/dateTime'
+import { DEFAULT_CALENDAR, calendar, isCalendar, type Calendar } from '@/shared/time/calendar'
 
-// How the app writes dates and times (see shared/dateTime and shared/calendar, which hold
+// How the app writes dates and times (see dateTime and calendar in shared/time, which hold
 // the formats and the calendar in use). Like the language they are in
 // $APPCONFIG/config.json rather than in a workspace's settings: they apply to the whole
 // app, and are needed when a workspace can't be opened (the message about a damaged one

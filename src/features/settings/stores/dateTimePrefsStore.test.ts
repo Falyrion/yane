@@ -14,7 +14,7 @@ vi.mock('@/features/workspace', () => ({
 }))
 
 import { saveDateTimeFormats } from '@/features/workspace'
-import { formatDateTime } from '@/shared/dateTime'
+import { formatDateTime } from '@/shared/time/dateTime'
 import { useDateTimePrefsStore } from './dateTimePrefsStore'
 
 const TIME = new Date(2026, 11, 24, 15, 4)

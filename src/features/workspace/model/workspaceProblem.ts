@@ -1,4 +1,4 @@
-import { formatDateTime } from '@/shared/dateTime'
+import { formatDateTime } from '@/shared/time/dateTime'
 import { i18n } from '@/shared/i18n'
 
 // Why a workspace that is there couldn't be opened:

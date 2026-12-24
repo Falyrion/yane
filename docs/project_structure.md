@@ -152,8 +152,6 @@ src/
 │     └─ views/                   # Templates
 │
 └─ shared/                        # Code that knows nothing about notes
-   ├─ calendar.ts                 # The calendars years can be shown in, and their era markers
-   ├─ dateTime.ts                 # Writes dates and times in the format picked in Settings
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
@@ -167,6 +165,8 @@ src/
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files
+   ├─ time/                       # dateTime.ts writes dates and times in the format picked in
+   │                              #   Settings; calendar.ts has the calendars years are shown in
    └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker, flyout,
                                   #   rubber-segment, special-character-picker, toast
 ```

@@ -21,7 +21,7 @@ import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion'
 import { exitSuggestion } from '@tiptap/suggestion'
 
 import SlashCommandList from './SlashCommandList.vue'
-import { formatDate, formatDateTime, formatTime } from '@/shared/dateTime'
+import { formatDate, formatDateTime, formatTime } from '@/shared/time/dateTime'
 import { i18n } from '@/shared/i18n'
 import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/tiptap/events'
 import { suggestionPlacement } from '@/features/editor-note/tiptap/menuPlacement'

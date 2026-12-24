@@ -7,7 +7,7 @@
 //
 //   - Years are astronomical: year 0 is 1 BCE, -1 is 2 BCE, -43 is 44 BCE. With a
 //     year 0 the arithmetic is plain subtraction. Eras ("BCE") only appear in labels
-//     and the date form, in the calendar picked in Settings (see shared/calendar).
+//     and the date form, in the calendar picked in Settings (see shared/time/calendar).
 //   - Dates are stored as text, as precise as they're known: "-3299" (a year),
 //     "-0043-03" (a month), "2026-11-24" (a day). A year-only date covers that
 //     whole year, a month-only date the whole month.
@@ -20,7 +20,7 @@
 // show, and a round count makes round labels.
 // -----------------------------------------------------------------------------
 
-import { eraYear, toCalendarYear, withEra, withMarker, yearOfEra, type Era } from '@/shared/calendar'
+import { eraYear, toCalendarYear, withEra, withMarker, yearOfEra, type Era } from '@/shared/time/calendar'
 import { i18n } from '@/shared/i18n'
 
 export interface TimelineDate {

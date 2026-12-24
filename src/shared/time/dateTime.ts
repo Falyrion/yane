@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { eraYear, withEra } from '@/shared/calendar'
+import { eraYear, withEra } from '@/shared/time/calendar'
 
 // ---------------------------------------------------------------------------
 // Dates and times as text

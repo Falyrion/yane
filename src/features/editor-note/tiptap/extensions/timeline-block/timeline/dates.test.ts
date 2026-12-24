@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULT_CALENDAR, calendar } from '@/shared/calendar'
+import { DEFAULT_CALENDAR, calendar } from '@/shared/time/calendar'
 import {
   agoLabel,
   civilDate,
