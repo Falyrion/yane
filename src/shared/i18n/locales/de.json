@@ -33,10 +33,11 @@
         "openRelease": "Release öffnen"
     },
     "settings": {
-        "title": "Einstellungen",
+        "title": "App-Einstellungen",
         "tabs": {
             "label": "Bereiche der Einstellungen",
             "app": "App-Einstellungen",
+            "workspace": "Arbeitsbereich",
             "info": "Info"
         },
         "theme": {

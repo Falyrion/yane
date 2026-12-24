@@ -151,7 +151,7 @@ When a workspace is opened and its newest backup is a day old or more, the app w
 
 When the database is damaged, the welcome page offers the newest copy that passes the same check, naming when it was made. Restoring it moves the damaged `workspace.db` and its `-wal` and `-shm` files aside, as `.yane/workspace-damaged-<date>-<time>.db` and so on (never deleted), then copies the backup into place through a temp file and opens the workspace. Changes made after the copy was made are lost. The welcome page shows the same offer for a damaged workspace picked with "Open existing workspace folder". Without a sound copy it only says the database is damaged.
 
-Manual backups can be created from the settings page. This will copy all files of the workspace into a choosen directory.
+Manual backups can be created from the settings page, under "Workspace". This will copy all files of the workspace into a choosen directory.
 
 ## General app files (Configs)
 

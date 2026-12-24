@@ -33,10 +33,11 @@
     "openRelease": "Open release"
   },
   "settings": {
-    "title": "Settings",
+    "title": "App-Settings",
     "tabs": {
       "label": "Settings section switcher",
       "app": "App-Settings",
+      "workspace": "Workspace",
       "info": "Info"
     },
     "theme": {

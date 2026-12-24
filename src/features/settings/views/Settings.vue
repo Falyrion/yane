@@ -29,21 +29,25 @@
   // -----------------------------------------------------------------------
   // Tabs
   // -----------------------------------------------------------------------
-  // The page's two parts. The one shown is in the address (?tab=info), so the license
-  // pages can lead back to Info and a reload stays on it.
-  type SettingsTab = 'app' | 'info'
+  // The page's parts. The one shown is in the address (?tab=info), so the license pages
+  // can lead back to Info and a reload stays on it. App-Settings has no ?tab.
+  type SettingsTab = 'app' | 'workspace' | 'info'
 
   const route = useRoute()
   const router = useRouter()
 
   const tabs = computed<{ value: SettingsTab; label: string }[]>(() => [
     { value: 'app', label: t('settings.tabs.app') },
+    { value: 'workspace', label: t('settings.tabs.workspace') },
     { value: 'info', label: t('settings.tabs.info') },
   ])
 
   const activeTab = computed<SettingsTab>({
-    get: () => (route.query.tab === 'info' ? 'info' : 'app'),
-    set: (tab) => void router.replace({ query: tab === 'info' ? { tab } : {} }),
+    get: () => {
+      const { tab } = route.query
+      return tab === 'workspace' || tab === 'info' ? tab : 'app'
+    },
+    set: (tab) => void router.replace({ query: tab === 'app' ? {} : { tab } }),
   })
 
   // -----------------------------------------------------------------------
@@ -185,7 +189,7 @@
        with a title, a divider line below it and its content. -->
   <main class="settings">
 
-    <!-- Switches between the two parts. Stays at the top while the page scrolls. -->
+    <!-- Switches between the parts. Stays at the top while the page scrolls. -->
     <div class="settings__tabs">
       <div class="settings__tabs-inner">
         <RubberSegment v-model="activeTab" :items="tabs" :label="t('settings.tabs.label')" block />
@@ -199,8 +203,8 @@
       ------------------------------------------------------------------- -->
 
       <header class="settings__header">
-        <h1 class="settings__title">{{ t('settings.title') }}</h1>
-      </header>
+        <!-- <h1 class="settings__title">{{ t('settings.title') }}</h1> -->
+      </header> 
 
       <!-- ------------------------------------------------------------------
       Theme
@@ -306,19 +310,36 @@
       </section>
 
       <!-- ------------------------------------------------------------------
-      Images
+      Updates (saved in config.json for the whole app, see rootPathStore). The button to
+      check right away is in Info. The browser demo is always the newest version, so
+      there's nothing to check there.
       ------------------------------------------------------------------- -->
 
       <section class="settings__section">
-        <h2 class="settings__section-title">{{ t('settings.images.title') }}</h2>
+        <h2 class="settings__section-title">{{ t('settings.updates.title') }}</h2>
 
-        <Checkbox :model-value="optimizeImages" @update:model-value="imagePrefsStore.setOptimizeImages">
-          {{ t('settings.images.optimize') }}
+        <Checkbox
+          :model-value="checkForUpdates"
+          :disabled="!isTauri()"
+          @update:model-value="rootPathStore.setCheckForUpdates"
+        >
+          {{ t('updates.checkOnStart') }}
         </Checkbox>
 
-        <p class="settings__info-text">{{ t('settings.images.info') }}</p>
-
+        <p class="settings__info-text">{{ t('updates.info') }}</p>
       </section>
+
+    </div>
+
+    <!-- --------------------------------------------------------------------
+    Workspace
+    --------------------------------------------------------------------- -->
+
+    <div v-else-if="activeTab === 'workspace'" class="settings__inner">
+
+      <header class="settings__header">
+        <!-- <h1 class="settings__title">{{ t('settings.tabs.workspace') }}</h1> -->
+      </header>
 
       <!-- ------------------------------------------------------------------
       Workspace: name and location (styled like the welcome page's fields)
@@ -366,6 +387,21 @@
       </section>
 
       <!-- ------------------------------------------------------------------
+      Images
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.images.title') }}</h2>
+
+        <Checkbox :model-value="optimizeImages" @update:model-value="imagePrefsStore.setOptimizeImages">
+          {{ t('settings.images.optimize') }}
+        </Checkbox>
+
+        <p class="settings__info-text">{{ t('settings.images.info') }}</p>
+
+      </section>
+
+      <!-- ------------------------------------------------------------------
       Backup of the workspace into a folder the user picks. Desktop only: the browser
       demo has nothing on disk to back up.
       ------------------------------------------------------------------- -->
@@ -391,26 +427,6 @@
         <p class="settings__info-text">{{ t('settings.backup.info') }}</p>
       </section>
 
-      <!-- ------------------------------------------------------------------
-      Updates (saved in config.json for the whole app, see rootPathStore). The button to
-      check right away is in Info. The browser demo is always the newest version, so
-      there's nothing to check there.
-      ------------------------------------------------------------------- -->
-
-      <section class="settings__section">
-        <h2 class="settings__section-title">{{ t('settings.updates.title') }}</h2>
-
-        <Checkbox
-          :model-value="checkForUpdates"
-          :disabled="!isTauri()"
-          @update:model-value="rootPathStore.setCheckForUpdates"
-        >
-          {{ t('updates.checkOnStart') }}
-        </Checkbox>
-
-        <p class="settings__info-text">{{ t('updates.info') }}</p>
-      </section>
-
     </div>
 
     <!-- --------------------------------------------------------------------
@@ -420,7 +436,7 @@
     <div v-else class="settings__inner">
 
       <header class="settings__header">
-        <h1 class="settings__title">{{ t('settings.info.title') }}</h1>
+        <!-- <h1 class="settings__title">{{ t('settings.info.title') }}</h1> -->
       </header>
 
       <section class="settings__section">
@@ -518,7 +534,7 @@ Layout (the same as the home page, see Home.vue)
   color: var(--app-text-color);
 }
 
-/* Keep the scrollbar's space on the short Info tab too. Without it the centred column,
+/* Keep the scrollbar's space on the short tabs too. Without it the centred column,
    and the tabs with it, would jump sideways on every switch. */
 :global(.main-content:has(> .settings)) {
   scrollbar-gutter: stable;
