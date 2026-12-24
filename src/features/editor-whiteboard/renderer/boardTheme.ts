@@ -1,4 +1,4 @@
-import { readColorToken } from '@/shared/themeTokens'
+import { readColorToken } from '@/shared/theme/themeTokens'
 
 // The colours a board draws with that come from the theme. The board is painted on
 // canvases, which can't use CSS variables, so these are read from the theme's tokens

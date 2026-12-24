@@ -1,4 +1,4 @@
-import { onThemeChange, readToken } from '@/shared/themeTokens'
+import { onThemeChange, readToken } from '@/shared/theme/themeTokens'
 
 // The app's default font is the theme's --app-font-family. Text on a canvas can't use a
 // CSS variable, so it has to read the value, and draw again when that stops being right.

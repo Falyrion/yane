@@ -28,7 +28,7 @@ import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import { Selection } from '@tiptap/pm/state'
 import { isTauri } from '@/shared/platform'
-import { onThemeChange } from '@/shared/themeTokens'
+import { onThemeChange } from '@/shared/theme/themeTokens'
 import { useI18n } from 'vue-i18n'
 import { renderMermaid } from './renderMermaid'
 

@@ -166,6 +166,8 @@ src/
    ├─ repository.ts               # REPOSITORY_URL, the app's GitHub repository
    ├─ styles/                     # main.css, tokens.css (size scales); themes/ holds base.css
    │                              #   (every theme token) and the built-in theme files
+   ├─ theme/                      # Reads theme values for code that can't use CSS variables:
+   │                              #   tokens (themeTokens.ts) and the app's font (defaultFont.ts)
    ├─ time/                       # dateTime.ts writes dates and times in the format picked in
    │                              #   Settings; calendar.ts has the calendars years are shown in
    └─ ui/                         # LoadingSpinner, checkbox, click-spark, emoji-picker, flyout,

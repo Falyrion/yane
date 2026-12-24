@@ -29,8 +29,8 @@
 // -----------------------------------------------------------------------
 
 import { ref, reactive, shallowRef, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { defaultFontFamily, onDefaultFontChange } from '@/shared/defaultFont'
-import { onThemeChange, readColorToken } from '@/shared/themeTokens'
+import { defaultFontFamily, onDefaultFontChange } from '@/shared/theme/defaultFont'
+import { onThemeChange, readColorToken } from '@/shared/theme/themeTokens'
 import { coerceScene } from './scene'
 import { STAGE_HEIGHT } from './constants'
 import WhiteboardBlockToolbar from './WhiteboardBlockToolbar.vue'

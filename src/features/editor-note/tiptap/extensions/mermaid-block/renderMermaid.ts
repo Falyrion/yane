@@ -12,7 +12,7 @@
 // too. Theme changes call for a redraw (see onThemeChange in the node view).
 
 import type { Mermaid, MermaidConfig } from 'mermaid'
-import { readColorToken, readToken } from '@/shared/themeTokens'
+import { readColorToken, readToken } from '@/shared/theme/themeTokens'
 
 export interface MermaidRender {
   // The drawn diagram, or null if the source is empty or has an error.

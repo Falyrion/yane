@@ -18,7 +18,7 @@
 
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { readDurationToken } from '@/shared/themeTokens'
+import { readDurationToken } from '@/shared/theme/themeTokens'
 
 export const DROP_CURSOR_CLASS = 'note-dropcursor'
 

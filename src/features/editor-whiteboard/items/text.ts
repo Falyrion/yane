@@ -1,7 +1,7 @@
 import { boxTransformed } from '@/features/editor-whiteboard/items/transform'
 import { tenth } from '@/features/editor-whiteboard/model/geometry'
 import { BOX_ANCHORS } from '@/features/editor-whiteboard/items/types'
-import { defaultFontFamily } from '@/shared/defaultFont'
+import { defaultFontFamily } from '@/shared/theme/defaultFont'
 import type { BoardItem, ItemType } from '@/features/editor-whiteboard/items/types'
 
 // A text label. `text` may hold newlines but never wraps, x/y is its top-left, and

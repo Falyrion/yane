@@ -2,7 +2,7 @@
 // own styles (so it overrides base.css), and its id onto <html data-theme>.
 //
 // Code that can't use CSS variables (the canvases) re-reads the tokens when the theme
-// changes (shared/themeTokens.ts, onThemeChange). When the same theme's file changes, the
+// changes (shared/theme/themeTokens.ts, onThemeChange). When the same theme's file changes, the
 // id stays the same, so `data-theme-revision` is counted up instead.
 
 const SHEET_ID = 'active-theme'
