@@ -95,6 +95,7 @@ src/
 │  │  ├─ mediaFiles.ts            # The workspace's media/ folder: storing and registering files,
 │  │  │                           #   copying them in and out, their URLs
 │  │  ├─ images.ts
+│  │  ├─ imageProcessing.ts       # Scales and re-encodes imported images
 │  │  ├─ pdfs.ts
 │  │  ├─ html.ts                  # Files of HTML embed blocks
 │  │  └─ banner.ts                # Note banners
@@ -154,7 +155,6 @@ src/
 └─ shared/                        # Code that knows nothing about notes
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language
-   ├─ imageProcessing.ts          # Scales and re-encodes imported images
    ├─ pageBar.ts                  # Where a page's bar goes on narrow screens: the title bar
    ├─ pinchGesture.ts             # Two-finger zoom and pan, for the canvas and the graph
    ├─ platform/                   # Desktop app or browser: isTauri and isMacOS (index.ts), the

@@ -7,7 +7,7 @@
 //   2. prepareOptimizedImage: scaled so the longest edge is ≤ MAX_EDGE px (aspect
 //       ratio preserved, never upscaled) and re-encoded as WebP.
 //
-// The media feature picks the mode from the user's "optimize imported images" setting.
+// images.ts picks the mode from the user's "optimize imported images" setting.
 //
 // Always kept original (even when optimization is on): SVG (vector, rasterizing
 // is wrong) and GIF (often animated, a canvas export would keep only the first

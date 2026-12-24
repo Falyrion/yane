@@ -1,6 +1,6 @@
 import { currentSettings } from '@/features/settings'
 import { mediaUrl, storeMedia } from '@/features/media/mediaFiles'
-import { prepareOptimizedImage, prepareOriginalImage, type PreparedImage } from '@/shared/imageProcessing'
+import { prepareOptimizedImage, prepareOriginalImage, type PreparedImage } from '@/features/media/imageProcessing'
 
 // Pasted, dropped and picked images, for notes and whiteboards alike. They are media files
 // (see mediaFiles.ts): a page stores only the file's name, `<uuid>.<ext>`, and the URL is
@@ -18,7 +18,7 @@ export function isStoredImageRef(src: string): boolean {
 }
 
 // Optimize (scale to 2K + WebP) or keep the original, per the user's setting. GIFs
-// and SVGs always stay original (see imageProcessing).
+// and SVGs always stay original (see imageProcessing.ts).
 export function prepareImage(file: File): Promise<PreparedImage> {
   return currentSettings().optimizeImages ? prepareOptimizedImage(file) : prepareOriginalImage(file)
 }
