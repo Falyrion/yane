@@ -3,8 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { activeWorkspaceStore, type SearchHit } from '@/features/storage'
 import { flattenPages } from '@/features/pages/model/pageList'
 import { plainResult, searchResults, type SearchResult } from '@/features/pages/model/searchResults'
-import { savePendingEdits } from '@/features/pages/pendingEdits'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { savePendingEdits } from '@/features/pages/persistence/pendingEdits'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import { useRecentsStore } from '@/features/pages/stores/useRecentsStore'
 
 const SEARCH_DELAY_MS = 100 // search this long after the last key

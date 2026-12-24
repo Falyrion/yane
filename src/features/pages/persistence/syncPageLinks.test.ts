@@ -4,13 +4,13 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
 // Making a page from a template reaches the media feature, whose index holds components.
-vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
-vi.mock('@/features/pages/persistence', () => ({
+vi.mock('@/features/pages/persistence/pageBundle', () => ({ importBundle: vi.fn() }))
+vi.mock('@/features/pages/persistence/pageContent', () => ({
   removePageFromDisk: vi.fn(async () => true),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import { useLinksStore } from '@/features/pages/stores/useLinksStore'
 import { existingTargets, syncPageLinks } from './syncPageLinks'
 

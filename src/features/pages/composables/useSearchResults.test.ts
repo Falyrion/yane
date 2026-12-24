@@ -4,12 +4,12 @@ import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/shared/platform', () => ({ isTauri: () => false }))
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => 'root', onBeforeRootChange: () => () => {} }))
-vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
+vi.mock('@/features/pages/persistence/pageBundle', () => ({ importBundle: vi.fn() }))
 vi.mock('vue-i18n', async (original) => ({ ...(await original<object>()), useI18n: () => ({ t: (key: string) => key }) }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type SearchHit } from '@/features/storage'
-import { trackPendingEdits } from '@/features/pages/pendingEdits'
-import { useFilesStore } from '../stores/useFileStore'
+import { trackPendingEdits } from '@/features/pages/persistence/pendingEdits'
+import { useFilesStore } from '../stores/useFilesStore'
 import { useRecentsStore } from '../stores/useRecentsStore'
 import { useSearchResults } from './useSearchResults'
 

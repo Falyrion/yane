@@ -2,7 +2,7 @@
 
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadPageDates, type PageDates } from '@/features/pages/pageDates'
+import { loadPageDates, type PageDates } from '@/features/pages/persistence/pageDates'
 import { formatDateTime } from '@/shared/time/dateTime'
 
 const { t } = useI18n()

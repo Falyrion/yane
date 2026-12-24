@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
-import { loadPage, readPageView, savePageContent, writePageView } from './persistence'
-import { createMeta } from './model/pageFile'
-import type { PageType } from './model/types'
-import type { TreePage } from './persistence'
+import { loadPage, readPageView, savePageContent, writePageView } from './pageContent'
+import { createMeta } from '@/features/pages/model/pageFile'
+import type { PageType } from '@/features/pages/model/types'
+import type { TreePage } from './pageContent'
 
 // A media file as the app names them.
 const IMG = '00000000-0000-4000-8000-00000000000a.webp'

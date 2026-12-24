@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------------------
 // Which pages reference which, as the workspace store keeps them (page_links in the
 // workspace database). Everything that needs connections (the graph view) reads them
-// here. Pages themselves come from the tree (see useFileStore), so a page with no links
+// here. Pages themselves come from the tree (see useFilesStore), so a page with no links
 // has no entry here and is still a page.
 //
 // A page's links are saved with its body (see useContentFile), so this mostly follows

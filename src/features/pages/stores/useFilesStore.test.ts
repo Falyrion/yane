@@ -3,16 +3,16 @@ import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => null, onBeforeRootChange: () => () => {} }))
 
-vi.mock('@/features/pages/pageBundle', () => ({
+vi.mock('@/features/pages/persistence/pageBundle', () => ({
   importBundle: vi.fn(async (_dir: string, content: string) => ({ content, boards: [] })),
 }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type PageRow, type WorkspaceStore } from '@/features/storage'
-import { importBundle } from '@/features/pages/pageBundle'
+import { importBundle } from '@/features/pages/persistence/pageBundle'
 import { NOTE_INITIAL_CONTENT, WHITEBOARD_INITIAL_CONTENT, createMeta } from '@/features/pages/model/pageFile'
 import type { PageNode } from '../model/types'
 import { useFavouritesStore } from './useFavouritesStore'
-import { useFilesStore } from './useFileStore'
+import { useFilesStore } from './useFilesStore'
 import { useLinksStore } from './useLinksStore'
 
 let db: MemoryWorkspaceStore

@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { computed } from 'vue';
   import { storeToRefs } from 'pinia';
-  import { useFilesStore } from '@/features/pages/stores/useFileStore';
+  import { useFilesStore } from '@/features/pages/stores/useFilesStore';
   import { useRecentsStore } from '@/features/pages/stores/useRecentsStore';
   import PageList from '@/features/pages/components/PageList.vue';
   import type { PageNode } from '@/features/pages/model/types';

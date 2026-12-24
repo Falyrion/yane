@@ -21,7 +21,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { activeWorkspaceStore, writeInBackground, type JsonValue } from '@/features/storage'
 import { currentNotesRoot } from '@/features/workspace'
-import { useFilesStore } from './useFileStore'
+import { useFilesStore } from './useFilesStore'
 
 export interface Tab {
   id: string

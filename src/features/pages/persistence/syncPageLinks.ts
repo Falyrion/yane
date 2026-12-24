@@ -1,4 +1,4 @@
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import { useLinksStore } from '@/features/pages/stores/useLinksStore'
 
 // The targets that are pages in the tree. A note keeps its reference block after the page

@@ -11,7 +11,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import SearchPagesList from '@/features/pages/components/SearchPagesList.vue'
 import { useSearchPages } from '@/features/pages/composables/useSearchPages'
-import { clearSearchJump, setSearchJump } from '@/features/pages/searchJump'
+import { clearSearchJump, setSearchJump } from '@/features/pages/model/searchJump'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()

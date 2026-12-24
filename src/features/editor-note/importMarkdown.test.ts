@@ -46,8 +46,8 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 // The pages feature's index holds components this test can't load.
 vi.mock('@/features/pages', async () => ({
   ...(await vi.importActual<object>('../pages/model/pageFile')),
-  ...(await vi.importActual<object>('../pages/stores/useFileStore')),
-  ...(await vi.importActual<object>('../pages/syncPageLinks')),
+  ...(await vi.importActual<object>('../pages/stores/useFilesStore')),
+  ...(await vi.importActual<object>('../pages/persistence/syncPageLinks')),
 }))
 // The editor's extensions, minus the Vue node views: stand-ins of the same name and
 // attributes (as in model/markdownImport.test.ts).

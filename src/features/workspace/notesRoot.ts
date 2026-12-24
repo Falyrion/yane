@@ -55,8 +55,8 @@ import type { LocationRisk } from '@/features/workspace/model/workspaceLocation'
 const README_FILE = 'README.txt'
 
 // The resolved absolute notes root for this session. Null until a workspace is
-// active. All IO joins its paths under this (see the features' persistence.ts files
-// and the media feature).
+// active. All IO joins its paths under this (see the media feature
+// and appFolder.ts).
 let rootAbs: string | null = null
 
 // Every workspace the user has opened, oldest first, mirrored to config.json.

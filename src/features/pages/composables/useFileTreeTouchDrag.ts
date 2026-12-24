@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import type { PageNode } from '../model/types'
-import { useFilesStore } from '../stores/useFileStore'
+import { useFilesStore } from '../stores/useFilesStore'
 import { useFileTreeCollapse } from './useFileTreeCollapse'
 import { useFileTreeContextMenu } from './useFileTreeContextMenu'
 import { dropPositionAt, useFileTreeDrag } from './useFileTreeDrag'

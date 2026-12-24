@@ -5,7 +5,7 @@
 // key that orders the list. There is no limit to how many there can be. A list that
 // can't be read is empty, and the next change adds to the stored one.
 //
-// Pages come from the tree (see useFileStore). A uuid that isn't in it is only left
+// Pages come from the tree (see useFilesStore). A uuid that isn't in it is only left
 // out of the sidebar, not dropped from the list: the tree may have failed to load.
 // Deleting a page drops it (see deleteNode); the store drops its favourite itself.
 // ------------------------------------------------------------------------------

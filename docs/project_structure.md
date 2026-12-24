@@ -69,13 +69,6 @@ src/
 │  │
 │  ├─ pages/                      # Page tree, page bodies, links between pages, recents and favourites
 │  │  ├─ index.ts
-│  │  ├─ persistence.ts           # Loads and saves page bodies and views (through the workspace
-│  │  │                           #   store)
-│  │  ├─ pageBundle.ts            # Page bundles: a page as a folder (meta.json, content.json,
-│  │  │                           #   boards/, images/, pdf/, html/), for templates
-│  │  ├─ pendingEdits.ts          # Has open editors save at once, before a search
-│  │  ├─ searchJump.ts            # What a page opened from the search was searched for
-│  │  ├─ syncPageLinks.ts         # Saves a page's links apart from its body (on open, after an import)
 │  │  ├─ components/              # FileTree, FileTreeContextMenu, PageError, PageIcon,
 │  │  │                           #   PageList (the section RecentPages and FavouritePages
 │  │  │                           #   share), PagePicker (pick a page by title, for links),
@@ -85,8 +78,18 @@ src/
 │  │  │                           #   useSearchPages (opens the search), useSearchResults
 │  │  ├─ model/                   # types, pageFile (meta.json format, load results),
 │  │  │                           #   pageLinks (links by page), boardRefs (refs in a body),
-│  │  │                           #   pageList (the tree as a flat list), searchResults
-│  │  └─ stores/                  # useFileStore (the page tree, kept in the workspace store),
+│  │  │                           #   pageList (the tree as a flat list), searchResults,
+│  │  │                           #   searchJump (what a page opened from the search was
+│  │  │                           #   searched for)
+│  │  ├─ persistence/             # Loads and saves pages
+│  │  │  ├─ pageContent.ts        # Page bodies and views, through the workspace store
+│  │  │  ├─ pageBundle.ts         # Page bundles: a page as a folder (meta.json, content.json,
+│  │  │  │                        #   boards/, images/, pdf/, html/), for templates
+│  │  │  ├─ pageDates.ts          # When a page was created and last edited
+│  │  │  ├─ pendingEdits.ts       # Has open editors save at once, before a search
+│  │  │  └─ syncPageLinks.ts      # Saves a page's links apart from its body (on open, after an
+│  │  │                           #   import)
+│  │  └─ stores/                  # useFilesStore (the page tree, kept in the workspace store),
 │  │                              #   useLinksStore (links, kept in the workspace store), useRecentsStore,
 │  │                              #   useFavouritesStore, useTabsStore
 │  │

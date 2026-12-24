@@ -52,7 +52,7 @@ vi.mock('@tauri-apps/plugin-fs', () => {
 import { copyFile } from '@tauri-apps/plugin-fs'
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, type NewPage } from '@/features/storage'
 import { importBundle, readBundle, writePageBundle } from './pageBundle'
-import { createMeta, serializeMeta } from './model/pageFile'
+import { createMeta, serializeMeta } from '@/features/pages/model/pageFile'
 
 // Media files as the app names them.
 const IMG = '00000000-0000-4000-8000-00000000000a.webp'

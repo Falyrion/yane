@@ -15,7 +15,7 @@ import { useFileTreeContextMenu } from '@/features/pages/composables/useFileTree
 import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCollapse'
 import { dropPositionAt, useFileTreeDrag } from '@/features/pages/composables/useFileTreeDrag'
 import { useFileTreeTouchDrag } from '@/features/pages/composables/useFileTreeTouchDrag'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import { isTouchEvent, isTouchScreen } from '@/shared/screen'
 import { useI18n } from 'vue-i18n'
@@ -31,7 +31,7 @@ const emit = defineEmits<{ 'toggle-section': [] }>()
 // Shared collapsed-pages state (app-level singleton, so it can also be driven
 // from elsewhere, e.g. auto-expanding a page after adding a child). Every
 // FileTree level uses the same Set. The initial "collapse everything" pass is
-// driven by the files store on load (see useFileStore.load), so it's already
+// driven by the files store on load (see useFilesStore.load), so it's already
 // populated by the time this renders.
 const { collapsed, toggle, expand } = useFileTreeCollapse()
 

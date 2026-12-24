@@ -25,7 +25,7 @@ import { activeWorkspaceStore, splitMediaName, MEDIA_KINDS, type MediaKind, type
 import { exportMediaFile, importMediaFile, mediaFolder } from '@/features/media'
 import { CONTENT_VERSION, parseMeta, serializeMeta, type PageMeta } from '@/features/pages/model/pageFile'
 import { collectSrcRefs, replaceSrcRefs } from '@/features/pages/model/boardRefs'
-import { settleContentSave, treeMeta, type TreePage } from '@/features/pages/persistence'
+import { settleContentSave, treeMeta, type TreePage } from '@/features/pages/persistence/pageContent'
 import type { PageType } from '@/features/pages/model/types'
 
 const META_FILE = 'meta.json'

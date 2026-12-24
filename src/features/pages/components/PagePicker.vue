@@ -10,7 +10,7 @@
 
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import { flattenPages, type FlatPage } from '@/features/pages/model/pageList'
 import type { PageType } from '@/features/pages/model/types'
 import { useI18n } from 'vue-i18n'

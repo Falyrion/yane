@@ -53,7 +53,7 @@ vi.mock('@/features/settings', () => ({ currentSettings: () => ({}) }))
 vi.stubGlobal('window', { history: nav.history })
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore, settleBackgroundWrites } from '@/features/storage'
-import { useFilesStore } from './useFileStore'
+import { useFilesStore } from './useFilesStore'
 import { pageOfPath, useTabsStore } from './useTabsStore'
 
 const page = (uuid: string) => `/edit-file/${uuid}`

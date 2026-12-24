@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import type { PageNode } from '@/features/pages/model/types'
 import { pageBarTarget } from '@/shared/pageBar'

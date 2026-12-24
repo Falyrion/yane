@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/features/workspace', () => ({ currentNotesRoot: () => 'root', onBeforeRootChange: () => () => {} }))
-vi.mock('@/features/pages/pageBundle', () => ({ importBundle: vi.fn() }))
+vi.mock('@/features/pages/persistence/pageBundle', () => ({ importBundle: vi.fn() }))
 
 import { MemoryWorkspaceStore, setActiveWorkspaceStore } from '@/features/storage'
 import { loadPageDates } from './pageDates'
 import { trackPendingEdits } from './pendingEdits'
-import { useFilesStore } from './stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 
 let db: MemoryWorkspaceStore
 let clock: number

@@ -17,7 +17,7 @@ import { useFileTreeContextMenu } from '@/features/pages/composables/useFileTree
 import { useFileTreeCollapse } from '@/features/pages/composables/useFileTreeCollapse'
 import { useDeletePage } from '@/features/pages/composables/useDeletePage'
 import { useFavouritesStore } from '@/features/pages/stores/useFavouritesStore'
-import { useFilesStore } from '@/features/pages/stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 import { useTabsStore } from '@/features/pages/stores/useTabsStore'
 import PageIcon from '@/features/pages/components/PageIcon.vue'
 import type { PageType } from '@/features/pages/model/types'

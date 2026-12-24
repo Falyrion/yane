@@ -1,6 +1,6 @@
 import { activeWorkspaceStore } from '@/features/storage'
 import { savePendingEdits } from './pendingEdits'
-import { useFilesStore } from './stores/useFileStore'
+import { useFilesStore } from '@/features/pages/stores/useFilesStore'
 
 // When a page was created and last edited, Unix milliseconds.
 export interface PageDates {

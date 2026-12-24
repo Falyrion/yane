@@ -1,4 +1,4 @@
-import { useFilesStore } from '../stores/useFileStore'
+import { useFilesStore } from '../stores/useFilesStore'
 import { useTabsStore } from '../stores/useTabsStore'
 import { useConfirmDeletePage } from './useConfirmDeletePage'
 import type { PageNode } from '../model/types'
