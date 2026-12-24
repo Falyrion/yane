@@ -4,8 +4,10 @@
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { SUPPORTED_LOCALES } from '@/shared/i18n'
+  import { DATE_FORMATS, TIME_FORMATS, formatDate, formatTime } from '@/shared/dateTime'
   import { useThemeStore } from '@/features/settings/stores/themeStore'
   import { useLanguageStore } from '@/features/settings/stores/languageStore'
+  import { useDateTimePrefsStore } from '@/features/settings/stores/dateTimePrefsStore'
   import { useImagePrefsStore } from '@/features/settings/stores/imagePrefsStore'
   import { locationRiskTitle, useRootPathStore } from '@/features/workspace'
   import { LATEST_RELEASE_URL, useUpdatesStore } from '@/features/updates'
@@ -89,6 +91,23 @@
   const activeLanguage = computed({
     get: () => languageStore.active,
     set: (code) => void languageStore.setLanguage(code),
+  })
+
+  // Each format shown by an example. Its day can't be a month and its hour is past noon,
+  // so the formats can't be mixed up.
+  const EXAMPLE_TIME = new Date(2026, 11, 24, 15, 30)
+  const dateFormats = DATE_FORMATS.map((format) => ({ value: format, label: formatDate(EXAMPLE_TIME, format) }))
+  const timeFormats = TIME_FORMATS.map((format) => ({ value: format, label: formatTime(EXAMPLE_TIME, format) }))
+
+  const dateTimePrefsStore = useDateTimePrefsStore()
+
+  const activeDateFormat = computed({
+    get: () => dateTimePrefsStore.dateFormat,
+    set: (format) => void dateTimePrefsStore.setDateFormat(format),
+  })
+  const activeTimeFormat = computed({
+    get: () => dateTimePrefsStore.timeFormat,
+    set: (format) => void dateTimePrefsStore.setTimeFormat(format),
   })
 
   const imagePrefsStore = useImagePrefsStore()
@@ -248,12 +267,42 @@
 
         <RubberSegment
           v-model="activeLanguage"
-          class="settings__language"
+          class="settings__segment"
           :items="languages"
           :label="t('settings.language.title')"
         />
 
         <p class="settings__info-text">{{ t('settings.language.info') }}</p>
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Date format (saved in config.json for the whole app, see dateTimePrefsStore)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.date.title') }}</h2>
+
+        <RubberSegment
+          v-model="activeDateFormat"
+          class="settings__segment"
+          :items="dateFormats"
+          :label="t('settings.date.title')"
+        />
+      </section>
+
+      <!-- ------------------------------------------------------------------
+      Time format (saved like the date format)
+      ------------------------------------------------------------------- -->
+
+      <section class="settings__section">
+        <h2 class="settings__section-title">{{ t('settings.time.title') }}</h2>
+
+        <RubberSegment
+          v-model="activeTimeFormat"
+          class="settings__segment"
+          :items="timeFormats"
+          :label="t('settings.time.title')"
+        />
       </section>
 
       <!-- ------------------------------------------------------------------
@@ -584,8 +633,8 @@ the templates page, see Templates.vue)
 Controls
 ------------------------------------------------------------------------------------ */
 
-/* The language switcher: as wide as the languages need, not the whole column. */
-.settings__language {
+/* A switcher: as wide as its options need, not the whole column. */
+.settings__segment {
   align-self: flex-start;
 }
 

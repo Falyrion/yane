@@ -5,11 +5,12 @@
 // copy of each one's name, so the welcome page and the workspace switcher can list
 // them without reading every workspace's files:
 //
-//   { "appVersion": "0.1.0", "activePath": "C:\\...\\My notes", "workspaces": [{ "path": "...", "name": "My notes" }], "language": "de", "checkForUpdates": true }
+//   { "appVersion": "0.1.0", "activePath": "C:\\...\\My notes", "workspaces": [{ "path": "...", "name": "My notes" }], "language": "de", "checkForUpdates": true, "dateFormat": "dmy", "timeFormat": "24h" }
 //
 // It also holds the app's language, as it applies to the app as a whole and is
 // needed before any workspace is open (the welcome page), whether the app looks for
-// updates when it starts, and the version of the app that last wrote the file.
+// updates when it starts, how it writes dates and times, and the version of the app that
+// last wrote the file.
 //
 // A workspace's real name lives in its own database (<workspace>/.yane/workspace.db).
 // It's read when the workspace is opened, so the name moves with the folder.
@@ -31,17 +32,26 @@ export interface WorkspaceEntry {
 //    (the app then uses the system's).
 //    Not checked against the languages there are; the settings feature does that;
 //  - checkForUpdates: whether the app looks for a newer release when it starts (see
-//    the updates feature). On unless the user turned it off.
+//    the updates feature). On unless the user turned it off;
+//  - dateFormat, timeFormat: how dates and times are written, or null when none was picked
+//    yet. Not checked against the formats there are, like the language.
 export interface AppConfig {
   appVersion: string | null
   activePath: string | null
   workspaces: WorkspaceEntry[]
   language: string | null
   checkForUpdates: boolean
+  dateFormat: string | null
+  timeFormat: string | null
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+// A text that isn't empty, or null for anything else.
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null
 }
 
 function isEntry(value: unknown): value is WorkspaceEntry {
@@ -53,7 +63,15 @@ function isEntry(value: unknown): value is WorkspaceEntry {
 }
 
 export function emptyAppConfig(): AppConfig {
-  return { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true }
+  return {
+    appVersion: null,
+    activePath: null,
+    workspaces: [],
+    language: null,
+    checkForUpdates: true,
+    dateFormat: null,
+    timeFormat: null,
+  }
 }
 
 // Read config.json's text. Anything that isn't the expected shape counts as no
@@ -77,12 +95,16 @@ export function parseAppConfig(raw: string): AppConfig {
     }
   }
 
-  const appVersion = typeof data.appVersion === 'string' && data.appVersion !== '' ? data.appVersion : null
-  const activePath = typeof data.activePath === 'string' && data.activePath !== '' ? data.activePath : null
-  const language = typeof data.language === 'string' && data.language !== '' ? data.language : null
-  // Also on for a file from before this was saved.
-  const checkForUpdates = data.checkForUpdates !== false
-  return { appVersion, activePath, workspaces, language, checkForUpdates }
+  return {
+    appVersion: textOrNull(data.appVersion),
+    activePath: textOrNull(data.activePath),
+    workspaces,
+    language: textOrNull(data.language),
+    // Also on for a file from before this was saved.
+    checkForUpdates: data.checkForUpdates !== false,
+    dateFormat: textOrNull(data.dateFormat),
+    timeFormat: textOrNull(data.timeFormat),
+  }
 }
 
 // The last part of a path, e.g. "My notes" for "C:\Users\me\Documents\My notes".

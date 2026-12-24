@@ -21,13 +21,13 @@ import type { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion'
 import { exitSuggestion } from '@tiptap/suggestion'
 
 import SlashCommandList from './SlashCommandList.vue'
+import { formatDate, formatDateTime, formatTime } from '@/shared/dateTime'
 import { i18n } from '@/shared/i18n'
 import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/tiptap/events'
 import { suggestionPlacement } from '@/features/editor-note/tiptap/menuPlacement'
 import { insertFiles } from '@/features/editor-note/tiptap/extensions/file-handler/fileHandler'
 import { useCodeBlockLanguageStore } from '@/features/editor-note/tiptap/extensions/code-block/codeBlockLanguageStore'
 import { EXAMPLE_DIAGRAM } from '@/features/editor-note/tiptap/extensions/mermaid-block/exampleDiagram'
-import { formatDate, formatDateTime, formatTime } from '@/features/editor-note/tiptap/extensions//time/dateTime.js'
 import { useFilesStore, useFileTreeCollapse } from '@/features/pages'
 import type { PageType } from '@/features/pages'
 import { currentPageUuid, openPage } from '@/features/editor-note/tiptap/extensions/page-context/PageContext'
@@ -520,6 +520,8 @@ const items: SlashCommandItem[] = [
 
   // -----------------------------------------------------------------------
   // Section 'Time & Dates'
+  // Inserted as plain text, in the format picked in Settings. A date already in a note
+  // stays as it is when the format changes.
   // -----------------------------------------------------------------------
 
   // Time

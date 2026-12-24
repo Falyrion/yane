@@ -3,7 +3,7 @@
   import { useRouter } from 'vue-router'
   import { getCurrentWindow } from '@tauri-apps/api/window'
   import { DeletePageDialog, SearchPagesDialog, useFavouritesStore, useFilesStore, useLinksStore, useRecentsStore, useTabsStore } from '@/features/pages'
-  import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore } from '@/features/settings'
+  import { useThemeStore, useImagePrefsStore, useGraphPrefsStore, useSidebarPrefsStore, useLanguageStore, useDateTimePrefsStore } from '@/features/settings'
   import { useRootPathStore } from '@/features/workspace'
   import { useUpdatesStore } from '@/features/updates'
   import { isTauri, isMacOS } from '@/shared/platform'
@@ -25,6 +25,7 @@
   const graphPrefsStore = useGraphPrefsStore()
   const sidebarPrefsStore = useSidebarPrefsStore()
   const languageStore = useLanguageStore()
+  const dateTimePrefsStore = useDateTimePrefsStore()
   const rootPathStore = useRootPathStore()
   const recentsStore = useRecentsStore()
   const favouritesStore = useFavouritesStore()
@@ -124,9 +125,9 @@
     // page, which loads the workspace through onRootChanged once one is created or
     // opened. replace() runs before the routes show, so a remembered editor URL
     // never opens without a workspace.
-    // The language comes from config.json too (read by rootPathStore.load()) and is
-    // applied before any route shows, the welcome page included, so no page first
-    // renders in the wrong language.
+    // The language and the date and time formats come from config.json too (read by
+    // rootPathStore.load()) and are applied before any route shows, the welcome page
+    // included, so no page first renders in the wrong ones.
     let ready = false
     
     try {
@@ -139,6 +140,7 @@
       console.error('[notes root] failed to initialise:', err)
     }
 
+    dateTimePrefsStore.load()
     try {
       await languageStore.load()
     } catch (err) {

@@ -71,6 +71,14 @@ let language: string | null = null
 // for the same reason as the language; the updates feature does the checking.
 let checkForUpdates = true
 
+// How the app writes dates and times, as saved in config.json: null when none was picked
+// yet. Kept here for the same reason as the language, which the settings feature checks too.
+export interface DateTimeFormats {
+  dateFormat: string | null
+  timeFormat: string | null
+}
+let dateTimeFormats: DateTimeFormats = { dateFormat: null, timeFormat: null }
+
 // Whether this is the app's first start: there was no config.json yet when it started.
 // Stays as it is for the session, also once the file is written.
 let firstStart = false
@@ -144,15 +152,17 @@ async function writeConfigFile(config: Omit<AppConfig, 'appVersion'>): Promise<v
     workspaces: config.workspaces,
     language: config.language,
     checkForUpdates: config.checkForUpdates,
+    dateFormat: config.dateFormat,
+    timeFormat: config.timeFormat,
   }
   const dir = await appConfigDir()
   await mkdir(dir, { recursive: true })
   await writeTextFile(await join(dir, 'config.json'), JSON.stringify(file, null, 2))
 }
 
-// Persist the active workspace, the list, the language and the update setting.
+// Persist the active workspace, the list and the settings that apply to the whole app.
 async function writeConfig(): Promise<void> {
-  await writeConfigFile({ activePath: rootAbs, workspaces, language, checkForUpdates })
+  await writeConfigFile({ activePath: rootAbs, workspaces, language, checkForUpdates, ...dateTimeFormats })
 }
 
 // Add `entry` to the list, or update the name of the entry with its path.
@@ -181,6 +191,24 @@ export async function saveLanguage(code: string): Promise<void> {
   if (!isTauri()) return
   const config = await readConfig()
   await writeConfigFile({ ...config, language })
+}
+
+// ---------------------------------------------------------------------------
+// Date and time formats
+// ---------------------------------------------------------------------------
+
+// The formats saved in config.json (read by initNotesRoot). Always none outside Tauri.
+export function currentDateTimeFormats(): DateTimeFormats {
+  return { ...dateTimeFormats }
+}
+
+// Save the formats the user picked. Merged into config.json as the file is, like the
+// language.
+export async function saveDateTimeFormats(formats: DateTimeFormats): Promise<void> {
+  dateTimeFormats = { ...formats }
+  if (!isTauri()) return
+  const config = await readConfig()
+  await writeConfigFile({ ...config, ...dateTimeFormats })
 }
 
 // ---------------------------------------------------------------------------
@@ -381,6 +409,7 @@ export async function initNotesRoot(): Promise<StartupResult> {
   workspaces = config.workspaces
   language = config.language
   checkForUpdates = config.checkForUpdates
+  dateTimeFormats = { dateFormat: config.dateFormat, timeFormat: config.timeFormat }
 
   const active = config.activePath
   if (active === null) return { kind: 'none' }

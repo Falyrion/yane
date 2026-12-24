@@ -52,6 +52,12 @@
             "title": "Sprache",
             "info": "Die Sprache der Menüs, Schaltflächen und Meldungen der App. Deine Notizen bleiben unverändert."
         },
+        "date": {
+            "title": "Datumsformat"
+        },
+        "time": {
+            "title": "Uhrzeitformat"
+        },
         "images": {
             "title": "Bilder",
             "optimize": "Importierte Bilder optimieren",

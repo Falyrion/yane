@@ -173,7 +173,9 @@ The config file has the following structure:
     }
   ],
   "language": "de",
-  "checkForUpdates": true
+  "checkForUpdates": true,
+  "dateFormat": "dmy",
+  "timeFormat": "24h"
 }
 ```
 
@@ -182,3 +184,5 @@ The config file has the following structure:
 - `workspaces` contains every workspace the user has opened, with a copy of its name.
 - `language` holds the app's language. Until one is picked in Settings, the system's is used.
 - `checkForUpdates` defines whether the app looks for a newer release on GitHub when it starts. It counts as on when it's missing. On the first start, when this file doesn't exist yet, the app doesn't check.
+- `dateFormat` is how the app writes dates: `dmy` (24.12.2026), `mdy` (12/24/2026) or `ymd` (2026-12-24). It counts as `dmy` until one is picked in Settings.
+- `timeFormat` is how the app writes times: `24h` (15:30) or `12h` (3:30 PM). It counts as `24h` until one is picked in Settings.

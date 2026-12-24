@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   folderName,
+  emptyAppConfig,
   parseAppConfig,
   pathSeparator,
   renameError,
@@ -25,11 +26,18 @@ describe('parseAppConfig', () => {
       ],
       language: null,
       checkForUpdates: true,
+      dateFormat: null,
+      timeFormat: null,
     })
   })
 
   it('reads the language', () => {
-    expect(parseAppConfig('{"language": "de"}')).toEqual({ appVersion: null, activePath: null, workspaces: [], language: 'de', checkForUpdates: true })
+    expect(parseAppConfig('{"language": "de"}')).toEqual({ ...emptyAppConfig(), language: 'de' })
+  })
+
+  it('reads the date and time formats, which are none when empty or not a string', () => {
+    expect(parseAppConfig('{"dateFormat": "mdy", "timeFormat": "12h"}')).toEqual({ ...emptyAppConfig(), dateFormat: 'mdy', timeFormat: '12h' })
+    expect(parseAppConfig('{"dateFormat": "", "timeFormat": 12}')).toEqual(emptyAppConfig())
   })
 
   it('reads the version that last wrote the file', () => {
@@ -54,7 +62,7 @@ describe('parseAppConfig', () => {
   })
 
   it('treats text that is not a config object as no config', () => {
-    const empty = { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true }
+    const empty = { appVersion: null, activePath: null, workspaces: [], language: null, checkForUpdates: true, dateFormat: null, timeFormat: null }
     expect(parseAppConfig('not json')).toEqual(empty)
     expect(parseAppConfig('[]')).toEqual(empty)
     expect(parseAppConfig('null')).toEqual(empty)
@@ -71,7 +79,7 @@ describe('parseAppConfig', () => {
         'nope',
       ],
     })
-    expect(parseAppConfig(raw)).toEqual({ appVersion: null, activePath: null, workspaces: [{ path: '/a', name: 'A' }], language: null, checkForUpdates: true })
+    expect(parseAppConfig(raw)).toEqual({ ...emptyAppConfig(), workspaces: [{ path: '/a', name: 'A' }] })
   })
 })
 

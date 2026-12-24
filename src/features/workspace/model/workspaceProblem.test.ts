@@ -18,7 +18,7 @@ describe('parseBackup', () => {
 
 describe('problemMessage', () => {
   it('names the date of the backup that can replace a damaged database', () => {
-    expect(backupDate(BACKUP)).toMatch(/Dec 21, 2026/)
+    expect(backupDate(BACKUP)).toMatch(/^21\.12\.2026, \d{2}:\d{2}$/)
     expect(problemMessage({ code: 'damaged', backup: BACKUP })).toContain(backupDate(BACKUP))
     expect(problemMessage({ code: 'damaged', backup: BACKUP })).toMatch(/damaged/)
   })

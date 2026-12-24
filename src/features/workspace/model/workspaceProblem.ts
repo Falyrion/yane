@@ -1,4 +1,4 @@
-import { formatDateTime } from '@/shared/formatDateTime'
+import { formatDateTime } from '@/shared/dateTime'
 import { i18n } from '@/shared/i18n'
 
 // Why a workspace that is there couldn't be opened:
@@ -28,9 +28,9 @@ export function parseBackup(value: unknown): WorkspaceBackup | null {
   return { name: backup.name, createdAt: backup.createdAt }
 }
 
-// When `backup` was made, as the user's language writes a date and time.
+// When `backup` was made, in the date and time format the user picked.
 export function backupDate(backup: WorkspaceBackup): string {
-  return formatDateTime(backup.createdAt)
+  return formatDateTime(new Date(backup.createdAt))
 }
 
 // What to tell the user about `problem`, below a title naming the workspace.

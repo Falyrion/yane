@@ -52,6 +52,12 @@
       "title": "Language",
       "info": "The language of the app's menus, buttons and messages. Your notes aren't changed."
     },
+    "date": {
+      "title": "Date format"
+    },
+    "time": {
+      "title": "Time format"
+    },
     "images": {
       "title": "Images",
       "optimize": "Optimize imported images",

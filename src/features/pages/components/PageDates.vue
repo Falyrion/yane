@@ -3,7 +3,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadPageDates, type PageDates } from '@/features/pages/pageDates'
-import { formatDateTime } from '@/shared/formatDateTime'
+import { formatDateTime } from '@/shared/dateTime'
 
 const { t } = useI18n()
 
@@ -32,8 +32,8 @@ watch(() => props.uuid, async (uuid) => {
 
 <template>
   <div class="page-dates" :class="{ 'is-loading': !loaded }">
-    <div>{{ t('pages.pageDates.created', { date: formatDateTime(dates.createdAt) }) }}</div>
-    <div>{{ t('pages.pageDates.updated', { date: formatDateTime(dates.updatedAt) }) }}</div>
+    <div>{{ t('pages.pageDates.created', { date: formatDateTime(new Date(dates.createdAt)) }) }}</div>
+    <div>{{ t('pages.pageDates.updated', { date: formatDateTime(new Date(dates.updatedAt)) }) }}</div>
   </div>
 </template>
 

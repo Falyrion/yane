@@ -60,7 +60,8 @@ src/
 │  │  │                           #   workspace store
 │  │  ├─ model/                   # types, DEFAULT_SETTINGS
 │  │  ├─ components/              # ThemeCard (a theme drawn in its own colors)
-│  │  ├─ stores/                  # themeStore, imagePrefsStore, graphPrefsStore, sidebarPrefsStore, languageStore
+│  │  ├─ stores/                  # themeStore, imagePrefsStore, graphPrefsStore, sidebarPrefsStore, languageStore,
+│  │  │                           #   dateTimePrefsStore
 │  │  ├─ themes/                  # Built-in and workspace theme files, the active theme's <style>, the
 │  │  │                           #   previews' <style> (themePreviews),
 │  │  │                           #   the generated token reference (docs/themes/)
@@ -151,6 +152,7 @@ src/
 │     └─ views/                   # Templates
 │
 └─ shared/                        # Code that knows nothing about notes
+   ├─ dateTime.ts                 # Writes dates and times in the format picked in Settings
    ├─ i18n/                       # vue-i18n setup, supported languages, setLocale;
    │                              #   locales/ holds one JSON file per language
    ├─ imageProcessing.ts          # Scales and re-encodes imported images
