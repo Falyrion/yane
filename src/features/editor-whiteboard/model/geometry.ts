@@ -59,6 +59,24 @@ export function rotatedBox(box: Box, degrees: number): Box {
   return { x0: cx - reachX, y0: cy - reachY, x1: cx + reachX, y1: cy + reachY }
 }
 
+// Whether any of the segment a-b is in a box.
+export function segmentMeetsBox(ax: number, ay: number, bx: number, by: number, box: Box): boolean {
+  // The part of the segment between the box's sides, then between its top and bottom too.
+  let from = 0
+  let to = 1
+  for (const [start, along, low, high] of [[ax, bx - ax, box.x0, box.x1], [ay, by - ay, box.y0, box.y1]]) {
+    if (along === 0) {
+      if (start < low || start > high) return false
+      continue
+    }
+    const t0 = (low - start) / along
+    const t1 = (high - start) / along
+    from = Math.max(from, Math.min(t0, t1))
+    to = Math.min(to, Math.max(t0, t1))
+  }
+  return from <= to
+}
+
 // Distance from a point to the segment a-b.
 export function distanceToSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax

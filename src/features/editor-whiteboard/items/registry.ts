@@ -6,7 +6,7 @@ import { diamondType, ellipseType, hexagonType, rectType, roundedRectType, starT
 import { stickyNoteType } from '@/features/editor-whiteboard/items/stickyNote'
 import { textType } from '@/features/editor-whiteboard/items/text'
 import { boxTransformed, ownRotation } from '@/features/editor-whiteboard/items/transform'
-import { applyMatrix, rotatedBox, tenth } from '@/features/editor-whiteboard/model/geometry'
+import { applyMatrix, boxesMeet, inflate, rotatedBox, segmentMeetsBox, tenth } from '@/features/editor-whiteboard/model/geometry'
 import type { Box, Matrix } from '@/features/editor-whiteboard/model/geometry'
 import type { AnchorSide, BoardItem, DrawContext, ItemType, ResizeLimits, StyleGroup } from '@/features/editor-whiteboard/items/types'
 
@@ -57,7 +57,7 @@ export function itemBounds(item: BoardItem): Box | null {
   return item.rotation ? rotatedBox(bounds, item.rotation) : bounds
 }
 
-// What marks an item as selected and counts for a marquee, or null like itemBounds.
+// What marks an item as selected, or null like itemBounds.
 export function itemOutline(item: BoardItem): Box | null {
   const bounds = itemBounds(item)
   return bounds && (typeOf(item)?.outline?.(item) ?? bounds)
@@ -160,6 +160,33 @@ export function hitTestItem(item: BoardItem, x: number, y: number, tolerance: nu
   if (!type) return false
   const [localX, localY] = toItemFrame(item, x, y)
   return type.hitTest(item, localX, localY, tolerance)
+}
+
+// Whether a click or the eraser at the world point (x, y) is on an item: on its outline,
+// for kinds that are only selected there, and anywhere on it for the others.
+export function hitTestClick(item: BoardItem, x: number, y: number, tolerance: number): boolean {
+  const type = typeOf(item)
+  if (!type?.hitTestOutline) return hitTestItem(item, x, y, tolerance)
+  const [localX, localY] = toItemFrame(item, x, y)
+  return type.hitTestOutline(item, localX, localY, tolerance)
+}
+
+// Whether a marquee selects an item: by touching its outline, for kinds that are only
+// selected there, and by touching what marks it as selected for the others.
+export function isInMarquee(item: BoardItem, box: Box): boolean {
+  const marked = itemOutline(item)
+  if (!marked || !boxesMeet(marked, box)) return false
+  const path = typeOf(item)?.outlinePath?.(item)
+  if (!path) return true
+  const reach = inflate(box, path.strokeWidth / 2)
+  const { points } = path
+  let last = worldPoint(item, points[points.length - 2], points[points.length - 1])
+  for (let i = 0; i < points.length; i += 2) {
+    const next = worldPoint(item, points[i], points[i + 1])
+    if (segmentMeetsBox(last.x, last.y, next.x, next.y, reach)) return true
+    last = next
+  }
+  return false
 }
 
 // Whether a world point is within `reach` of the item's box, however the item is turned.

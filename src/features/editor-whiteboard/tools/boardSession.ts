@@ -2,8 +2,8 @@ import { connectorEnds, isConnector, linkOf, makeConnector, withEnd, withLink, w
 import { makeImage } from '@/features/editor-whiteboard/items/image'
 import { isPageReference, makePageReference, paintPageReferenceHover } from '@/features/editor-whiteboard/items/pageReference'
 import { smoothPath, makePen } from '@/features/editor-whiteboard/items/pen'
-import { anchorPoint, canResize, canRotate, drawItems, isClickThrough, isLinkable, isNearBox, itemBounds, itemOutline, moveItem, opacityOf, pointBesideBox, reflowsOnResize, resizeLimitsOf, restyleItem, snapsWhenMoved, snapsWhenResized, styleGroupOf, transformItem } from '@/features/editor-whiteboard/items/registry'
-import { holdsShapeText, makeBoxShape, paintShapePlaceholder, shapeFontSize, shapeText, withShapeText } from '@/features/editor-whiteboard/items/shapes'
+import { anchorPoint, canResize, canRotate, drawItems, hitTestClick, hitTestItem, isClickThrough, isInMarquee, isLinkable, isNearBox, itemBounds, itemOutline, moveItem, opacityOf, pointBesideBox, reflowsOnResize, resizeLimitsOf, restyleItem, snapsWhenMoved, snapsWhenResized, styleGroupOf, transformItem } from '@/features/editor-whiteboard/items/registry'
+import { holdsShapeText, isFilledShape, makeBoxShape, paintShapePlaceholder, shapeFontSize, shapeText, withShapeText } from '@/features/editor-whiteboard/items/shapes'
 import { makeStickyNote, stickyNoteColor, stickyNoteColorFor, stickyNoteFontSize, stickyNoteMinHeight, stickyNoteTilt, tiltFor, withStickyNoteText } from '@/features/editor-whiteboard/items/stickyNote'
 import { defaultStyles, RANDOM_COLOR, sharedSettings, styleForGroup, toolSettings } from '@/features/editor-whiteboard/items/styles'
 import { makeText, textFontSize, withText } from '@/features/editor-whiteboard/items/text'
@@ -292,16 +292,37 @@ export class BoardSession {
     return this.host.zoom()
   }
 
-  // The top visible item at a point.
-  topItemAt(x: number, y: number): BoardItem | null {
-    return this.board.hitTest(x, y, this.tolerance, (item) => this.hidden.has(item.id))
+  // The top visible item at a point, of those `skip` doesn't rule out. A point inside a
+  // shape isn't on the shape. It's on what's under it, unless a fill covers that.
+  topItemAt(x: number, y: number, skip?: (item: BoardItem) => boolean): BoardItem | null {
+    const { tolerance } = this
+    const isOn = (item: BoardItem) => hitTestClick(item, x, y, tolerance)
+    const top = this.board.hitTest(x, y, tolerance, (item) => this.hidden.has(item.id) || !!skip?.(item) || (!isFilledShape(item) && !isOn(item)))
+    return top && isOn(top) ? top : null
   }
 
   // The item a click at a point is meant for. A highlight is on top of what it marks, but
   // that's still what gets clicked, unless the highlight is what's selected.
   itemAt(x: number, y: number): BoardItem | null {
-    const under = this.board.hitTest(x, y, this.tolerance, (item) => this.hidden.has(item.id) || (isClickThrough(item) && !this.selection.has(item.id)))
-    return under ?? this.topItemAt(x, y)
+    return this.topItemAt(x, y, (item) => isClickThrough(item) && !this.selection.has(item.id)) ?? this.topItemAt(x, y)
+  }
+
+  // The item that text written at a point is meant for: what a click there would select,
+  // or else the shape around the point.
+  textTargetAt(x: number, y: number): BoardItem | null {
+    const item = this.itemAt(x, y)
+    if (item && !isClickThrough(item)) return item
+    return this.board.hitTest(x, y, this.tolerance, (other) => this.hidden.has(other.id) || !holdsShapeText(other.type))
+  }
+
+  // Whether a point is inside the one shape that's selected, or in the box around a group.
+  isInsideSelection(x: number, y: number): boolean {
+    if (this.selection.size === 1) {
+      const [item] = this.selectedItems()
+      return !!item && holdsShapeText(item.type) && hitTestItem(item, x, y, this.tolerance)
+    }
+    const box = this.selectionBounds()
+    return !!box && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1
   }
 
   // Every edit from a tool or command, along with what it means for linked arrows.
@@ -1194,7 +1215,7 @@ export class BoardSession {
 
   // Double-click: edits the text under the pointer, if any, or in the shape there.
   editTextAt(x: number, y: number): void {
-    const item = this.itemAt(x, y)
+    const item = this.textTargetAt(x, y)
     if (item && holdsText(item)) this.beginTextEdit(item)
   }
 }
@@ -1459,7 +1480,7 @@ class TextTool implements Tool {
 
   up({ x, y }: PointerInput) {
     const { session } = this
-    const item = session.itemAt(x, y)
+    const item = session.textTargetAt(x, y)
     if (item && (item.type === 'text' || holdsShapeText(item.type))) session.beginTextEdit(item)
     else session.beginNewText(x, y)
   }
@@ -1514,13 +1535,6 @@ class SelectTool implements Tool {
     this.session.hoverPageReference(x, y)
   }
 
-  private insideGroupBox(x: number, y: number) {
-    const { session } = this
-    if (session.selection.size < 2) return false
-    const box = session.selectionBounds()
-    return !!box && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1
-  }
-
   down({ x, y, screenX, screenY, shift }: PointerInput) {
     const { session } = this
     this.startX = x
@@ -1557,8 +1571,8 @@ class SelectTool implements Tool {
       if (session.selection.has(hit.id)) this.narrowTo = hit.id
       else session.setSelection([hit.id])
       this.state = 'pressing'
-    } else if (this.insideGroupBox(x, y)) {
-      this.state = 'pressing'
+    } else if (session.isInsideSelection(x, y)) {
+      this.state = 'pressing' // what's selected can be dragged from anywhere inside it
     } else {
       session.setSelection([])
       this.state = 'marquee'
@@ -1617,7 +1631,7 @@ class SelectTool implements Tool {
       const box = this.marquee
       this.marquee = null
       if (box) {
-        const items = session.board.itemsIn(box).filter((item) => boxesMeet(itemOutline(item)!, box))
+        const items = session.board.itemsIn(box).filter((item) => isInMarquee(item, box))
         const ids = items.map((item) => item.id)
         session.setSelection(this.additive ? [...session.selection, ...ids] : ids)
       }

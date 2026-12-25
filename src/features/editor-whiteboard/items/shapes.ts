@@ -6,14 +6,29 @@ import { BOX_ANCHORS } from '@/features/editor-whiteboard/items/types'
 import type { Box, Matrix } from '@/features/editor-whiteboard/model/geometry'
 import type { Anchors, BoardItem, CanvasContext, DrawContext, ItemStyle, ItemType, ResizeLimits } from '@/features/editor-whiteboard/items/types'
 
-// Closed shapes filling their box. A click anywhere inside counts, not only on the
-// stroke, and an unfilled one still shows only its outline.
+// Closed shapes filling their box. Clicks, marquees and the eraser only take one by its
+// outline, filled or not, so a shape can frame other items. Writing in it and attaching
+// arrows go by all of it.
 //
 // A shape can hold text, centred in it and wrapped to fit (see "Text in a shape" below).
 
 const strokeWidthOf = (item: BoardItem) => (typeof item.strokeWidth === 'number' ? item.strokeWidth : 2)
 const strokeOf = (item: BoardItem) => (typeof item.stroke === 'string' ? item.stroke : '#888888')
 const fillOf = (item: BoardItem) => (typeof item.fill === 'string' ? item.fill : null)
+
+// How far from the middle of the outline still counts as on it.
+const outlineReach = (item: BoardItem, tolerance: number) => tolerance + strokeWidthOf(item) / 2
+
+// Whether an item is a shape that covers what's under it.
+export const isFilledShape = (item: BoardItem): boolean => holdsShapeText(item.type) && fillOf(item) !== null
+
+// Adds points along part of an ellipse, both ends included.
+function addArc(points: number[], cx: number, cy: number, rx: number, ry: number, from: number, to: number, steps: number): void {
+  for (let i = 0; i <= steps; i++) {
+    const angle = from + ((to - from) * i) / steps
+    points.push(cx + rx * Math.cos(angle), cy + ry * Math.sin(angle))
+  }
+}
 
 // A new shape filling the box between two corners, whichever way it was dragged.
 export function makeBoxShape(id: string, type: string, x0: number, y0: number, x1: number, y1: number, style: ItemStyle): BoardItem {
@@ -254,8 +269,17 @@ const rectShape: ItemType = {
     paint(dc, item)
   },
   hitTest(item, x, y, tolerance) {
-    const reach = tolerance + strokeWidthOf(item) / 2
+    const reach = outlineReach(item, tolerance)
     return x >= item.x - reach && x <= item.x + item.w + reach && y >= item.y - reach && y <= item.y + item.h + reach
+  },
+  hitTestOutline(item, x, y, tolerance) {
+    const reach = outlineReach(item, tolerance)
+    const inside = x > item.x + reach && x < item.x + item.w - reach && y > item.y + reach && y < item.y + item.h - reach
+    return !inside && rectShape.hitTest(item, x, y, tolerance)
+  },
+  outlinePath(item) {
+    const { x, y, w, h } = item
+    return { points: [x, y, x + w, y, x + w, y + h, x, y + h], strokeWidth: strokeWidthOf(item) }
   },
 }
 
@@ -264,6 +288,8 @@ const rectShape: ItemType = {
 // instead, so the corners never overlap. arcTo and not roundRect, which older system
 // webviews don't have. Images with rounded corners use the same.
 const CORNER_RADIUS = 16 // world units, like a CSS border-radius in px
+const CORNER_STEPS = 6 // straight pieces standing in for a curve in an outlinePath
+const ELLIPSE_STEPS = 96
 export const cornerRadius = (item: Pick<BoardItem, 'w' | 'h'>) => Math.max(0, Math.min(CORNER_RADIUS, item.w / 2, item.h / 2))
 
 // Adds a box with rounded corners to the current path, as its own closed shape.
@@ -276,6 +302,15 @@ export function roundedBoxPath(ctx: CanvasContext, x: number, y: number, w: numb
   ctx.closePath()
 }
 
+// How far a point is from a rounded rectangle's outline, negative inside it. Measured from
+// the box with its corners cut back to the arcs' centres.
+function distanceToRoundedRect(item: BoardItem, x: number, y: number): number {
+  const r = cornerRadius(item)
+  const dx = Math.abs(x - (item.x + item.w / 2)) - (item.w / 2 - r)
+  const dy = Math.abs(y - (item.y + item.h / 2)) - (item.h / 2 - r)
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r
+}
+
 const roundedRectShape: ItemType = {
   styleGroup: 'shape',
   anchors: BOX_ANCHORS,
@@ -286,13 +321,33 @@ const roundedRectShape: ItemType = {
     roundedBoxPath(dc.ctx, item.x, item.y, item.w, item.h, cornerRadius(item))
     paint(dc, item)
   },
-  // Measured from the box with its corners cut back to the arcs' centres.
   hitTest(item, x, y, tolerance) {
-    const r = cornerRadius(item)
-    const dx = Math.abs(x - (item.x + item.w / 2)) - (item.w / 2 - r)
-    const dy = Math.abs(y - (item.y + item.h / 2)) - (item.h / 2 - r)
-    return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) <= r + tolerance + strokeWidthOf(item) / 2
+    return distanceToRoundedRect(item, x, y) <= outlineReach(item, tolerance)
   },
+  hitTestOutline(item, x, y, tolerance) {
+    return Math.abs(distanceToRoundedRect(item, x, y)) <= outlineReach(item, tolerance)
+  },
+  outlinePath(item) {
+    const { x, y, w, h } = item
+    const r = cornerRadius(item)
+    const quarter = Math.PI / 2
+    const points: number[] = []
+    addArc(points, x + r, y + r, r, r, 2 * quarter, 3 * quarter, CORNER_STEPS)
+    addArc(points, x + w - r, y + r, r, r, 3 * quarter, 4 * quarter, CORNER_STEPS)
+    addArc(points, x + w - r, y + h - r, r, r, 0, quarter, CORNER_STEPS)
+    addArc(points, x + r, y + h - r, r, r, quarter, 2 * quarter, CORNER_STEPS)
+    return { points, strokeWidth: strokeWidthOf(item) }
+  },
+}
+
+// Whether a point is in a shape's ellipse, made larger by `grow` on every side.
+function inEllipse(item: BoardItem, x: number, y: number, grow: number): boolean {
+  const rx = item.w / 2 + grow
+  const ry = item.h / 2 + grow
+  if (rx <= 0 || ry <= 0) return false
+  const dx = (x - (item.x + item.w / 2)) / rx
+  const dy = (y - (item.y + item.h / 2)) / ry
+  return dx * dx + dy * dy <= 1
 }
 
 const ellipseShape: ItemType = {
@@ -306,12 +361,16 @@ const ellipseShape: ItemType = {
     paint(dc, item)
   },
   hitTest(item, x, y, tolerance) {
-    const reach = tolerance + strokeWidthOf(item) / 2
-    const rx = Math.max(item.w / 2 + reach, 1e-6)
-    const ry = Math.max(item.h / 2 + reach, 1e-6)
-    const dx = (x - (item.x + item.w / 2)) / rx
-    const dy = (y - (item.y + item.h / 2)) / ry
-    return dx * dx + dy * dy <= 1
+    return inEllipse(item, x, y, outlineReach(item, tolerance))
+  },
+  hitTestOutline(item, x, y, tolerance) {
+    const reach = outlineReach(item, tolerance)
+    return inEllipse(item, x, y, reach) && !inEllipse(item, x, y, -reach)
+  },
+  outlinePath(item) {
+    const points: number[] = []
+    addArc(points, item.x + item.w / 2, item.y + item.h / 2, item.w / 2, item.h / 2, 0, Math.PI * 2, ELLIPSE_STEPS)
+    return { points, strokeWidth: strokeWidthOf(item) }
   },
 }
 
@@ -349,6 +408,16 @@ function polygonShape(fractions: number[], anchors: Anchors = BOX_ANCHORS): Item
     }
     return out
   }
+  const isOnOutline = (item: BoardItem, x: number, y: number, tolerance: number) => {
+    const points = vertices(item)
+    const reach = outlineReach(item, tolerance)
+    const n = points.length
+    for (let i = 0; i < n; i += 2) {
+      const j = (i + 2) % n
+      if (distanceToSegment(x, y, points[i], points[i + 1], points[j], points[j + 1]) <= reach) return true
+    }
+    return false
+  }
 
   return {
     styleGroup: 'shape',
@@ -364,16 +433,10 @@ function polygonShape(fractions: number[], anchors: Anchors = BOX_ANCHORS): Item
       paint(dc, item)
     },
     hitTest(item, x, y, tolerance) {
-      const points = vertices(item)
-      if (pointInPolygon(x, y, points)) return true
-      const reach = tolerance + strokeWidthOf(item) / 2
-      const n = points.length
-      for (let i = 0; i < n; i += 2) {
-        const j = (i + 2) % n
-        if (distanceToSegment(x, y, points[i], points[i + 1], points[j], points[j + 1]) <= reach) return true
-      }
-      return false
+      return pointInPolygon(x, y, vertices(item)) || isOnOutline(item, x, y, tolerance)
     },
+    hitTestOutline: isOnOutline,
+    outlinePath: (item) => ({ points: vertices(item), strokeWidth: strokeWidthOf(item) }),
   }
 }
 

@@ -121,6 +121,12 @@ export interface ItemType {
   draw(dc: DrawContext, item: BoardItem): void
   // Whether a point in the item's unrotated frame touches it, within `tolerance`.
   hitTest(item: BoardItem, x: number, y: number, tolerance: number): boolean
+  // The same for its outline alone, for kinds that a click only selects there, so they
+  // can go around other items.
+  hitTestOutline?(item: BoardItem, x: number, y: number, tolerance: number): boolean
+  // That outline as the corners of a closed polygon, ignoring rotation, for a marquee,
+  // which only selects these kinds by their outline too. Curves are close enough.
+  outlinePath?(item: BoardItem): { points: number[], strokeWidth: number }
   // A copy moved by (dx, dy). Only for kinds that hold more than a box.
   moved?(item: BoardItem, dx: number, dy: number): BoardItem
   // A copy with a transform baked in, as after a resize or rotate. Only for kinds

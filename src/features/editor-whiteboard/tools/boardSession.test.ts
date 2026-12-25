@@ -255,7 +255,7 @@ describe('shapes and connectors', () => {
 describe('select', () => {
   it('selects the top item under a click, and clears on empty space', () => {
     const { session } = open(rect('bottom'), rect('top'))
-    press(session, [50, 50])
+    press(session, [50, 0])
     expect([...session.selection]).toEqual(['top'])
     press(session, [500, 500])
     expect(session.selection.size).toBe(0)
@@ -266,7 +266,7 @@ describe('select', () => {
     host.emptyClicked = emptyClicked
     zoom = 2
     const { session } = open(rect('a'))
-    press(session, [50, 50])
+    press(session, [50, 0])
     press(session, [500, 500], [600, 600])
     expect(emptyClicked).not.toHaveBeenCalled()
     press(session, [500, 500], [501, 500])
@@ -276,15 +276,96 @@ describe('select', () => {
     expect(emptyClicked).toHaveBeenCalledOnce()
   })
 
+  describe('a shape around other items', () => {
+    const filled = (id: string) => ({ ...rect(id, 0, 0, 200, 200), fill: '#f2d675' })
+
+    it('is selected on its border, and not inside it, filled or not', () => {
+      for (const frame of [rect('frame', 0, 0, 200, 200), filled('frame')]) {
+        const { session } = open(frame)
+        press(session, [100, 100])
+        expect(session.selection.size).toBe(0)
+        press(session, [100, 0])
+        expect([...session.selection]).toEqual(['frame'])
+      }
+    })
+
+    it('leaves the items in it to be selected, whichever is on top', () => {
+      const label = makeText('t', 'hi', 100, 100, 20, '#fff')
+      for (const items of [[rect('frame', 0, 0, 200, 200), label], [label, rect('frame', 0, 0, 200, 200)]]) {
+        const { session } = open(...items)
+        press(session, [105, 105])
+        expect([...session.selection]).toEqual(['t'])
+        session.setSelection(['frame'])
+        press(session, [105, 105])
+        expect([...session.selection]).toEqual(['t'])
+      }
+    })
+
+    it('does not let a click reach what its fill covers', () => {
+      const { session } = open(makeText('t', 'hi', 100, 100, 20, '#fff'), filled('frame'))
+      press(session, [105, 105])
+      expect(session.selection.size).toBe(0)
+    })
+
+    it('lets a marquee start inside it', () => {
+      for (const frame of [rect('frame', 0, 0, 400, 400), { ...rect('frame', 0, 0, 400, 400), fill: '#f2d675' }]) {
+        const { board, session } = open(frame, rect('a', 100, 100), rect('b', 250, 100))
+        press(session, [80, 80], [360, 220])
+        expect([...session.selection].sort()).toEqual(['a', 'b'])
+        expect(board.canUndo).toBe(false)
+      }
+    })
+
+    it('is selected by a marquee that reaches its border, or goes around it', () => {
+      const { session } = open(rect('frame', 0, 0, 400, 400), rect('a', 100, 100))
+      press(session, [80, 80], [420, 220])
+      expect([...session.selection].sort()).toEqual(['a', 'frame'])
+      press(session, [-20, -20], [420, 420])
+      expect([...session.selection].sort()).toEqual(['a', 'frame'])
+    })
+
+    it('stays when the eraser is used inside it, until that reaches its border', () => {
+      const { board, session } = open(rect('a', 100, 100), rect('frame', 0, 0, 400, 400))
+      session.setTool('eraser')
+      press(session, [80, 150], [300, 150])
+      expect(ids(board)).toEqual(['frame'])
+      press(session, [300, 150], [420, 150])
+      expect(ids(board)).toEqual([])
+    })
+
+    it('does not let the eraser reach what its fill covers', () => {
+      const { board, session } = open(makeText('t', 'hi', 100, 100, 20, '#fff'), filled('frame'))
+      session.setTool('eraser')
+      press(session, [105, 105])
+      expect(ids(board)).toEqual(['t', 'frame'])
+    })
+
+    it('can be dragged from inside once it is selected', () => {
+      const { board, session } = open(rect('frame', 0, 0, 200, 200))
+      session.setSelection(['frame'])
+      press(session, [100, 100], [130, 110])
+      expect(board.get('frame')).toMatchObject({ x: 30, y: 10 })
+    })
+
+    it('is written in from inside, but not over a label there', () => {
+      const { session } = open(makeText('t', 'hi', 100, 100, 20, '#fff'), rect('frame', 0, 0, 200, 200))
+      session.editTextAt(105, 105)
+      expect(session.textEdit?.item?.id).toBe('t')
+      session.cancelTextEdit()
+      session.editTextAt(40, 40)
+      expect(session.textEdit?.shape?.id).toBe('frame')
+    })
+  })
+
   it('adds and removes with shift', () => {
     const { session } = open(rect('a'), rect('b', 200, 0))
-    session.pointerDown(at(50, 50))
-    session.pointerUp(at(50, 50))
-    session.pointerDown(at(250, 50, true))
-    session.pointerUp(at(250, 50, true))
+    session.pointerDown(at(50, 0))
+    session.pointerUp(at(50, 0))
+    session.pointerDown(at(250, 0, true))
+    session.pointerUp(at(250, 0, true))
     expect([...session.selection].sort()).toEqual(['a', 'b'])
-    session.pointerDown(at(50, 50, true))
-    session.pointerUp(at(50, 50, true))
+    session.pointerDown(at(50, 0, true))
+    session.pointerUp(at(50, 0, true))
     expect([...session.selection]).toEqual(['b'])
   })
 
@@ -302,20 +383,20 @@ describe('select', () => {
   it('narrows a group to one item on a click, but not on a drag', () => {
     const { session } = open(rect('a'), rect('b', 200, 0))
     session.selectAll()
-    press(session, [50, 50], [60, 60])
+    press(session, [50, 0], [60, 10])
     expect(session.selection.size).toBe(2)
-    press(session, [60, 60])
+    press(session, [60, 10])
     expect([...session.selection]).toEqual(['a'])
   })
 
   it('moves the selection only once the drag is done, as one undo', () => {
     const { board, session } = open(rect('a'), rect('other', 500, 0))
     const before = snapshot(board)
-    session.pointerDown(at(50, 50))
-    session.pointerMove(at(60, 70))
+    session.pointerDown(at(50, 0))
+    session.pointerMove(at(60, 20))
     expect(board.get('a')!.x).toBe(0) // still where it was
     expect(session.hidden.has('a')).toBe(true) // and on the overlay
-    session.pointerUp(at(60, 70))
+    session.pointerUp(at(60, 20))
 
     expect(board.get('a')).toMatchObject({ x: 10, y: 20 })
     expect(session.hidden.size).toBe(0)
@@ -349,7 +430,7 @@ describe('select', () => {
 
   it('records nothing for a drag that ends where it began', () => {
     const { board, session } = open(rect('a'))
-    press(session, [50, 50], [90, 90], [50, 50])
+    press(session, [50, 0], [90, 40], [50, 0])
     expect(board.canUndo).toBe(false)
     expect(session.hidden.size).toBe(0)
   })
@@ -357,8 +438,8 @@ describe('select', () => {
   it('puts everything back when a drag is cancelled', () => {
     const { board, session } = open(rect('a'))
     const before = snapshot(board)
-    session.pointerDown(at(50, 50))
-    session.pointerMove(at(90, 90))
+    session.pointerDown(at(50, 0))
+    session.pointerMove(at(90, 40))
     session.cancelPress()
     expect(snapshot(board)).toBe(before)
     expect(session.hidden.size).toBe(0)
@@ -367,10 +448,10 @@ describe('select', () => {
 
   it('tells the renderer to take moved items off the board and back', () => {
     const { session } = open(rect('a'))
-    session.pointerDown(at(50, 50))
-    session.pointerMove(at(90, 90))
+    session.pointerDown(at(50, 0))
+    session.pointerMove(at(90, 40))
     expect(host.invalidate).toHaveBeenCalledTimes(1)
-    session.pointerUp(at(90, 90))
+    session.pointerUp(at(90, 40))
     expect(host.invalidate).toHaveBeenCalledTimes(2)
   })
 
@@ -411,14 +492,15 @@ describe('eraser', () => {
   it('removes only the top item for one press in one place', () => {
     const { board, session } = open(rect('bottom'), rect('top'))
     session.setTool('eraser')
-    press(session, [50, 50])
+    press(session, [50, 0])
     expect(ids(board)).toEqual(['bottom'])
   })
 
   it('restores everything when cancelled', () => {
     const { board, session } = open(rect('a'))
     session.setTool('eraser')
-    session.pointerDown(at(50, 50))
+    session.pointerDown(at(50, 0))
+    expect(session.hidden.has('a')).toBe(true)
     session.cancelPress()
     expect(board.liveCount).toBe(1)
     expect(session.hidden.size).toBe(0)
@@ -651,11 +733,11 @@ describe('handles', () => {
 
   it('follows a drag', () => {
     const { session } = open(rect('a'))
-    session.pointerDown(at(50, 50))
-    session.pointerMove(at(60, 70))
+    session.pointerDown(at(50, 0))
+    session.pointerMove(at(60, 20))
     expect(session.handleTarget()).toMatchObject({ x: 10, y: 20 })
     expect(host.handlesChanged).toHaveBeenCalled()
-    session.pointerUp(at(60, 70))
+    session.pointerUp(at(60, 20))
     expect(session.handleTarget()).toMatchObject({ x: 10, y: 20 })
   })
 
@@ -1310,7 +1392,7 @@ describe('at the target size', () => {
     const { board, session } = open(...items)
 
     let start = performance.now()
-    press(session, [50, 50], [90, 90])
+    press(session, [50, 0], [90, 40])
     expect(board.get('i0')!.x).toBe(40)
     session.undo()
     expect(performance.now() - start).toBeLessThan(200)
@@ -1397,7 +1479,7 @@ describe('arrows between items', () => {
   it('follows a moved item, in one undo', () => {
     const { board, session, arrow } = connected()
     const before = snapshot(board)
-    press(session, [350, 50], [350, 50], [450, 150])
+    press(session, [350, 0], [350, 0], [450, 100])
     expect(connectorEnds(arrow())).toEqual([100, 50, 400, 150])
     expectUndoRedo(board, session, before)
   })
@@ -1405,19 +1487,19 @@ describe('arrows between items', () => {
   it('shows the arrow following during the drag, and puts it back after', () => {
     const { board, session, arrowId } = connected()
     const before = snapshot(board)
-    session.pointerDown(at(350, 50))
-    session.pointerMove(at(450, 150))
+    session.pointerDown(at(350, 0))
+    session.pointerMove(at(450, 100))
     expect(session.hidden.has(arrowId)).toBe(true)
     expect(snapshot(board)).toBe(before)
-    session.pointerUp(at(450, 150))
+    session.pointerUp(at(450, 100))
     expect(session.hidden.size).toBe(0)
   })
 
   it('leaves everything as it was when the drag is cancelled', () => {
     const { board, session } = connected()
     const before = snapshot(board)
-    session.pointerDown(at(350, 50))
-    session.pointerMove(at(450, 150))
+    session.pointerDown(at(350, 0))
+    session.pointerMove(at(450, 100))
     session.cancelPress()
     expect(snapshot(board)).toBe(before)
     expect(session.hidden.size).toBe(0)
@@ -1578,7 +1660,7 @@ describe('arrows between items', () => {
   it('lets go of an item the eraser takes', () => {
     const { session, arrow } = connected()
     session.setTool('eraser')
-    press(session, [350, 50])
+    press(session, [350, 0])
     expect(linkOf(arrow(), 'end')).toBeNull()
   })
 
@@ -1951,15 +2033,15 @@ describe('snap to grid', () => {
   it('moves a shape onto the grid nearest where it was dropped, in one undo', () => {
     const { board, session } = snapping(rect('a', 5, 7))
     const before = snapshot(board)
-    drag(session, [50, 50], [80, 70])
+    drag(session, [50, 7], [80, 27])
     expect(board.get('a')).toMatchObject({ x: 24, y: 24 })
     expectUndoRedo(board, session, before)
   })
 
   it('shows the handles on the grid while dragging', () => {
     const { session } = snapping(rect('a', 5, 7))
-    session.pointerDown(at(50, 50))
-    session.pointerMove(at(80, 70))
+    session.pointerDown(at(50, 7))
+    session.pointerMove(at(80, 27))
     expect(session.handleTarget()).toMatchObject({ x: 24, y: 24 })
   })
 
@@ -1998,11 +2080,11 @@ describe('snap to grid', () => {
 
   it('moves freely on a board without snapping, or with Alt held', () => {
     const plain = open(rect('a', 5, 7))
-    drag(plain.session, [50, 50], [80, 70])
+    drag(plain.session, [50, 7], [80, 27])
     expect(plain.board.get('a')).toMatchObject({ x: 35, y: 27 })
 
     const held = snapping(rect('a', 5, 7))
-    drag(held.session, [50, 50], [80, 70], true)
+    drag(held.session, [50, 7], [80, 27], true)
     expect(held.board.get('a')).toMatchObject({ x: 35, y: 27 })
   })
 
