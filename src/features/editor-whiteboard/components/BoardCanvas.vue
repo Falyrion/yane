@@ -973,6 +973,8 @@ onBeforeUnmount(() => {
       v-model="editText"
       class="board-view__text-editor"
       :class="{
+        'board-view__text-editor--label': !textEdit.stickyNote && !textEdit.shape,
+        'board-view__text-editor--roomy': !textEdit.stickyNote && !textEdit.shape && !textEdit.rotation,
         'board-view__text-editor--wrapped': textEdit.stickyNote || textEdit.shape,
         'board-view__text-editor--sticky-note': textEdit.stickyNote,
         'board-view__text-editor--shape': textEdit.shape,
@@ -1121,6 +1123,20 @@ onBeforeUnmount(() => {
     white-space: pre;
     min-width: 1px;
     transform-origin: center;
+  }
+
+  /* A label has nothing around it to show where it's being typed. An outline and not a
+     border, which would move the text from where the canvas draws it. */
+  .board-view__text-editor--label {
+    outline: 1px solid var(--whiteboard-selection-color);
+    outline-offset: 5px;
+    border-radius: 1px;
+  }
+
+  /* Wide enough to see while there's little or no text. Not on a turned label, which turns
+     about its middle and so would show its text in a different place. */
+  .board-view__text-editor--roomy {
+    min-width: 4em;
   }
 
   /* The same wrapping as the canvas does: see wrapText. */
