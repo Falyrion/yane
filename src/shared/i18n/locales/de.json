@@ -584,7 +584,7 @@
             "background": "Text-Marker"
         },
         "callout": {
-            "changeEmoji": "Emoji des Hinweises ändern ({emoji})"
+            "changeEmoji": "Emoji ändern ({emoji})"
         },
         "codeBlock": {
             "plainText": "Nur Text",

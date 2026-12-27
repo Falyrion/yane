@@ -584,7 +584,7 @@
       "background": "Highlighter"
     },
     "callout": {
-      "changeEmoji": "Change callout emoji ({emoji})"
+      "changeEmoji": "Change emoji ({emoji})"
     },
     "codeBlock": {
       "plainText": "Plain text",
