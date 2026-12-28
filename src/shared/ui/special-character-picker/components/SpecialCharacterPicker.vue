@@ -190,6 +190,7 @@ function choose(character: SpecialCharacter) {
 </template>
 
 <style scoped>
+/* Styled like the search dialog's list (SearchPagesList). */
 .special-picker {
   box-sizing: border-box;
   display: flex;
@@ -198,9 +199,9 @@ function choose(character: SpecialCharacter) {
   max-width: 100%;
 
   background: var(--popover-background);
-  border: var(--popover-border);
-  border-radius: var(--popover-radius);
-  padding: 8px;
+  border-radius: var(--menu-radius);
+  box-shadow: var(--popover-shadow);
+  padding: var(--menu-padding);
 
   color: var(--popover-text-color);
   font-size: var(--font-size-md);
@@ -214,16 +215,16 @@ Search
   flex: none;
   display: flex;
   margin-bottom: 10px;
-  padding: 0 2px;
 }
 
 .special-picker__search {
   flex: 1;
+  min-width: 0;
 
-  padding: 10px 15px; /* Inner padding between text and border */
+  padding: 10px;
 
   background: var(--picker-search-background);
-  border: 1px solid var(--picker-search-border-color);
+  border: 0;
   border-radius: var(--radius-md);
 
   color: var(--picker-search-text-color);

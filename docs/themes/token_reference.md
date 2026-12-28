@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 510 of them, with the value the Dark theme gives them
+Every token a theme can set: 506 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -188,13 +188,9 @@ Emoji, special character and page pickers, panels.
 | Token | Default | Used for |
 |---|---|---|
 | `--popover-background` | `var(--menu-background)` |  |
-| `--popover-border` | `1px solid var(--color-border)` |  |
 | `--popover-shadow` | `var(--menu-shadow)` |  |
-| `--popover-radius` | `var(--radius-xl)` |  |
 | `--popover-text-color` | `var(--color-text-emphasis)` |  |
 | `--picker-search-background` | `var(--color-background-input)` |  |
-| `--picker-search-border-color` | `var(--color-border)` |  |
-| `--picker-search-border-color-focus` | `var(--color-info)` |  |
 | `--picker-search-text-color` | `var(--color-text-emphasis)` |  |
 | `--picker-search-placeholder-text-color` | `var(--color-text-faint)` |  |
 | `--picker-status-text-color` | `var(--color-text-faint)` | "Loading", "No results" |
