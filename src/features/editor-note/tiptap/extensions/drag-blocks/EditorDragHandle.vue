@@ -103,6 +103,12 @@ const CALLOUT_FIRST_LINE_HANDLE = {
   },
 }
 
+// Columns have no handle, neither one of them nor the layout: only the blocks in them do.
+const NO_COLUMN_HANDLE = {
+  id: 'exclude-columns',
+  evaluate: ({ node }) => (['columnList', 'column'].includes(node.type.name) ? 1000 : 0),
+}
+
 // A list's first item has no handle of its own: hovering it surfaces the handle
 // for the whole list, so dragging it moves the list and "Delete" removes the list.
 // Every other item keeps its own handle. This applies at every level, so the first
@@ -140,6 +146,7 @@ const NESTED_DRAG = {
     LIST_FIRST_ITEM_HANDLE,
     NO_TABLE_CELL_HANDLE,
     CALLOUT_FIRST_LINE_HANDLE,
+    NO_COLUMN_HANDLE,
   ],
 }
 
@@ -164,6 +171,15 @@ const currentPos = ref(null)
 // tuned on its own (see `.drag-handle--list-item` in the styles below).
 // Only `listItem`; task-list items already start at the content edge.
 const isListItem = ref(false)
+
+// Whether the handle is for a block in any column but the first. It then sits in the gap
+// between two columns rather than in the note's gutter, so it's closer to its block.
+const isBetweenColumns = ref(false)
+
+function isInLaterColumn(pos) {
+  const $pos = props.editor.state.doc.resolve(pos)
+  return $pos.depth >= 2 && $pos.node(2).type.name === 'column' && $pos.index(1) > 0
+}
 
 // -----------------------------------------------------------------------
 // Lining up with the first line
@@ -215,6 +231,7 @@ function handleNodeChange({ node, pos }) {
   currentNode.value = node
   currentPos.value = pos
   isListItem.value = node?.type?.name === 'listItem'
+  isBetweenColumns.value = !!node && pos >= 0 && isInLaterColumn(pos)
   anchorBlock = node && pos >= 0 ? props.editor?.view.nodeDOM(pos) ?? null : null
 }
 
@@ -317,6 +334,7 @@ function openSlashMenu() {
     class="drag-handle"
     :class="{
       'drag-handle--list-item': isListItem,
+      'drag-handle--between-columns': isBetweenColumns,
       'drag-handle--placing': placing,
     }"
   >
@@ -429,6 +447,16 @@ function openSlashMenu() {
    left (~38px lines it up with paragraph handles), lower it for less. */
 .drag-handle--list-item {
   padding-right: 38px;
+}
+
+/* In the gap between two columns (--_note-column-gap in "tiptap/style/main.css"), which
+   the two buttons and the padding have to fit into. */
+.drag-handle--between-columns {
+  padding-right: 4px;
+}
+
+.drag-handle--between-columns.drag-handle--list-item {
+  padding-right: 28px;
 }
 
 .drag-handle:active {

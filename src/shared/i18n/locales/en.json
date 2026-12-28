@@ -586,6 +586,9 @@
     "callout": {
       "changeEmoji": "Change emoji ({emoji})"
     },
+    "columns": {
+      "text": "Column {number}"
+    },
     "codeBlock": {
       "plainText": "Plain text",
       "exportTitle": "Export code",
@@ -678,6 +681,8 @@
         "heading2": "Heading 2",
         "heading3": "Heading 3",
         "divider": "Divider",
+        "columns2": "2 columns",
+        "columns3": "3 columns",
         "emoji": "Emoji",
         "specialCharacter": "Special character",
         "bulletList": "Bullet list",

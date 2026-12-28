@@ -11,6 +11,7 @@ import { BulletList, OrderedList, TaskItem } from './extensions/list-join/ListJo
 import { BackgroundColor } from './extensions/background-color/BackgroundColor'
 import { Callout } from './extensions/callout/Callout'
 import { CodeBlock } from './extensions/code-block/CodeBlock'
+import { Column, ColumnList, NoteDocument } from './extensions/columns/Columns'
 import { Emoji } from './extensions/emoji/Emoji'
 import { Image } from './extensions/image/Image'
 import { Mathematics } from './extensions/math/Mathematics'
@@ -35,6 +36,9 @@ import { PageReference } from './extensions/page-reference/PageReference'
 export function noteExtensions(options: { dropcursor?: StarterKitOptions['dropcursor'] } = {}): AnyExtension[] {
   return [
     StarterKit.configure({
+      // Replaced by NoteDocument (added below), which also takes columns.
+      document: false,
+
       // Disable startkit codeblock. We use the extension CodeBlockLowlight
       // for more controll and functionalities.
       codeBlock: false,
@@ -47,6 +51,11 @@ export function noteExtensions(options: { dropcursor?: StarterKitOptions['dropcu
       // How the drop indicator looks, which only the editor shows.
       ...(options.dropcursor !== undefined ? { dropcursor: options.dropcursor } : {}),
     }),
+
+    // The note itself, and blocks side by side in it (see extensions/columns).
+    NoteDocument,
+    ColumnList,
+    Column,
 
     // Textstyling
     Subscript,  // Extension for subscript

@@ -1086,6 +1086,40 @@ Callout
 }
 
 /* --------------------------------------------------------------------------
+Columns
+-------------------------------------------------------------------------- */
+
+/* Equal columns side by side (see extensions/columns). No margin below: the last
+   block of the tallest column brings its own. The gap holds the drag handle of the
+   column after it (see ".drag-handle--between-columns" in EditorDragHandle.vue). */
+.ProseMirror .note-columns {
+  --_note-column-gap: 64px;
+
+  display: flex;
+  column-gap: var(--_note-column-gap);
+}
+
+/* Without the min-width, a wide table or a long word would push the others aside. */
+.ProseMirror .note-column {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Every column starts at the same height, also one with a heading on top. */
+.ProseMirror .note-column > :first-child {
+  margin-top: 0;
+}
+
+/* Too narrow for columns: below each other. Not in print, as with the page's gutters
+   at the top of this file. */
+@media (max-width: 719.98px) {
+  :where(html:not(.note-printing)) .ProseMirror .note-columns {
+    display: block;
+  }
+}
+
+/* --------------------------------------------------------------------------
 Horizontal rule
 -------------------------------------------------------------------------- */
 

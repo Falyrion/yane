@@ -586,6 +586,9 @@
         "callout": {
             "changeEmoji": "Emoji ändern ({emoji})"
         },
+        "columns": {
+            "text": "Spalte {number}"
+        },
         "codeBlock": {
             "plainText": "Nur Text",
             "exportTitle": "Code exportieren",
@@ -678,6 +681,8 @@
                 "heading2": "Überschrift 2",
                 "heading3": "Überschrift 3",
                 "divider": "Trennlinie",
+                "columns2": "2 Spalten",
+                "columns3": "3 Spalten",
                 "emoji": "Emoji",
                 "specialCharacter": "Sonderzeichen",
                 "bulletList": "Aufzählung",
