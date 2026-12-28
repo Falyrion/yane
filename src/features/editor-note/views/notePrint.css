@@ -112,6 +112,7 @@ html.note-printing :is(
   .math-block__hint,
   .mermaid-block__source,
   .mermaid-block__hint,
+  .note-column__resizer,
   .wb__toolbar,
   .wb__zoom,
   .wb__text-editor,

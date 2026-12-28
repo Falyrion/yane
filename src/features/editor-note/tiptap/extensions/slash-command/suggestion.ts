@@ -27,6 +27,7 @@ import { OPEN_SPECIAL_CHARACTERS, OPEN_PAGE_LINK } from '@/features/editor-note/
 import { suggestionPlacement } from '@/features/editor-note/tiptap/menuPlacement'
 import { insertFiles } from '@/features/editor-note/tiptap/extensions/file-handler/fileHandler'
 import { useCodeBlockLanguageStore } from '@/features/editor-note/tiptap/extensions/code-block/codeBlockLanguageStore'
+import { canSetColumns } from '@/features/editor-note/tiptap/extensions/columns/Columns'
 import { EXAMPLE_DIAGRAM } from '@/features/editor-note/tiptap/extensions/mermaid-block/exampleDiagram'
 import { useFilesStore, useFileTreeCollapse } from '@/features/pages'
 import type { PageType } from '@/features/pages'
@@ -110,6 +111,11 @@ function toggleTypedList(type: 'a' | 'i') {
   }
 }
 
+// What new columns start with: "Column 1", "Column 2", ...
+function columnTexts(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => i18n.global.t('editorNote.columns.text', { number: i + 1 }))
+}
+
 export interface SlashCommandItem {
   // The translation key of the entry's name.
   title: string
@@ -124,6 +130,8 @@ export interface SlashCommandItem {
   keywords?: string[]
   // The view box of `icon`, where it isn't the one most of these are drawn in.
   iconViewBox?: string
+  // Whether the entry is offered where the caret is. Always offered without it.
+  isAvailable?: (editor: Editor) => boolean
   command: (props: { editor: Editor; range: Range }) => void
 }
 
@@ -208,6 +216,30 @@ const items: SlashCommandItem[] = [
     keywords: ['hr', 'divider', 'rule', 'separator'],
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
+  },
+
+  // 2 columns
+  {
+    title: 'editorNote.slashCommand.items.columns2',
+    section: 'editorNote.slashCommand.sections.text',
+    icon: 'M5,20q-0.82,0-1.41-0.59T3,18V6Q3,5.18 3.59,4.59T5,4H19q0.83,0 1.41,0.59Q21,5.18 21,6V18q0,0.83-0.59,1.41T19,20H5Zm0-2h6V6H5V18Zm8,0h6V6H13V18Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['columns', 'layout', 'side by side', 'split'],
+    isAvailable: canSetColumns,
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).setColumns(columnTexts(2)).run(),
+  },
+
+  // 3 columns
+  {
+    title: 'editorNote.slashCommand.items.columns3',
+    section: 'editorNote.slashCommand.sections.text',
+    icon: 'M5,20q-0.82,0-1.41-0.59T3,18V6Q3,5.18 3.59,4.59T5,4H19q0.83,0 1.41,0.59Q21,5.18 21,6V18q0,0.83-0.59,1.41T19,20H5Zm0-2H8.33V6H5V18Zm5.33,0h3.33V6H10.33V18Zm5.33,0H19V6H15.67V18Z',
+    iconViewBox: '0 0 24 24',
+    keywords: ['columns', 'layout', 'side by side', 'split'],
+    isAvailable: canSetColumns,
+    command: ({ editor, range }) =>
+      editor.chain().focus().deleteRange(range).setColumns(columnTexts(3)).run(),
   },
 
   // Emoji
@@ -569,11 +601,12 @@ export const suggestion: Omit<SuggestionOptions<SlashCommandItem>, 'editor'> = {
 
   // Filter items against the typed query: by the title in the app's language, the
   // English title and the keywords, so the English words work in every language.
-  items: ({ query }) => {
+  items: ({ query, editor }) => {
+    const available = items.filter((item) => item.isAvailable?.(editor) ?? true)
     const q = query.toLowerCase().trim()
-    if (!q) return items
+    if (!q) return available
     const { t } = i18n.global
-    return items.filter(
+    return available.filter(
       (item) =>
         t(item.title).toLowerCase().includes(q) ||
         t(item.title, {}, { locale: 'en' }).toLowerCase().includes(q) ||

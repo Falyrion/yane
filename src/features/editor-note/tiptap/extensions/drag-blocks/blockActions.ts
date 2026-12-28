@@ -27,7 +27,8 @@ const ITEM_TYPES = ['listItem', 'taskItem']
 
 // The blocks around the selection's start, outermost first. The last one is what someone
 // would call "this block": a list's item rather than the paragraph in it, a table rather
-// than the cell, and a list or callout rather than the only thing in it.
+// than the cell, and a list or callout rather than the only thing in it. A column isn't a
+// block to act on, so it's never in the path; the layout it is in is.
 function blockPath({ selection }: EditorState): PathBlock[] {
   const { $from } = selection
   const path: PathBlock[] = []
@@ -38,11 +39,15 @@ function blockPath({ selection }: EditorState): PathBlock[] {
     path.push({ pos: selection.from, node: selection.node, parent: $from.parent, index: $from.index() })
   }
 
+  const column = path.findIndex(({ node }) => node.type.name === 'column')
+  if (column !== -1) path.splice(column, 1)
+
   const table = path.findIndex(({ node }) => node.type.name === 'table')
   if (table !== -1) path.length = table + 1
 
   while (path.length > 1) {
     const { parent, index } = path[path.length - 1]
+    if (parent.type.name === 'column') break
     const standsForParent = parent.childCount === 1 || (index === 0 && ITEM_TYPES.includes(parent.type.name))
     if (!standsForParent) break
     path.pop()
@@ -89,8 +94,12 @@ export function moveBlock(state: EditorState, direction: -1 | 1, dispatch?: (tr:
 // Adding, copying and deleting
 // ------------------------------------------------------------------------------
 
+// The last block of a column takes the column with it.
 export function deleteBlock(editor: Editor, { pos, node }: Block) {
-  editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run()
+  const $pos = editor.state.doc.resolve(pos)
+  const emptiesColumn = $pos.parent.type.name === 'column' && $pos.parent.childCount === 1
+  const range = emptiesColumn ? { from: $pos.before(), to: $pos.after() } : { from: pos, to: pos + node.nodeSize }
+  editor.chain().focus().deleteRange(range).run()
 }
 
 // Insert a copy of the block right below it. "The block" is whatever Delete would

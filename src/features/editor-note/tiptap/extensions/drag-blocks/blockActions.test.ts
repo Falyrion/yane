@@ -8,14 +8,16 @@ import type { Node } from '@tiptap/pm/model'
 vi.mock('../whiteboard-block/whiteboardBlockStore', () => ({ withCopiedBoards: vi.fn() }))
 vi.mock('../page-context/PageContext', () => ({ currentPageUuid: vi.fn() }))
 
+import { Column, ColumnList, NoteDocument } from '../columns/Columns'
 import { blockAtCaret, moveBlock } from './blockActions'
 
-const schema = getSchema([StarterKit, Table, TableRow, TableCell, TableHeader])
-const { doc, paragraph, bulletList, listItem, blockquote, horizontalRule, table, tableRow, tableCell } = schema.nodes
+const schema = getSchema([StarterKit.configure({ document: false }), NoteDocument, ColumnList, Column, Table, TableRow, TableCell, TableHeader])
+const { doc, column, columnList, paragraph, bulletList, listItem, blockquote, horizontalRule, table, tableRow, tableCell } = schema.nodes
 
 const p = (text: string) => paragraph.create(null, schema.text(text))
 const li = (text: string, ...more: Node[]) => listItem.create(null, [p(text), ...more])
 const ul = (...items: Node[]) => bulletList.create(null, items)
+const cols = (...columns: Node[][]) => columnList.create(null, columns.map((blocks) => column.create(null, blocks)))
 
 // The editor with the caret right before `text`.
 function caretAt(text: string, ...blocks: Node[]) {
@@ -44,6 +46,10 @@ describe('blockAtCaret', () => {
   it('is the whole table from inside a cell', () => {
     const cells = table.create(null, tableRow.create(null, [tableCell.create(null, p('a')), tableCell.create(null, p('b'))]))
     expect(blockAtCaret(caretAt('b', p('x'), cells))?.node.type).toBe(table)
+  })
+
+  it('is the only block in a column, not the column', () => {
+    expect(blockAtCaret(caretAt('b', cols([p('a')], [p('b')])))?.node.type).toBe(paragraph)
   })
 
   it('is a selected block without text', () => {
@@ -89,6 +95,11 @@ describe('moveBlock', () => {
 
   it('moves what a block is in when the block is at its edge', () => {
     expect(move(caretAt('b', blockquote.create(null, [p('a'), p('b')]), p('x')), 1).text).toBe('x a b')
+  })
+
+  it('moves a block within its column, and the whole layout from its edge', () => {
+    expect(move(caretAt('c', p('x'), cols([p('a')], [p('b'), p('c')])), -1).text).toBe('x a c b')
+    expect(move(caretAt('b', p('x'), cols([p('a')], [p('b'), p('c')])), -1).text).toBe('a b c x')
   })
 
   it('does nothing at the edge of the note', () => {

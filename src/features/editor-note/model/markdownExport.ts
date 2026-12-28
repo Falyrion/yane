@@ -29,6 +29,7 @@ import { safeFileName } from '@/shared/platform/fileName'
 //   - checklists become plain bullet lists
 //   - lettered and roman lists become numbered ones
 //   - a callout becomes a quote that starts with its emoji
+//   - columns are written one after the other
 //   - whiteboard blocks are left out
 // Nodes with no Markdown handler at all are dropped by the serializer, children and all.
 
@@ -253,6 +254,11 @@ function rewriteNode(node: JSONContent, context: RewriteContext): JSONContent[] 
 
     case 'callout':
       return [calloutQuote(node, context)]
+
+    // Markdown has no columns, so their blocks follow one another, column by column.
+    case 'columnList':
+    case 'column':
+      return (node.content ?? []).flatMap((child) => rewriteNode(child, context))
   }
 
   const { marks: _marks, content: _content, ...rest } = node

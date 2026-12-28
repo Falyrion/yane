@@ -484,6 +484,7 @@ theme is active.
     --note-drag-handle-move-transition-timing-function: ease-out;
     --note-drop-cursor-color: var(--color-focus);
     --note-drop-cursor-animation-duration: 300ms;    /* It grows into place where a block will land */
+    --note-column-resize-handle-color: var(--color-focus);   /* The line between two columns while resizing */
 
     /* Divider, quote, callout */
     --note-divider-border: 1px solid #5454547a;

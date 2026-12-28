@@ -45,6 +45,8 @@ const extensions: AnyExtension[] = [
   Node.create({ name: 'htmlBlock', group: 'block', atom: true }),
   Node.create({ name: 'mermaidBlock', group: 'block', atom: true, addAttributes: () => ({ code: { default: '' } }) }),
   Node.create({ name: 'callout', group: 'block', content: 'block+' }),
+  Node.create({ name: 'columnList', group: 'block', content: 'column+' }),
+  Node.create({ name: 'column', content: 'block+' }),
 ]
 
 const options: MarkdownExportOptions = {
@@ -278,6 +280,16 @@ describe('noteToMarkdown', () => {
       p(text('After')),
     )
     expect(md).toBe('# My note\n\n```mermaid\nflowchart LR\n    a --> b\n```\n\nAfter\n')
+  })
+
+  it('writes columns one after the other, without their empty lines', () => {
+    const column = (...content: JSONContent[]): JSONContent => ({ type: 'column', content })
+    const md = toMarkdown(
+      { type: 'tocBlock' },
+      { type: 'columnList', content: [column(h(2, 'Left'), p(text('One'))), column(p()), column(p(text('Two')))] },
+      p(text('After')),
+    )
+    expect(md).toBe('# My note\n\n- Left\n\n## Left\n\nOne\n\nTwo\n\nAfter\n')
   })
 
   it("writes a table column's alignment, and leaves out cell colors and vertical alignment", () => {

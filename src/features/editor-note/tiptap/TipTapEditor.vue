@@ -9,6 +9,7 @@
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
   import { DragAutoScroll } from './extensions/drag-blocks/DragAutoScroll'
+  import { SideDrop } from './extensions/columns/SideDrop'
   import { DragSelection } from './extensions/drag-blocks/DragSelection'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
@@ -93,6 +94,15 @@
   // bounce into a redundant setContent.
   let lastSynced = props.modelValue
 
+  // Whether no block of the note is above the one at `$pos`: it is the first in all it's
+  // in. Cells and columns are beside each other, so any of them will do.
+  function isInTopBlock($pos) {
+    for (let depth = 0; depth < $pos.depth; depth++) {
+      if ($pos.index(depth) > 0 && !['tableRow', 'columnList'].includes($pos.node(depth).type.name)) return false
+    }
+    return true
+  }
+
   // -----------------------------------------------------------------------
   // Define editor
   // -----------------------------------------------------------------------
@@ -114,9 +124,9 @@
       // two keys can hand focus up. Every other key (Enter, typing,
       // ArrowDown/ArrowRight, shortcuts) must stay in the editor, so this is an
       // allowlist, not a denylist. Both only hand off from a collapsed selection:
-      //   - ArrowUp   → in the first top-level block ($from.index(0) === 0) and
-      //                 on its first visual line (endOfTextblock('up'), which
-      //                 stays false while a wrapped line sits above the caret).
+      //   - ArrowUp   → with no block above the caret's (isInTopBlock) and on its
+      //                 first visual line (endOfTextblock('up'), which stays
+      //                 false while a wrapped line sits above the caret).
       //   - ArrowLeft → at the document's very first caret position
       //                 (Selection.atStart). This is read from editor state, not
       //                 probed from the DOM like endOfTextblock, so it stays
@@ -131,7 +141,7 @@
 
         let atTopEdge = false
         if (event.key === 'ArrowUp') {
-          atTopEdge = selection.$from.index(0) === 0 && view.endOfTextblock('up')
+          atTopEdge = isInTopBlock(selection.$from) && view.endOfTextblock('up')
         } else if (event.key === 'ArrowLeft') {
           atTopEdge = selection.$from.pos === Selection.atStart(doc).from
         } else {
@@ -165,6 +175,8 @@
       }),
 
       DropCursorAnimation,
+      // Dragging a block to the side of another puts them in columns (see extensions/columns).
+      SideDrop,
       // Scrolls the note while a drag is near its top or bottom edge.
       DragAutoScroll,
       // Whether a block was just selected by being dragged, so the equation and diagram
