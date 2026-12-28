@@ -9,6 +9,7 @@
   import { SelectBlock } from './extensions/select-block/SelectBlock'
   import { DropCursorAnimation, DROP_CURSOR_CLASS } from './extensions/drag-blocks/DropCursorAnimation'
   import { DragAutoScroll } from './extensions/drag-blocks/DragAutoScroll'
+  import { SideDrop } from './extensions/columns/SideDrop'
   import { DragSelection } from './extensions/drag-blocks/DragSelection'
   import { KeepHandleOverTable } from './extensions/drag-blocks/KeepHandleOverTable'
   import { ColorHighlight } from './extensions/color-highlight/ColorHighlight'
@@ -174,6 +175,8 @@
       }),
 
       DropCursorAnimation,
+      // Dragging a block to the side of another puts them in columns (see extensions/columns).
+      SideDrop,
       // Scrolls the note while a drag is near its top or bottom edge.
       DragAutoScroll,
       // Whether a block was just selected by being dragged, so the equation and diagram

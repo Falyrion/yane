@@ -1237,6 +1237,33 @@ next to the editor, not inside .ProseMirror, so the class stands alone.
   border-radius: 999px;
 }
 
+/* The vertical line where a block will become a column (extensions/columns/SideDrop).
+   The ordinary indicator is hidden while it shows. */
+.note-side-drop-line {
+  position: absolute;
+  z-index: 50;
+  border-radius: 999px;
+  background: var(--note-drop-cursor-color);
+  pointer-events: none;
+  animation: note-side-drop-line-grow var(--note-drop-cursor-animation-duration) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:has(> .note-side-drop-line) > .note-dropcursor {
+  display: none;
+}
+
+@keyframes note-side-drop-line-grow {
+  from {
+    transform: scaleY(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-side-drop-line {
+    animation: none;
+  }
+}
+
 /* --------------------------------------------------------------------------
 Colour swatches
 A small square in the colour of a colour code (#A975FF), drawn in front of it.

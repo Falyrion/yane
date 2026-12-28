@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------
 // Columns
 //
-// Blocks side by side: a `columnList` holds two or more `column`s, and each column
+// Blocks side by side: a `columnList` holds two to MAX_COLUMNS `column`s, and each column
 // holds blocks like the note itself does. Both are plain nodes without a node view;
 // style/main.css lays them out (below each other on narrow screens).
 //
@@ -29,12 +29,15 @@ declare module '@tiptap/core' {
     columnList: {
       /**
        * Turn the caret's block into columns, one for each text. The block goes into the
-       * first column, and keeps its own text if it has any.
+       * first column, and keeps its own text if it has any. Takes 2 to MAX_COLUMNS texts.
        */
       setColumns: (texts: string[]) => ReturnType
     }
   }
 }
+
+// The most columns a layout can have. More would be too narrow to write in.
+export const MAX_COLUMNS = 3
 
 // How deep a column is: the note, its column list, the column.
 const COLUMN_DEPTH = 2
@@ -49,9 +52,13 @@ function columnAround($pos: ResolvedPos): { pos: number; node: ProseMirrorNode }
   return { pos: $pos.before(COLUMN_DEPTH), node: $pos.node(COLUMN_DEPTH) }
 }
 
+export function isEmptyLine(block: ProseMirrorNode): boolean {
+  return ['paragraph', 'heading'].includes(block.type.name) && block.content.size === 0
+}
+
 // Whether a column has nothing in it to see: only empty lines.
 function isEmptyColumn(column: ProseMirrorNode): boolean {
-  return column.children.every((block) => ['paragraph', 'heading'].includes(block.type.name) && block.content.size === 0)
+  return column.children.every(isEmptyLine)
 }
 
 // Whether the caret is in a block that can become columns: one directly in the note.
@@ -135,7 +142,7 @@ export const ColumnList = Node.create({
   name: 'columnList',
   // One column is allowed so that deleting never has to fill in an empty one; the
   // cleanup unwraps it right after.
-  content: 'column+',
+  content: `column{1,${MAX_COLUMNS}}`,
   isolating: true,
   selectable: false,
 
@@ -150,7 +157,7 @@ export const ColumnList = Node.create({
   addCommands() {
     return {
       setColumns: (texts) => ({ state, tr, dispatch }) => {
-        if (texts.length < 2 || !canSetColumns({ state })) return false
+        if (texts.length < 2 || texts.length > MAX_COLUMNS || !canSetColumns({ state })) return false
         if (dispatch) {
           const { schema } = state
           const { column, paragraph } = schema.nodes
