@@ -4,7 +4,7 @@
      src/features/settings/themes/tokenReference.test.ts. Don't edit it by hand: change
      base.css and run `npx vitest run -u`. -->
 
-Every token a theme can set: 509 of them, with the value the Dark theme gives them
+Every token a theme can set: 510 of them, with the value the Dark theme gives them
 (`src/shared/styles/themes/base.css`). How to make a theme is in [README.md](./README.md).
 
 - **Base tokens** (`--color-*`, `--font-family-*`, `--shadow-*`) are the theme's palette. Every
@@ -570,6 +570,7 @@ The page header with breadcrumb, icon and "more" button.
 | `--note-drag-handle-move-transition-timing-function` | `ease-out` |  |
 | `--note-drop-cursor-color` | `var(--color-focus)` |  |
 | `--note-drop-cursor-animation-duration` | `300ms` | It grows into place where a block will land |
+| `--note-column-resize-handle-color` | `var(--color-focus)` | The line between two columns while resizing |
 
 ### Divider, quote, callout
 

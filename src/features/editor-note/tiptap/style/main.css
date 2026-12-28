@@ -1089,9 +1089,9 @@ Callout
 Columns
 -------------------------------------------------------------------------- */
 
-/* Equal columns side by side (see extensions/columns). No margin below: the last
-   block of the tallest column brings its own. The gap holds the drag handle of the
-   column after it (see ".drag-handle--between-columns" in EditorDragHandle.vue). */
+/* Columns side by side (see extensions/columns). No margin below: the last block of the
+   tallest column brings its own. The gap holds the drag handle of the column after it (see
+   ".drag-handle--between-columns" in EditorDragHandle.vue), and the strip that resizes. */
 .ProseMirror .note-columns {
   --_note-column-gap: 64px;
 
@@ -1099,15 +1099,58 @@ Columns
   column-gap: var(--_note-column-gap);
 }
 
-/* Without the min-width, a wide table or a long word would push the others aside. */
+/* --_column-width is the column's width relative to the others (set by ColumnView). Times
+   100, as the shares only fill the row when they add up to 1 or more. The min-width is also
+   ColumnView's; without one, a wide table or a long word would push the others aside. */
 .ProseMirror .note-column {
-  flex: 1 1 0;
-  min-width: 0;
+  position: relative;
+  flex: calc(var(--_column-width, 1) * 100) 1 0;
+  min-width: 15%;
   overflow-wrap: anywhere;
 }
 
+/* As tall as the row, so a click below a short column's blocks is still in it. */
+.ProseMirror .note-column__content {
+  height: 100%;
+}
+
+/* In the middle of the gap before the column. Above the drag handle (z-index 10, set by
+   TipTap), and narrow enough to fit between its two icons. */
+.ProseMirror .note-column__resizer {
+  position: absolute;
+  z-index: 11;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--_note-column-gap) / -2 - 5px);
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.ProseMirror .note-column:first-child > .note-column__resizer {
+  display: none;
+}
+
+/* The line that shows on it. */
+.ProseMirror .note-column__resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  border-radius: 999px;
+  background: var(--note-column-resize-handle-color);
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--transition-duration);
+  transition-timing-function: var(--transition-timing-function);
+}
+
+.ProseMirror .note-column__resizer:is(:hover, .is-resizing)::after {
+  opacity: 1;
+}
+
 /* Every column starts at the same height, also one with a heading on top. */
-.ProseMirror .note-column > :first-child {
+.ProseMirror .note-column__content > :first-child {
   margin-top: 0;
 }
 
@@ -1116,6 +1159,10 @@ Columns
 @media (max-width: 719.98px) {
   :where(html:not(.note-printing)) .ProseMirror .note-columns {
     display: block;
+  }
+
+  :where(html:not(.note-printing)) .ProseMirror .note-column__resizer {
+    display: none;
   }
 }
 

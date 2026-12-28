@@ -2,8 +2,9 @@
 // Columns
 //
 // Blocks side by side: a `columnList` holds two to MAX_COLUMNS `column`s, and each column
-// holds blocks like the note itself does. Both are plain nodes without a node view;
-// style/main.css lays them out (below each other on narrow screens).
+// holds blocks like the note itself does. style/main.css lays them out (below each other
+// on narrow screens), by the `width` of each column, which is relative to the others: 1 is
+// an equal share. ColumnView has the strip between two columns that changes it.
 //
 // Columns only sit directly in the note, never in a list, callout, table or another
 // column. The schema sees to that, so pasting and dragging can't get around it:
@@ -23,6 +24,8 @@ import { Document } from '@tiptap/extension-document'
 import { Fragment, Slice, type Node as ProseMirrorNode, type ResolvedPos } from '@tiptap/pm/model'
 import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { ReplaceAroundStep } from '@tiptap/pm/transform'
+
+import { createColumnView } from './ColumnView'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -129,12 +132,29 @@ export const Column = Node.create({
   isolating: true,
   selectable: false,
 
+  addAttributes() {
+    return {
+      width: {
+        default: 1,
+        parseHTML: (element) => {
+          const width = Number(element.getAttribute('data-width'))
+          return Number.isFinite(width) && width > 0 ? width : 1
+        },
+        renderHTML: ({ width }) => (width === 1 ? {} : { 'data-width': width }),
+      },
+    }
+  },
+
   parseHTML() {
     return [{ tag: 'div[data-type="column"]' }]
   },
 
   renderHTML({ HTMLAttributes }) {
     return ['div', mergeAttributes(HTMLAttributes, { 'data-type': 'column', class: 'note-column' }), 0]
+  },
+
+  addNodeView() {
+    return createColumnView
   },
 })
 

@@ -92,7 +92,7 @@ function sideAt(view: EditorView, x: number, y: number): Side | null {
         })
         if (boxes.length !== node.childCount) return null
         // Down to the lowest block: the margin below it is inside the columns.
-        const lastBlocks = (view.nodeDOM(pos) as HTMLElement).querySelectorAll(':scope > * > :last-child')
+        const lastBlocks = (view.nodeDOM(pos) as HTMLElement).querySelectorAll('.note-column__content > :last-child')
         bottom = Math.max(...Array.from(lastBlocks, (block) => block.getBoundingClientRect().bottom))
       } else {
         boxes.push(box)

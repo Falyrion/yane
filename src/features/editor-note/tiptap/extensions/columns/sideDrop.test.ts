@@ -105,6 +105,20 @@ describe('dropping a block beside a column', () => {
     expect(drag([two()], 'b', [0, 0])).toBe('[b | a]')
   })
 
+  it('keeps the width of a column that is moved, and gives a new one an equal share', () => {
+    const wide = (width: number, text: string) => column.create({ width }, p(text))
+    const widths = (blocks: Node[], text: string, index: number) => {
+      const state = EditorState.create({ doc: doc.create(null, blocks) })
+      let from = -1
+      state.doc.descendants((node, pos) => { if (node.type === paragraph && node.textContent === text) from = pos })
+      const tr = dropBeside(state, NodeSelection.create(state.doc, from), { pos: 0, index }, true)
+      return tr?.doc.firstChild?.children.map((child) => [child.textContent, child.attrs.width])
+    }
+    const list = () => cols(wide(1.5, 'a'), wide(0.5, 'b'))
+    expect(widths([list()], 'a', 2)).toEqual([['b', 0.5], ['a', 1.5]])
+    expect(widths([list(), p('x')], 'x', 1)).toEqual([['a', 1.5], ['x', 1], ['b', 0.5]])
+  })
+
   it('does nothing where that column already is', () => {
     expect(drag([three()], 'b', [0, 1])).toBeNull()
     expect(drag([three()], 'b', [0, 2])).toBeNull()

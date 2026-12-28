@@ -55,7 +55,8 @@ export function dropBeside(state: EditorState, dragged: NodeSelection, target: S
     for (let i = 0; i < target.index; i++) at += beside.child(i).nodeSize
     removeDragged()
     at = tr.mapping.map(at)
-    tr.insert(at, column.create(null, block))
+    // A column that is only moved keeps its width.
+    tr.insert(at, column.create(ownIndex === null ? null : $from.parent.attrs, block))
     blockPos = at + 1
   } else {
     removeDragged()
