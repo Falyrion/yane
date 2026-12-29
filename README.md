@@ -6,6 +6,13 @@
 
 A feature-rich, all-in-one workspace that combines writing and visual thinking in one app.
 
+<div align="center">
+    <a href="https://falyrion.workers.dev/yane" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Browser%20Demo-F76F53?style=for-the-badge&logo=data:image%2Fsvg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgaGVpZ2h0PSIyNHB4IiB3aWR0aD0iMjRweCIgZmlsbD0iI2UzZTNlMyI%2BPHBhdGggZD0iTTguMSwyMS4yMXEtMS44Mi0wLjc5LTMuMTctMi4xNFEzLjU4LDE3LjczIDIuNzksMTUuOVQyLDEyUTIsOS45MiAyLjc5LDguMVEzLjU4LDYuMjcgNC45Myw0LjkzUTYuMjgsMy41NyA4LjEsMi43OVE5LjkzLDIgMTIsMnQzLjksMC43OXQzLjE3LDIuMTRxMS4zNSwxLjM1IDIuMTQsMy4xN1EyMiw5LjkyIDIyLDEydC0wLjc5LDMuOXQtMi4xNCwzLjE3cS0xLjM1LDEuMzUtMy4xNywyLjE0VDEyLDIycS0yLjA3LDAtMy45LTAuNzlaTTExLDE5Ljk1VjE4cS0wLjgyLDAtMS40MS0wLjU5VDksMTZWMTVMNC4yLDEwLjJxLTAuMDgsMC40NS0wLjE0LDAuOVQ0LDEycTAsMy4wMyAxLjk5LDUuM1QxMSwxOS45NVptNi45LTIuNTVxMS4wMi0xLjEzIDEuNTYtMi41MVQyMCwxMnEwLTIuNDUtMS4zNi00LjQ4UTE3LjI4LDUuNSAxNSw0LjZWNXEwLDAuODItMC41OSwxLjQxVDEzLDdIMTFWOXEwLDAuNDItMC4yOSwwLjcxVDEwLDEwSDh2Mmg2cTAuNDMsMCAwLjcxLDAuMjlUMTUsMTN2M2gxcTAuNjUsMCAxLjE4LDAuMzlUMTcuOSwxNy40WiIvPjwvc3ZnPg==" alt="browser demo"/></a>
+    <!-- <a href="https://github.com/Falyrion/yane/releases/latest" target="_blank" rel="noreferrer"> <img src="https://img.shields.io/badge/Download-0078D6?style=for-the-badge&logo=data:image%2Fsvg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMjQgMjQiIGhlaWdodD0iMjRweCIgd2lkdGg9IjI0cHgiIGZpbGw9IiNlM2UzZTMiPjxwYXRoIGQ9Ik0xMiwxNkw3LDExTDguNCw5LjU1bDIuNiwyLjZWNGgyVjEyLjE1bDIuNi0yLjZMMTcsMTFsLTUsNVpNNiwyMHEtMC44MiwwLTEuNDEtMC41OVQ0LDE4VjE1SDZ2M0gxOFYxNWgyVjE4cTAsMC44Mi0wLjU5LDEuNDFUMTgsMjBINloiLz48L3N2Zz4=" alt="download"/></a> -->
+    <a href="https://github.com/Falyrion/yane/releases/latest" target="_blank" rel="noreferrer"> <img src="https://custom-icon-badges.demolab.com/badge/Download%20Windows-0078D6?style=for-the-badge&&logo=windows11&logoColor=white" alt="download"/></a>
+    <a href="https://github.com/Falyrion/yane/releases/latest" target="_blank" rel="noreferrer"> <img src="https://custom-icon-badges.demolab.com/badge/Download%20MacOS-000000?style=for-the-badge&&logo=apple&logoColor=white" alt="download"/></a>
+</div>
+
 # ✨ Table of contents
 
 - [What it is](#-what-it-is)
@@ -115,11 +122,15 @@ npm run test
 `npm run tauri build` builds the frontend (`npm run build` into `dist/`), compiles `src-tauri/` in release mode with `dist/` embedded, and then wraps the result in installers. The first build compiles every Rust dependency and takes a few minutes; later ones are faster.
 
 ```bash
-# Only the executable, no installers
-npm run tauri build -- --no-bundle
-
-# Executable and installers (on Windows: NSIS setup .exe and MSI)
+# Executable and installers
+# -> On Windows: NSIS setup .exe and MSI
+# -> On MacOS: .app and .dmg
 npm run tauri build
+
+# Only the executable, no installers
+# -> On Windows this will build only the .exe file
+# -> On MacOS this will build only the .app file
+npm run tauri build -- --no-bundle
 
 # Only one kind of installer
 npm run tauri build -- --bundles nsis
@@ -128,14 +139,17 @@ npm run tauri build -- --bundles nsis
 npm run tauri build -- --no-bundle --debug
 ```
 
+> ⚠️ The executable isn't signed, so Windows SmartScreen may show a warning when it's started on another PC.
+
 The output lands in `src-tauri/target/release/` (`target/debug/` with `--debug`):
 
-- `yane.exe`: the app itself, a single file with the frontend inside. It needs nothing else but WebView2, which Windows 11 always has. So it can be shared between devices and runs from any folder.
-
-  > ⚠️ The executable isn't signed, so Windows SmartScreen may show a warning when it's started on another PC.
-
-- `bundle/nsis/`: The full windows installer suitable for normal users
-- `bundle/msi/`: Windows installer package
+| Output path | Usage |
+| -- | -- |
+| `bundle/nsis/yane_<version>_x64-setup.exe` | The full windows installer suitable for normal users |
+| `yane.exe` | The app itself, a single file with the frontend inside. It needs nothing else but WebView2, which Windows 11 always has. So it can be shared between devices and runs from any folder. |
+| `bundle/msi/yane_<version>_x64_en-US.msi` | Windows installer package |
+| `bundle/dmg/yane_<version>_aarch64.dmg` | MacOS disk image to install |
+| `bundle/macos/yane.app` | MacOS single file executable |
 
 The built app uses the same identifier as `npm run tauri dev`, so both read and write the same config.json (see section [Data format and app files](#-data-format-app-files-synchronization-between-devices)), however the executable was started.
 
