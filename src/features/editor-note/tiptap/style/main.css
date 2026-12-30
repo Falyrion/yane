@@ -753,11 +753,7 @@ Codeblock
   margin: 0;
   background: var(--note-code-block-background);
 
-  /* padding: 2rem 2rem; */
-  padding-top: 25px;
-  padding-bottom: 25px;
-  padding-left: 25px;
-  /* padding-right: 20px; */
+  padding: 25px;
 
   border: var(--note-code-block-border);
   border-radius: var(--note-block-radius);

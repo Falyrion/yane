@@ -931,14 +931,15 @@ Line wrap off
    outside the scrolling element, so they stay put while the code scrolls.
 
    The scrollbar runs along the block's bottom edge, rounded with its corners,
-   so it reads as part of the block. So the <pre>'s left and bottom padding move
-   onto the <code>, letting it reach the block's edges (the <pre> has no right
-   padding). The rules for .has-line-numbers further down set --_code-pad-left. */
+   so it reads as part of the block. So the <pre>'s left, right and bottom
+   padding move onto the <code>, letting it reach the block's edges. The rules for
+   .has-line-numbers further down set --_code-pad-left. */
 /* Chromium doesn't clip an element's own scrollbar to its border-radius, so the
    <pre> clips instead: overflow hidden here rounds the scrollbar's ends with
    the block's corners. */
 pre.no-line-wrap {
   overflow: hidden;
+  padding-right: 0;
   padding-bottom: 0;
   padding-left: 0;
 }
@@ -947,6 +948,7 @@ pre.no-line-wrap :deep(code) {
   display: block;
   overflow-x: auto;
   overflow-y: hidden;
+  padding-right: 25px;
   padding-bottom: 25px;
   padding-left: var(--_code-pad-left, 25px);
 }
