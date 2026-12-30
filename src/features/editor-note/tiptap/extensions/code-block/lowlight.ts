@@ -171,7 +171,7 @@ export const CODE_BLOCK_LANGUAGES: CodeBlockLanguage[] = [
   { value: 'perl', label: 'Perl' },
   { value: 'pgsql', label: 'Postgres-SQL' },
   { value: 'php', label: 'PHP' },
-  { value: 'null', label: 'Text' },
+  { value: 'null', label: 'Plain Text' },
   { value: 'powershell', label: 'Powershell' },
   { value: 'python', label: 'Python' },
   { value: 'r', label: 'R' },
