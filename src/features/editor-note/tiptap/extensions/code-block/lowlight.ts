@@ -60,7 +60,17 @@ import x86asm from 'highlight.js/lib/languages/x86asm'
 import xml from 'highlight.js/lib/languages/xml'
 import yaml from 'highlight.js/lib/languages/yaml'
 
-export const lowlight = createLowlight()
+export const lowlight = {
+  ...createLowlight(),
+
+  // The TipTap plugin calls this for a block without a language (plain text) or
+  // with an unknown one, to guess the language from the code. We never want a
+  // guess, so the text is returned as it is, without any highlighting.
+  highlightAuto: (value: string) => ({
+    type: 'root' as const,
+    children: [{ type: 'text' as const, value }],
+  }),
+}
 
 lowlight.register({
   armasm,

@@ -26,7 +26,7 @@
 
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { NodeViewWrapper, NodeViewContent, nodeViewProps } from '@tiptap/vue-3'
-import { CODE_BLOCK_LANGUAGES } from './lowlight'
+import { CODE_BLOCK_LANGUAGES, lowlight } from './lowlight'
 import { useCodeBlockLanguageStore } from './codeBlockLanguageStore'
 import { codeExportExtension, codeExportFileName, codeExportText } from './codeExport'
 import { isTauri } from '@/shared/platform'
@@ -49,6 +49,12 @@ const selectedValue = computed(() => props.node.attrs.language ?? 'null')
 const selectedLabel = computed(
   () => languages.find((l) => l.value === selectedValue.value)?.label ?? t('editorNote.codeBlock.plainText'),
 )
+
+// No language, or one without highlighting: the code is shown as plain text.
+const isPlainText = computed(() => {
+  const language = props.node.attrs.language
+  return !language || !lowlight.registered(language)
+})
 
 const open = ref(false)
 const rootEl = ref(null)
@@ -470,7 +476,7 @@ onBeforeUnmount(() => {
     <!-- NodeViewContent puts an inline `white-space: pre-wrap` on the <code>;
          the style passed here is applied after it, so it decides the wrapping. -->
     <pre
-      :class="{ 'has-line-numbers': lineNumbers, 'no-line-wrap': !lineWrap }"
+      :class="{ 'is-plain-text': isPlainText, 'has-line-numbers': lineNumbers, 'no-line-wrap': !lineWrap }"
       :style="lineNumbers ? { '--_code-line-digits': lineNumberDigits } : null"
     ><NodeViewContent as="code" :style="{ whiteSpace: lineWrap ? 'pre-wrap' : 'pre' }" /></pre>
   </NodeViewWrapper>
@@ -875,6 +881,16 @@ More menu
 
 .code-block__switch.is-on .code-block__switch-thumb {
   transform: translateX(13px);
+}
+
+/* --------------------------------------------------------------------------
+Plain text
+-------------------------------------------------------------------------- */
+
+/* Same colour as a comment in the highlighted languages (see main.css), but
+   upright. */
+pre.is-plain-text {
+  color: var(--note-code-block-syntax-comment-color);
 }
 
 /* --------------------------------------------------------------------------
